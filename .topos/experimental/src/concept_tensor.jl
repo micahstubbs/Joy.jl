@@ -1,7 +1,7 @@
 # Concept Tensor: 69×69×69 Parallel Interaction Space
 # =====================================================
 #
-# The metacauses of Gay manifest in a 3D lattice where:
+# The metacauses of Joy manifest in a 3D lattice where:
 #   - Axis 0: Interpolation (subtext fine-graining)
 #   - Axis 1: Extrapolation (superstructure emergence)
 #   - Axis 2: Interaction (chromatic entanglement)
@@ -61,7 +61,7 @@ export MorphismMorphism, higher_compose, self_application
 export trace_morphism, verify_trace_laws
 
 # Import from parent
-using ..Gay: GAY_SEED, hash_color, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64, xor_fingerprint
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Core Data Structures
@@ -81,7 +81,7 @@ end
 
 """
     ConceptLattice
-    
+
 The 69×69×69 concept tensor with parallel stepping support.
 """
 mutable struct ConceptLattice
@@ -109,15 +109,15 @@ Uses SplitMix64 mixing of coordinates with seed.
     h = seed ⊻ (UInt64(i) * 0x9e3779b97f4a7c15) ⊻
                (UInt64(j) * 0x517cc1b727220a95) ⊻
                (UInt64(k) * 0xc4ceb9fe1a85ec53)
-    
+
     # SplitMix64 finalization
     h = splitmix64(h)
-    
+
     # Convert to RGB in [0, 1)
     r = Float32((h >> 40) & 0xFFFFFF) / Float32(0xFFFFFF)
     g = Float32((h >> 20) & 0xFFFFFF) / Float32(0xFFFFFF)
     b = Float32(h & 0xFFFFFF) / Float32(0xFFFFFF)
-    
+
     (r, g, b)
 end
 
@@ -148,22 +148,22 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    ConceptLattice(; seed=GAY_SEED, size=69)
+    ConceptLattice(; seed=JOY_SEED, size=69)
 
 Create a concept tensor. Default 69³ for the metacauses.
 """
-function ConceptLattice(; seed::Integer=GAY_SEED, size::Integer=69)
+function ConceptLattice(; seed::Integer=JOY_SEED, size::Integer=69)
     n = Int32(size)
     concepts = Array{Concept, 3}(undef, n, n, n)
-    
+
     even_parity = NTuple{3, Int32}[]
     odd_parity = NTuple{3, Int32}[]
-    
+
     # Pre-size for efficiency
     half_size = div(n^3, 2)
     sizehint!(even_parity, half_size)
     sizehint!(odd_parity, half_size + 1)
-    
+
     # Populate lattice (parallelized)
     @tasks for i in 1:n
         @set begin
@@ -178,7 +178,7 @@ function ConceptLattice(; seed::Integer=GAY_SEED, size::Integer=69)
             end
         end
     end
-    
+
     # Build parity lists (sequential for determinism)
     for i in 1:n, j in 1:n, k in 1:n
         if (i + j + k) % 2 == 0
@@ -187,13 +187,13 @@ function ConceptLattice(; seed::Integer=GAY_SEED, size::Integer=69)
             push!(odd_parity, (Int32(i), Int32(j), Int32(k)))
         end
     end
-    
+
     # Compute initial fingerprint (XOR of all hashes)
     fp = UInt32(0)
     for c in concepts
         fp ⊻= UInt32(c.hash & 0xFFFFFFFF)
     end
-    
+
     ConceptLattice(UInt64(seed), n, concepts, fp, 0, even_parity, odd_parity)
 end
 
@@ -208,10 +208,10 @@ Get 6 cardinal neighbors with periodic boundary conditions.
 """
 function concept_neighbors(lat::ConceptLattice, i::Integer, j::Integer, k::Integer)
     n = lat.size
-    
+
     # Periodic modular indexing (1-based)
     pm(x) = mod1(x, n)
-    
+
     [
         lat.concepts[pm(i-1), j, k],  # -x
         lat.concepts[pm(i+1), j, k],  # +x
@@ -244,7 +244,7 @@ function step_parallel!(lat::ConceptLattice; interaction_fn::Function=default_in
     for (idx_i, (i, j, k)) in enumerate(lat.even_parity)
         lat.concepts[i, j, k] = even_results[idx_i]
     end
-    
+
     # Phase 2: Update odd-parity sites
     odd_results = Vector{Concept}(undef, length(lat.odd_parity))
     Threads.@threads for idx_i in 1:length(lat.odd_parity)
@@ -255,7 +255,7 @@ function step_parallel!(lat::ConceptLattice; interaction_fn::Function=default_in
     for (idx_i, (i, j, k)) in enumerate(lat.odd_parity)
         lat.concepts[i, j, k] = odd_results[idx_i]
     end
-    
+
     lat.step_count += 1
     update_fingerprint!(lat)
 end
@@ -263,10 +263,10 @@ end
 """
 Default interaction: mix colors with neighbors using XOR spin alignment.
 """
-function default_interaction(lat::ConceptLattice, i::Integer, j::Integer, k::Integer, 
+function default_interaction(lat::ConceptLattice, i::Integer, j::Integer, k::Integer,
                              neighbors::Vector{Concept})
     old = lat.concepts[i, j, k]
-    
+
     # Compute new hash by XOR with aligned neighbors
     new_hash = old.hash
     for n in neighbors
@@ -276,12 +276,12 @@ function default_interaction(lat::ConceptLattice, i::Integer, j::Integer, k::Int
             new_hash ⊻= rotl(n.hash, 17)
         end
     end
-    
+
     # Derive new color from new hash
     r = Float32((new_hash >> 40) & 0xFFFFFF) / Float32(0xFFFFFF)
     g = Float32((new_hash >> 20) & 0xFFFFFF) / Float32(0xFFFFFF)
     b = Float32(new_hash & 0xFFFFFF) / Float32(0xFFFFFF)
-    
+
     Concept(old.i, old.j, old.k, (r, g, b), old.spin, new_hash)
 end
 
@@ -309,18 +309,18 @@ Returns the interpolated colors as a 4D array: [i, j, k, interp_idx].
 """
 function interpolate_subtext!(lat::ConceptLattice, axis::Symbol; resolution::Int=10)
     n = lat.size
-    
+
     axis_idx = axis == :i ? 1 : axis == :j ? 2 : 3
-    
+
     # Interpolate along the specified axis
     interp = zeros(Float32, n, n, n, resolution, 3)
-    
+
     @tasks for i in 1:n
         @set scheduler = :static
         for j in 1:n
             for k in 1:n
                 c1 = lat.concepts[i, j, k]
-                
+
                 # Get next concept along axis (periodic)
                 i2, j2, k2 = i, j, k
                 if axis_idx == 1
@@ -331,7 +331,7 @@ function interpolate_subtext!(lat::ConceptLattice, axis::Symbol; resolution::Int
                     k2 = mod1(k + 1, n)
                 end
                 c2 = lat.concepts[i2, j2, k2]
-                
+
                 # Linear interpolation of colors
                 for t in 1:resolution
                     α = Float32(t - 1) / Float32(resolution - 1)
@@ -342,7 +342,7 @@ function interpolate_subtext!(lat::ConceptLattice, axis::Symbol; resolution::Int
             end
         end
     end
-    
+
     interp
 end
 
@@ -355,10 +355,10 @@ Returns coarsened lattice as new ConceptLattice.
 function extrapolate_superstructure!(lat::ConceptLattice; block_size::Int=3)
     n = lat.size
     m = div(n, block_size)  # Coarsened size
-    
+
     # Create coarsened lattice
     coarse = ConceptLattice(; seed=lat.seed ⊻ UInt64(block_size), size=m)
-    
+
     # Average blocks
     @tasks for ci in 1:m
         @set scheduler = :static
@@ -368,14 +368,14 @@ function extrapolate_superstructure!(lat::ConceptLattice; block_size::Int=3)
                 r_sum, g_sum, b_sum = 0.0f0, 0.0f0, 0.0f0
                 h_sum = UInt64(0)
                 spin_sum = 0
-                
+
                 for di in 0:block_size-1
                     for dj in 0:block_size-1
                         for dk in 0:block_size-1
                             i = (ci - 1) * block_size + di + 1
                             j = (cj - 1) * block_size + dj + 1
                             k = (ck - 1) * block_size + dk + 1
-                            
+
                             if i <= n && j <= n && k <= n
                                 c = lat.concepts[i, j, k]
                                 r_sum += c.color[1]
@@ -387,16 +387,16 @@ function extrapolate_superstructure!(lat::ConceptLattice; block_size::Int=3)
                         end
                     end
                 end
-                
+
                 # Average color
                 count = Float32(block_size^3)
                 avg_r = r_sum / count
                 avg_g = g_sum / count
                 avg_b = b_sum / count
-                
+
                 # Majority spin
                 avg_spin = Int8(spin_sum >= 0 ? 1 : -1)
-                
+
                 coarse.concepts[ci, cj, ck] = Concept(
                     Int32(ci), Int32(cj), Int32(ck),
                     (avg_r, avg_g, avg_b),
@@ -406,7 +406,7 @@ function extrapolate_superstructure!(lat::ConceptLattice; block_size::Int=3)
             end
         end
     end
-    
+
     update_fingerprint!(coarse)
     coarse
 end
@@ -419,25 +419,25 @@ Lattices must be same size.
 """
 function interact!(lat1::ConceptLattice, lat2::ConceptLattice)
     @assert lat1.size == lat2.size "Lattices must be same size"
-    
+
     n = lat1.size
     result = ConceptLattice(; seed=lat1.seed ⊻ lat2.seed, size=n)
-    
+
     @tasks for i in 1:n
         @set scheduler = :static
         for j in 1:n
             for k in 1:n
                 c1 = lat1.concepts[i, j, k]
                 c2 = lat2.concepts[i, j, k]
-                
+
                 # XOR entanglement
                 new_hash = c1.hash ⊻ c2.hash
                 new_spin = Int8(c1.spin * c2.spin)
-                
+
                 r = Float32((new_hash >> 40) & 0xFFFFFF) / Float32(0xFFFFFF)
                 g = Float32((new_hash >> 20) & 0xFFFFFF) / Float32(0xFFFFFF)
                 b = Float32(new_hash & 0xFFFFFF) / Float32(0xFFFFFF)
-                
+
                 result.concepts[i, j, k] = Concept(
                     Int32(i), Int32(j), Int32(k),
                     (r, g, b), new_spin, new_hash
@@ -445,7 +445,7 @@ function interact!(lat1::ConceptLattice, lat2::ConceptLattice)
             end
         end
     end
-    
+
     update_fingerprint!(result)
     result
 end
@@ -470,28 +470,28 @@ function verify_monoid_laws(; n_tests::Int=100, size::Int=23)
         :identity => true,
         :self_inverse => true,
     )
-    
+
     for _ in 1:n_tests
         seed = rand(UInt64)
         lat = ConceptLattice(; seed=seed, size=size)
         fp = lat.fingerprint
-        
+
         # Identity: fp ⊕ 0 = fp
         if fp ⊻ UInt32(0) != fp
             results[:identity] = false
         end
-        
+
         # Self-inverse: fp ⊕ fp = 0
         if fp ⊻ fp != UInt32(0)
             results[:self_inverse] = false
         end
-        
+
         # Commutativity: Check with neighbor fingerprints
         lat2 = ConceptLattice(; seed=seed ⊻ 0x12345678, size=size)
         if (fp ⊻ lat2.fingerprint) != (lat2.fingerprint ⊻ fp)
             results[:commutativity] = false
         end
-        
+
         # Associativity: (a ⊕ b) ⊕ c = a ⊕ (b ⊕ c)
         lat3 = ConceptLattice(; seed=seed ⊻ 0x87654321, size=size)
         lhs = (fp ⊻ lat2.fingerprint) ⊻ lat3.fingerprint
@@ -500,7 +500,7 @@ function verify_monoid_laws(; n_tests::Int=100, size::Int=23)
             results[:associativity] = false
         end
     end
-    
+
     all_pass = all(values(results))
     (all_pass, results)
 end
@@ -517,11 +517,11 @@ function verify_fingerprint!(lat::ConceptLattice; reference_seed::Union{Nothing,
     for c in lat.concepts
         computed ⊻= UInt32(c.hash & 0xFFFFFFFF)
     end
-    
+
     if computed != lat.fingerprint
         return false
     end
-    
+
     # Verify determinism if reference provided
     if reference_seed !== nothing
         ref_lat = ConceptLattice(; seed=reference_seed, size=lat.size)
@@ -529,7 +529,7 @@ function verify_fingerprint!(lat::ConceptLattice; reference_seed::Union{Nothing,
             return false
         end
     end
-    
+
     true
 end
 
@@ -580,12 +580,12 @@ Returns fingerprint history for SPI verification.
 function propagate_all!(lat::ConceptLattice; n_steps::Int=10)
     history = UInt32[]
     push!(history, lat.fingerprint)
-    
+
     for _ in 1:n_steps
         step_parallel!(lat)
         push!(history, lat.fingerprint)
     end
-    
+
     history
 end
 
@@ -603,16 +603,16 @@ function demo_concept_tensor(; size::Int=23, n_steps::Int=5)
     println("CONCEPT TENSOR: $(size)³ PARALLEL INTERACTION SPACE")
     println("═" ^ 70)
     println()
-    
+
     # 1. Create lattice
     println("1. Creating concept lattice...")
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
     println("   Size: $(size)³ = $(size^3) concepts")
     println("   Initial fingerprint: 0x$(string(lat.fingerprint, base=16, pad=8))")
     println("   Even-parity sites: $(length(lat.even_parity))")
     println("   Odd-parity sites: $(length(lat.odd_parity))")
     println()
-    
+
     # 2. Check monoid laws
     println("2. Verifying XOR monoid laws...")
     pass, results = verify_monoid_laws(; n_tests=50, size=min(size, 17))
@@ -620,7 +620,7 @@ function demo_concept_tensor(; size::Int=23, n_steps::Int=5)
         println("   $(ok ? "◆" : "◇") $law")
     end
     println()
-    
+
     # 3. Parallel stepping
     println("3. Running $(n_steps) parallel steps...")
     history = propagate_all!(lat; n_steps=n_steps)
@@ -628,28 +628,28 @@ function demo_concept_tensor(; size::Int=23, n_steps::Int=5)
         println("   Step $(i-1): 0x$(string(fp, base=16, pad=8))")
     end
     println()
-    
+
     # 4. Observables
     println("4. Lattice observables:")
     println("   Magnetization: $(round(lattice_magnetization(lat), digits=6))")
     println("   Color variance: $(round(lattice_color_variance(lat), digits=6))")
     println()
-    
+
     # 5. Interpolation/Extrapolation
     println("5. Subtext/Superstructure:")
     interp = interpolate_subtext!(lat, :i; resolution=5)
     println("   Interpolated subtext: $(Base.size(interp)) tensor")
-    
+
     if lat.size >= 9
         coarse = extrapolate_superstructure!(lat; block_size=3)
         println("   Extrapolated superstructure: $(coarse.size)³ lattice")
         println("   Coarse fingerprint: 0x$(string(coarse.fingerprint, base=16, pad=8))")
     end
     println()
-    
+
     # 6. Verify determinism
     println("6. SPI determinism check:")
-    lat2 = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat2 = ConceptLattice(; seed=JOY_SEED, size=size)
     propagate_all!(lat2; n_steps=n_steps)
     if lat.fingerprint == lat2.fingerprint
         println("   ◆ Same seed, same steps → same fingerprint")
@@ -657,7 +657,7 @@ function demo_concept_tensor(; size::Int=23, n_steps::Int=5)
         println("   ◇ DETERMINISM VIOLATION")
     end
     println()
-    
+
     println("═" ^ 70)
     println("CONCEPT TENSOR DEMO COMPLETE")
     println("═" ^ 70)
@@ -712,7 +712,7 @@ end
 
 The identity morphism id : X → X that leaves all concepts unchanged.
 """
-function identity_morphism(seed::UInt64=GAY_SEED)
+function identity_morphism(seed::UInt64=JOY_SEED)
     ConceptMorphism(seed, UInt64(0), 0, false, (Int32(0), Int32(0), Int32(0)))
 end
 
@@ -726,17 +726,17 @@ This is the key X → X^X map from the adjunction.
 """
 function concept_to_morphism(lat::ConceptLattice, i::Integer, j::Integer, k::Integer)
     c = lat.concepts[i, j, k]
-    
+
     # The morphism's transform is derived from the concept's hash
     transform = c.hash
-    
+
     # Rotation encodes positional information
     rotation = Int((i + j * 7 + k * 49) % 64)
-    
+
     # Parity flip from spin
     parity_flip = c.spin < 0
-    
-    ConceptMorphism(lat.seed, transform, rotation, parity_flip, 
+
+    ConceptMorphism(lat.seed, transform, rotation, parity_flip,
                     (Int32(i), Int32(j), Int32(k)))
 end
 
@@ -750,15 +750,15 @@ function eval_morphism(φ::ConceptMorphism, c::Concept)
     # Apply transformation to hash
     new_hash = c.hash ⊻ φ.transform
     new_hash = rotl(new_hash, φ.rotation)
-    
+
     # Derive new color
     r = Float32((new_hash >> 40) & 0xFFFFFF) / Float32(0xFFFFFF)
     g = Float32((new_hash >> 20) & 0xFFFFFF) / Float32(0xFFFFFF)
     b = Float32(new_hash & 0xFFFFFF) / Float32(0xFFFFFF)
-    
+
     # Flip spin if morphism says so
     new_spin = φ.parity_flip ? -c.spin : c.spin
-    
+
     Concept(c.i, c.j, c.k, (r, g, b), new_spin, new_hash)
 end
 
@@ -773,7 +773,7 @@ function compose(φ::ConceptMorphism, ψ::ConceptMorphism)
     new_transform = rotl(ψ.transform, φ.rotation) ⊻ φ.transform
     new_rotation = (φ.rotation + ψ.rotation) % 64
     new_parity = φ.parity_flip ⊻ ψ.parity_flip
-    
+
     ConceptMorphism(φ.seed, new_transform, new_rotation, new_parity,
                     (Int32(0), Int32(0), Int32(0)))  # Composed morphism has no single source
 end
@@ -789,13 +789,13 @@ This is the curry : (X × X → X) → (X → X^X) map.
 function curry_interaction(lat::ConceptLattice)
     n = lat.size
     morphisms = Vector{ConceptMorphism}(undef, n^3)
-    
+
     idx = 1
     for i in 1:n, j in 1:n, k in 1:n
         morphisms[idx] = concept_to_morphism(lat, i, j, k)
         idx += 1
     end
-    
+
     morphisms
 end
 
@@ -822,7 +822,7 @@ This is a single step in the X^X monoid action on X.
 """
 function apply_morphism!(lat::ConceptLattice, φ::ConceptMorphism)
     n = lat.size
-    
+
     @tasks for i in 1:n
         @set scheduler = :static
         for j in 1:n
@@ -831,7 +831,7 @@ function apply_morphism!(lat::ConceptLattice, φ::ConceptMorphism)
             end
         end
     end
-    
+
     update_fingerprint!(lat)
 end
 
@@ -859,25 +859,25 @@ Verify the exponential object satisfies CCC laws:
 3. eval(curry(f), x) = f(x)  [adjunction]
 """
 function verify_exponential_laws(; size::Int=11)
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
-    
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
+
     results = Dict{Symbol, Bool}(
         :identity_left => true,
         :identity_right => true,
         :associativity => true,
         :curry_eval => true,
     )
-    
+
     id = identity_morphism(lat.seed)
-    
+
     # Test with a few sample morphisms
     for _ in 1:20
         i, j, k = rand(1:size), rand(1:size), rand(1:size)
         φ = concept_to_morphism(lat, i, j, k)
-        
+
         # Test concept
         c = lat.concepts[rand(1:size), rand(1:size), rand(1:size)]
-        
+
         # 1. Left identity: id ∘ φ = φ
         id_φ = compose(id, φ)
         c1 = eval_morphism(id_φ, c)
@@ -885,7 +885,7 @@ function verify_exponential_laws(; size::Int=11)
         if c1.hash != c2.hash
             results[:identity_left] = false
         end
-        
+
         # 2. Right identity: φ ∘ id = φ
         φ_id = compose(φ, id)
         c3 = eval_morphism(φ_id, c)
@@ -893,44 +893,44 @@ function verify_exponential_laws(; size::Int=11)
             results[:identity_right] = false
         end
     end
-    
+
     # 3. Associativity: (φ ∘ ψ) ∘ χ = φ ∘ (ψ ∘ χ)
     for _ in 1:10
         φ = concept_to_morphism(lat, rand(1:size), rand(1:size), rand(1:size))
         ψ = concept_to_morphism(lat, rand(1:size), rand(1:size), rand(1:size))
         χ = concept_to_morphism(lat, rand(1:size), rand(1:size), rand(1:size))
-        
+
         c = lat.concepts[rand(1:size), rand(1:size), rand(1:size)]
-        
+
         # (φ ∘ ψ) ∘ χ
         lhs = compose(compose(φ, ψ), χ)
         # φ ∘ (ψ ∘ χ)
         rhs = compose(φ, compose(ψ, χ))
-        
+
         c_lhs = eval_morphism(lhs, c)
         c_rhs = eval_morphism(rhs, c)
-        
+
         if c_lhs.hash != c_rhs.hash
             results[:associativity] = false
         end
     end
-    
+
     # 4. Curry/eval adjunction: eval(concept_to_morphism(c), x) reproduces interaction
     for _ in 1:10
         i, j, k = rand(1:size), rand(1:size), rand(1:size)
         c = lat.concepts[i, j, k]
         φ_c = concept_to_morphism(lat, i, j, k)
-        
+
         x = lat.concepts[rand(1:size), rand(1:size), rand(1:size)]
         result = eval_morphism(φ_c, x)
-        
+
         # Verify result is deterministic
         result2 = eval_morphism(φ_c, x)
         if result.hash != result2.hash
             results[:curry_eval] = false
         end
     end
-    
+
     all_pass = all(values(results))
     (all_pass, results)
 end
@@ -945,19 +945,19 @@ function demo_exponential(; size::Int=11)
     println("EXPONENTIAL OBJECT X^X: MORPHISMS AS CONCEPTS")
     println("═" ^ 70)
     println()
-    
+
     # 1. Create lattice
     println("1. Creating concept lattice X...")
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
     println("   |X| = $(size)³ = $(size^3) concepts")
     println()
-    
+
     # 2. Lift concepts to morphisms
     println("2. Constructing X^X (currying X × X → X)...")
     morphisms = curry_interaction(lat)
     println("   |X^X| = $(length(morphisms)) morphisms")
     println()
-    
+
     # 3. Show sample morphism
     println("3. Sample morphism φ_(1,1,1):")
     φ = concept_to_morphism(lat, 1, 1, 1)
@@ -965,7 +965,7 @@ function demo_exponential(; size::Int=11)
     println("   rotation = $(φ.rotation) bits")
     println("   parity_flip = $(φ.parity_flip)")
     println()
-    
+
     # 4. Evaluate morphism
     println("4. Evaluating φ on concepts:")
     for idx in [(1,1,1), (1,2,1), (size,size,size)]
@@ -975,18 +975,18 @@ function demo_exponential(; size::Int=11)
         println("   φ(c_$(idx)) : hash 0x$(string(c.hash, base=16, pad=8)[1:8])... → 0x$(string(result.hash, base=16, pad=8)[1:8])...")
     end
     println()
-    
+
     # 5. Composition
     println("5. Morphism composition (monoid structure):")
     ψ = concept_to_morphism(lat, 2, 2, 2)
     φψ = compose(φ, ψ)
     println("   φ ∘ ψ : rotation = $(φψ.rotation), parity = $(φψ.parity_flip)")
-    
+
     id = identity_morphism(lat.seed)
     φ_id = compose(φ, id)
     println("   φ ∘ id = φ : $(φ_id.transform == φ.transform && φ_id.rotation == φ.rotation)")
     println()
-    
+
     # 6. Verify laws
     println("6. Verifying CCC laws:")
     pass, results = verify_exponential_laws(; size=size)
@@ -994,7 +994,7 @@ function demo_exponential(; size::Int=11)
         println("   $(ok ? "◆" : "◇") $law")
     end
     println()
-    
+
     # 7. Morphism fingerprints
     println("7. Morphism fingerprints (X^X → ℤ):")
     fp_id = morphism_fingerprint(id, lat)
@@ -1003,16 +1003,16 @@ function demo_exponential(; size::Int=11)
     println("   fp(φ)  = 0x$(string(fp_φ, base=16, pad=8))")
     println("   fp(id) ≠ fp(φ) : $(fp_id != fp_φ)")
     println()
-    
+
     # 8. Apply morphism to lattice
     println("8. Applying morphism to lattice (X^X acts on X):")
-    lat_copy = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat_copy = ConceptLattice(; seed=JOY_SEED, size=size)
     fp_before = lat_copy.fingerprint
     apply_morphism!(lat_copy, φ)
     fp_after = lat_copy.fingerprint
     println("   Lattice fingerprint: 0x$(string(fp_before, base=16, pad=8)) → 0x$(string(fp_after, base=16, pad=8))")
     println()
-    
+
     println("═" ^ 70)
     println("EXPONENTIAL OBJECT DEMO COMPLETE")
     println("═" ^ 70)
@@ -1045,14 +1045,14 @@ function step_as_morphism(lat::ConceptLattice)
     aggregate_transform = UInt64(0)
     aggregate_rotation = 0
     aggregate_parity = false
-    
+
     for c in lat.concepts
         aggregate_transform ⊻= c.hash
         aggregate_rotation = (aggregate_rotation + Int(c.spin)) % 64
         aggregate_parity ⊻= (c.spin < 0)
     end
-    
-    ConceptMorphism(lat.seed, aggregate_transform, abs(aggregate_rotation), 
+
+    ConceptMorphism(lat.seed, aggregate_transform, abs(aggregate_rotation),
                     aggregate_parity, (Int32(0), Int32(0), Int32(0)))
 end
 
@@ -1066,11 +1066,11 @@ function iterate_morphism(φ::ConceptMorphism, n::Integer)
     n == 0 && return identity_morphism(φ.seed)
     n == 1 && return φ
     n < 0 && error("Negative iteration requires inverse (not always defined)")
-    
+
     # Binary exponentiation
     result = identity_morphism(φ.seed)
     base = φ
-    
+
     while n > 0
         if n & 1 == 1
             result = compose(result, base)
@@ -1078,7 +1078,7 @@ function iterate_morphism(φ::ConceptMorphism, n::Integer)
         base = compose(base, base)
         n >>= 1
     end
-    
+
     result
 end
 
@@ -1092,7 +1092,7 @@ function orbit(φ::ConceptMorphism, c::Concept; max_steps::Int=100)
     trajectory = [c]
     seen_hashes = Set{UInt64}([c.hash])
     current = c
-    
+
     for _ in 1:max_steps
         current = eval_morphism(φ, current)
         if current.hash ∈ seen_hashes
@@ -1102,7 +1102,7 @@ function orbit(φ::ConceptMorphism, c::Concept; max_steps::Int=100)
         push!(trajectory, current)
         push!(seen_hashes, current.hash)
     end
-    
+
     trajectory
 end
 
@@ -1113,14 +1113,14 @@ Find all fixed points: concepts c where φ(c) = c.
 """
 function fixed_points(φ::ConceptMorphism, lat::ConceptLattice)
     fixed = Concept[]
-    
+
     for c in lat.concepts
         result = eval_morphism(φ, c)
         if result.hash == c.hash
             push!(fixed, c)
         end
     end
-    
+
     fixed
 end
 
@@ -1181,7 +1181,7 @@ function self_application(φ::ConceptMorphism, lat::ConceptLattice)
         # The morphism has a source concept - apply φ to it
         source = lat.concepts[i, j, k]
         transformed = eval_morphism(φ, source)
-        
+
         # Create new morphism from the transformed concept
         return ConceptMorphism(
             lat.seed,
@@ -1221,22 +1221,22 @@ function trace_morphism(φ::ConceptMorphism, lat::ConceptLattice)
     fp = UInt32(0)
     fixed_count = 0
     orbit_lengths = Int[]
-    
+
     for c in lat.concepts
         result = eval_morphism(φ, c)
         fp ⊻= UInt32(result.hash & 0xFFFFFFFF)
-        
+
         if result.hash == c.hash
             fixed_count += 1
         end
-        
+
         # Sample orbit lengths for a subset
         if (c.i + c.j + c.k) % 10 == 0
             orb = orbit(φ, c; max_steps=20)
             push!(orbit_lengths, length(orb))
         end
     end
-    
+
     (
         fingerprint = fp,
         fixed_count = fixed_count,
@@ -1255,22 +1255,22 @@ Verify trace-like properties:
 3. Iteration: Tr(φⁿ) follows a pattern
 """
 function verify_trace_laws(; size::Int=11, n_tests::Int=20)
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
-    
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
+
     results = Dict{Symbol, Bool}(
         :trace_identity => true,
         :trace_determinism => true,
         :iteration_pattern => true,
     )
-    
+
     id = identity_morphism(lat.seed)
     tr_id = trace_morphism(id, lat)
-    
+
     # 1. Trace of identity = lattice fingerprint
     if tr_id.fingerprint != lat.fingerprint
         results[:trace_identity] = false
     end
-    
+
     # 2. Trace is deterministic
     for _ in 1:n_tests
         φ = concept_to_morphism(lat, rand(1:size), rand(1:size), rand(1:size))
@@ -1280,7 +1280,7 @@ function verify_trace_laws(; size::Int=11, n_tests::Int=20)
             results[:trace_determinism] = false
         end
     end
-    
+
     # 3. Iteration pattern: φ² has different trace than φ (usually)
     different_count = 0
     for _ in 1:n_tests
@@ -1296,7 +1296,7 @@ function verify_trace_laws(; size::Int=11, n_tests::Int=20)
     if different_count < n_tests ÷ 3
         results[:iteration_pattern] = false
     end
-    
+
     all_pass = all(values(results))
     (all_pass, results)
 end
@@ -1311,21 +1311,21 @@ function demo_higher_structure(; size::Int=11)
     println("HIGHER STRUCTURE: (X^X)^(X^X) AND SELF-APPLICATION")
     println("═" ^ 70)
     println()
-    
+
     # 1. Create lattice and morphism
     println("1. Setup:")
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
     φ = concept_to_morphism(lat, 1, 1, 1)
     println("   |X| = $(size)³, φ = φ_(1,1,1)")
     println()
-    
+
     # 2. Step as morphism
     println("2. Parallel step as morphism:")
     step_φ = step_as_morphism(lat)
     println("   step_φ.transform = 0x$(string(step_φ.transform, base=16, pad=16))")
     println("   step_φ.rotation = $(step_φ.rotation)")
     println()
-    
+
     # 3. Iteration
     println("3. Morphism iteration (φⁿ):")
     for n in [1, 2, 4, 8]
@@ -1333,7 +1333,7 @@ function demo_higher_structure(; size::Int=11)
         println("   φ^$n : rotation=$(φn.rotation), transform=$(string(φn.transform, base=16, pad=8)[1:8])...")
     end
     println()
-    
+
     # 4. Fixed points
     println("4. Fixed points:")
     fps = fixed_points(φ, lat)
@@ -1343,7 +1343,7 @@ function demo_higher_structure(; size::Int=11)
         println("   Example: c_($(fp.i),$(fp.j),$(fp.k)) with hash 0x$(string(fp.hash, base=16, pad=8)[1:8])...")
     end
     println()
-    
+
     # 5. Orbits
     println("5. Sample orbits:")
     for idx in [(1,1,1), (3,3,3), (size÷2, size÷2, size÷2)]
@@ -1353,7 +1353,7 @@ function demo_higher_structure(; size::Int=11)
         println("   orbit(c_$(idx)) : length=$(length(orb))")
     end
     println()
-    
+
     # 6. Trace
     println("6. Trace invariants:")
     tr = trace_morphism(φ, lat)
@@ -1361,26 +1361,26 @@ function demo_higher_structure(; size::Int=11)
     println("   Tr(φ).fixed_count = $(tr.fixed_count)")
     println("   Tr(φ).mean_orbit = $(round(tr.mean_orbit, digits=2))")
     println()
-    
+
     # 7. Self-application
     println("7. Self-application (Y combinator pattern):")
     φ_self = self_application(φ, lat)
     println("   φ(φ).transform = 0x$(string(φ_self.transform, base=16, pad=8)[1:8])...")
     println("   φ(φ).rotation = $(φ_self.rotation)")
     println()
-    
+
     # 8. Higher morphisms
     println("8. Morphism-morphisms ((X^X)^(X^X)):")
     Φ_iter2 = MorphismMorphism(lat.seed, :iterate, 2)
     Φ_left = MorphismMorphism(lat.seed, :compose_left, φ)
-    
+
     φ2 = apply_higher(Φ_iter2, φ)
     φ_left = apply_higher(Φ_left, identity_morphism(lat.seed))
-    
+
     println("   Iter₂(φ) = φ² : rotation=$(φ2.rotation)")
     println("   ComposeLeft(φ)(id) = φ : rotation=$(φ_left.rotation)")
     println()
-    
+
     # 9. Verify trace laws
     println("9. Trace law verification:")
     pass, results = verify_trace_laws(; size=size)
@@ -1388,7 +1388,7 @@ function demo_higher_structure(; size::Int=11)
         println("   $(ok ? "◆" : "◇") $law")
     end
     println()
-    
+
     println("═" ^ 70)
     println("HIGHER STRUCTURE DEMO COMPLETE")
     println("═" ^ 70)

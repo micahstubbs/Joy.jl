@@ -66,7 +66,7 @@ end
 # Fault catalog
 const FAULT_CATALOG = Dict{Symbol, Fault}(
     # Seed faults
-    :seed_bitflip => Fault(SEED_FAULT, BENIGN, :seed_bitflip, 1.0, 
+    :seed_bitflip => Fault(SEED_FAULT, BENIGN, :seed_bitflip, 1.0,
                            Dict(:n_bits => 1)),
     :seed_zero => Fault(SEED_FAULT, MALIGNANT, :seed_zero, 1.0,
                         Dict()),
@@ -74,7 +74,7 @@ const FAULT_CATALOG = Dict{Symbol, Fault}(
                        Dict()),
     :seed_golden => Fault(SEED_FAULT, BENIGN, :seed_golden, 1.0,
                           Dict(:xor_value => 0x9e3779b97f4a7c15)),
-    
+
     # Index faults
     :index_off_by_one => Fault(INDEX_FAULT, BENIGN, :index_off_by_one, 1.0,
                                Dict(:offset => 1)),
@@ -84,7 +84,7 @@ const FAULT_CATALOG = Dict{Symbol, Fault}(
                              Dict()),
     :index_zero => Fault(INDEX_FAULT, BENIGN, :index_zero, 1.0,
                          Dict()),
-    
+
     # Hash faults
     :hash_truncate => Fault(HASH_FAULT, MALIGNANT, :hash_truncate, 1.0,
                             Dict(:mask => 0x00000000FFFFFFFF)),
@@ -94,7 +94,7 @@ const FAULT_CATALOG = Dict{Symbol, Fault}(
                             Dict(:bomb => 0xDEADBEEFCAFEBABE)),
     :hash_zero => Fault(HASH_FAULT, TERMINAL, :hash_zero, 1.0,
                         Dict()),
-    
+
     # Thread faults
     :thread_race => Fault(THREAD_FAULT, MALIGNANT, :thread_race, 0.5,
                           Dict(:delay_ns => 1000)),
@@ -102,13 +102,13 @@ const FAULT_CATALOG = Dict{Symbol, Fault}(
                                 Dict(:skip_threads => [1])),
     :thread_duplicate => Fault(THREAD_FAULT, MALIGNANT, :thread_duplicate, 0.5,
                                Dict()),
-    
+
     # Memory faults
     :memory_corruption => Fault(MEMORY_FAULT, TERMINAL, :memory_corruption, 0.1,
                                 Dict(:corrupt_bytes => 8)),
     :memory_alignment => Fault(MEMORY_FAULT, BENIGN, :memory_alignment, 0.5,
                                Dict(:misalign => 3)),
-    
+
     # Timing faults
     :timing_jitter => Fault(TIMING_FAULT, BENIGN, :timing_jitter, 1.0,
                             Dict(:max_jitter_us => 100)),
@@ -116,7 +116,7 @@ const FAULT_CATALOG = Dict{Symbol, Fault}(
                            Dict(:pause_ms => 10)),
     :timing_reorder => Fault(TIMING_FAULT, MALIGNANT, :timing_reorder, 0.3,
                              Dict()),
-    
+
     # Causal chain faults
     :causal_skip => Fault(CAUSAL_FAULT, MALIGNANT, :causal_skip, 0.5,
                           Dict(:skip_indices => [5, 10, 15])),
@@ -157,7 +157,7 @@ function CausalChain(seed::UInt64, length::Int)
     steps = Vector{UInt64}(undef, length)
     colors = Vector{NTuple{3, Float32}}(undef, length)
     causal_links = Vector{UInt64}(undef, length - 1)
-    
+
     # Build chain: each step depends on previous
     current = seed
     for i in 1:length
@@ -169,7 +169,7 @@ function CausalChain(seed::UInt64, length::Int)
             current = causal_links[i]
         end
     end
-    
+
     CausalChain(seed, length, steps, colors, causal_links, Int[], true)
 end
 
@@ -182,10 +182,10 @@ function break_chain!(chain::CausalChain, index::Int, fault::Fault)
     if index < 1 || index > chain.length
         return chain
     end
-    
+
     push!(chain.broken_at, index)
     chain.is_valid = false
-    
+
     # Apply fault based on type
     if fault.class == SEED_FAULT
         if fault.name == :seed_bitflip
@@ -229,12 +229,12 @@ function break_chain!(chain::CausalChain, index::Int, fault::Fault)
             shuffle!(@view chain.steps[index:end])
         end
     end
-    
+
     # Recompute colors after fault
     for i in index:chain.length
         chain.colors[i] = hash_color(chain.seed, chain.steps[i])
     end
-    
+
     chain
 end
 
@@ -245,7 +245,7 @@ Verify causal chain integrity. Returns (valid, broken_indices).
 """
 function verify_chain(chain::CausalChain)
     broken = Int[]
-    
+
     # Reconstruct expected chain
     current = chain.seed
     for i in 1:chain.length
@@ -256,7 +256,7 @@ function verify_chain(chain::CausalChain)
             current = splitmix64(current ⊻ UInt64(i))
         end
     end
-    
+
     (isempty(broken), broken)
 end
 
@@ -335,21 +335,21 @@ Returns list of injected faults.
 """
 function inject_chaos!(chain::CausalChain, config::ChaosConfig)
     injected = Fault[]
-    
+
     # Select faults based on config
-    available_faults = [f for (_, f) in FAULT_CATALOG 
+    available_faults = [f for (_, f) in FAULT_CATALOG
                         if f.class in config.fault_classes]
-    
+
     if isempty(available_faults)
         return injected
     end
-    
+
     # Inject faults probabilistically
     for _ in 1:config.faults_per_chain
         if rand() > config.intensity
             continue
         end
-        
+
         fault = rand(available_faults)
         if rand() < fault.probability
             # Choose random index to corrupt
@@ -358,7 +358,7 @@ function inject_chaos!(chain::CausalChain, config::ChaosConfig)
             push!(injected, fault)
         end
     end
-    
+
     injected
 end
 
@@ -369,50 +369,50 @@ Run a full chaos injection campaign across multiple threads.
 """
 function run_chaos_campaign(config::ChaosConfig = ChaosConfig())
     results = Vector{ChaosResult}(undef, config.n_chains)
-    
+
     # Atomic counters for thread-safe aggregation
     total_faults = Atomic{Int}(0)
     detected_faults = Atomic{Int}(0)
-    
+
     start_time = time_ns()
-    
+
     # Parallel chaos injection
     @threads for i in 1:config.n_chains
         tid = threadid()
         chain_seed = config.seed ⊻ UInt64(i * 0x9e3779b97f4a7c15)
-        
+
         # Create clean chain
         chain = CausalChain(chain_seed, config.chain_length)
         original_fp = chain_fingerprint(chain)
-        
+
         # Inject chaos
         faults = inject_chaos!(chain, config)
         corrupted_fp = chain_fingerprint(chain)
-        
+
         # Verify chain
         valid, broken = verify_chain(chain)
-        
+
         # Detection: fingerprint changed or chain invalid
         detected = (corrupted_fp != original_fp) || !valid || !isempty(broken)
-        
+
         # Recovery: can we reconstruct the original chain?
         recovery_chain = CausalChain(chain_seed, config.chain_length)
         recovery_possible = chain_fingerprint(recovery_chain) == original_fp
-        
+
         results[i] = ChaosResult(
             i, tid, faults,
             original_fp, corrupted_fp,
             detected, broken, recovery_possible
         )
-        
+
         Threads.atomic_add!(total_faults, length(faults))
         if detected
             Threads.atomic_add!(detected_faults, length(faults))
         end
     end
-    
+
     end_time = time_ns()
-    
+
     # Aggregate by class
     by_class = Dict{FaultClass, NamedTuple{(:total, :detected), Tuple{Int, Int}}}()
     for class in instances(FaultClass)
@@ -430,7 +430,7 @@ function run_chaos_campaign(config::ChaosConfig = ChaosConfig())
         end
         by_class[class] = (total=total, detected=det)
     end
-    
+
     # Aggregate by severity
     by_severity = Dict{FaultSeverity, NamedTuple{(:total, :detected), Tuple{Int, Int}}}()
     for sev in instances(FaultSeverity)
@@ -448,15 +448,15 @@ function run_chaos_campaign(config::ChaosConfig = ChaosConfig())
         end
         by_severity[sev] = (total=total, detected=det)
     end
-    
+
     # Compute rates
     total = total_faults[]
     detected = detected_faults[]
     detection_rate = total > 0 ? detected / total : 1.0
-    
+
     recoverable = count(r -> r.recovery_possible, results)
     recovery_rate = config.n_chains > 0 ? recoverable / config.n_chains : 1.0
-    
+
     ChaosVibe(
         config, results,
         total, detected, total - detected,
@@ -485,31 +485,31 @@ end
 
 Stress test: verify fingerprint consistency under parallel chaos.
 """
-function stress_parallel_fingerprints(n_colors::Int, n_iterations::Int; 
-                                       seed::UInt64 = GAY_SEED)
+function stress_parallel_fingerprints(n_colors::Int, n_iterations::Int;
+                                       seed::UInt64 = JOY_SEED)
     results = Vector{Bool}(undef, n_iterations)
-    
+
     @threads for i in 1:n_iterations
         # Compute fingerprint with potential race conditions
         partial_fps = zeros(UInt64, nthreads())
-        
+
         @threads for j in 1:n_colors
             tid = threadid()
             h = splitmix64_mix(seed ⊻ UInt64(j))
             partial_fps[tid] ⊻= h
         end
-        
+
         fp1 = reduce(⊻, partial_fps)
-        
+
         # Verify by recomputing sequentially
         fp2 = UInt64(0)
         for j in 1:n_colors
             fp2 ⊻= splitmix64_mix(seed ⊻ UInt64(j))
         end
-        
+
         results[i] = (fp1 == fp2)
     end
-    
+
     (all(results), count(!, results))
 end
 
@@ -520,29 +520,29 @@ Stress test the ergodic bridge under chaos conditions.
 """
 function stress_ergodic_bridge(n_samples::Int; intensity::Float64 = 0.5)
     results = Dict{Symbol, Any}()
-    
+
     # 1. Create bridge under normal conditions
-    bridge_clean = create_bridge(GAY_SEED, n_samples)
-    
+    bridge_clean = create_bridge(JOY_SEED, n_samples)
+
     # 2. Create bridge with corrupted seed
-    corrupted_seed = GAY_SEED ⊻ 0xDEADBEEF
+    corrupted_seed = JOY_SEED ⊻ 0xDEADBEEF
     bridge_corrupt = create_bridge(corrupted_seed, n_samples)
-    
+
     # 3. Verify both
     results[:clean_valid] = verify_bridge(bridge_clean)
     results[:corrupt_valid] = verify_bridge(bridge_corrupt)
-    
+
     # 4. Check fingerprint divergence
     results[:fingerprint_divergence] = bridge_clean.fingerprint != bridge_corrupt.fingerprint
-    
+
     # 5. Check entropy under corruption
     results[:clean_entropy] = bridge_clean.entropy_at_completion
     results[:corrupt_entropy] = bridge_corrupt.entropy_at_completion
-    
+
     # 6. Ergodicity under chaos
     results[:clean_ergodic] = bridge_clean.ergodic
     results[:corrupt_ergodic] = bridge_corrupt.ergodic
-    
+
     results
 end
 
@@ -560,7 +560,7 @@ function demo_chaos_vibing()
     println("  CHAOS VIBING: Maximal Fault Injection into Parallel Causal Chains")
     println("═" ^ 70)
     println()
-    
+
     # 1. Basic chaos campaign
     println("1. CHAOS CAMPAIGN (1000 chains × 100 steps × 5 faults)")
     config = ChaosConfig(
@@ -570,16 +570,16 @@ function demo_chaos_vibing()
         intensity = 0.7,
         fault_classes = [SEED_FAULT, HASH_FAULT, CAUSAL_FAULT]
     )
-    
+
     t = @elapsed vibe = run_chaos_campaign(config)
-    
+
     println("   Time: $(round(t * 1000, digits=1))ms")
     println("   Threads: $(config.n_threads)")
     println("   Total faults: $(vibe.total_faults)")
     println("   Detection rate: $(round(vibe.detection_rate * 100, digits=1))%")
     println("   Recovery rate: $(round(vibe.recovery_rate * 100, digits=1))%")
     println()
-    
+
     # 2. By fault class
     println("2. DETECTION BY FAULT CLASS")
     for (class, stats) in sort(collect(vibe.by_class), by=x->string(x[1]))
@@ -589,7 +589,7 @@ function demo_chaos_vibing()
         end
     end
     println()
-    
+
     # 3. By severity
     println("3. DETECTION BY SEVERITY")
     for (sev, stats) in sort(collect(vibe.by_severity), by=x->string(x[1]))
@@ -599,7 +599,7 @@ function demo_chaos_vibing()
         end
     end
     println()
-    
+
     # 4. Parallel fingerprint stress test
     println("4. PARALLEL FINGERPRINT STRESS TEST")
     for n in [1000, 10000, 100000]
@@ -607,7 +607,7 @@ function demo_chaos_vibing()
         println("   $(lpad(n, 6)) colors × 100 iterations: $(pass ? "◆ PASS" : "◇ FAIL ($failures failures)")")
     end
     println()
-    
+
     # 5. Ergodic bridge stress
     println("5. ERGODIC BRIDGE STRESS TEST")
     bridge_results = stress_ergodic_bridge(10000; intensity=0.8)
@@ -617,7 +617,7 @@ function demo_chaos_vibing()
     println("   Clean entropy: $(round(bridge_results[:clean_entropy], digits=4))")
     println("   Corrupt entropy: $(round(bridge_results[:corrupt_entropy], digits=4))")
     println()
-    
+
     # 6. Extreme chaos
     println("6. EXTREME CHAOS (max intensity)")
     extreme_config = ChaosConfig(
@@ -627,17 +627,17 @@ function demo_chaos_vibing()
         intensity = 1.0,
         fault_classes = collect(instances(FaultClass))
     )
-    
+
     extreme_vibe = run_chaos_campaign(extreme_config)
     println("   Total faults: $(extreme_vibe.total_faults)")
     println("   Detection rate: $(round(extreme_vibe.detection_rate * 100, digits=1))%")
     println("   Undetected: $(extreme_vibe.undetected_faults)")
     println()
-    
+
     println("═" ^ 70)
     println("  CHAOS VIBING COMPLETE 🌀")
     println("═" ^ 70)
-    
+
     vibe
 end
 

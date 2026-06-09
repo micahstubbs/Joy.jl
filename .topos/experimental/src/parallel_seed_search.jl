@@ -1,5 +1,5 @@
 # Maximally Parallel Seed Search with Minimal Syncpoints
-# 
+#
 # Key insight from Fugue: avoid interleaving by keeping workers in separate "subtrees"
 # Each worker writes to its own slot - only final merge requires sync.
 #
@@ -52,13 +52,13 @@ Higher = better. Returns 1.0 for perfect match.
 function sequence_score(seed::UInt64, targets::Vector{RGB{Float64}})::Float64
     total_dist = 0.0
     n = length(targets)
-    
+
     for i in 1:n
         # color_at is pure and O(1) - no sync needed
         c = color_at(i, SRGB(); seed=seed)
         total_dist += color_distance_fast(c, targets[i])
     end
-    
+
     # Max possible dist is 3.0 * n (full RGB cube diagonal squared)
     max_dist = 3.0 * n
     1.0 - (total_dist / max_dist)
@@ -82,15 +82,15 @@ function worker_search!(
     best_seed = seed_start
     best_score = 0.0
     current = seed_start
-    
+
     # Local exploration - no locks, no sync
     for _ in 1:seed_count
         score = sequence_score(current, targets)
-        
+
         if score > best_score
             best_score = score
             best_seed = current
-            
+
             # Early exit if perfect match found (write-interleave safe)
             if score >= threshold
                 colors = [color_at(i, SRGB(); seed=best_seed) for i in 1:length(targets)]
@@ -98,20 +98,20 @@ function worker_search!(
                 return
             end
         end
-        
+
         # SplitMix64 step - deterministic, pure
         current = splitmix64(current)
     end
-    
+
     # Final write to own slot - only sync point
     colors = [color_at(i, SRGB(); seed=best_seed) for i in 1:length(targets)]
     results_slot[] = SearchResult(best_seed, best_score, worker_id, colors)
 end
 
-# Use splitmix64 from kernels.jl (already defined in Gay module)
+# Use splitmix64 from kernels.jl (already defined in Joy module)
 
 """
-    find_seeds_parallel(targets=TARGET_COLORS; 
+    find_seeds_parallel(targets=TARGET_COLORS;
                         n_workers=nthreads(),
                         seeds_per_worker=100_000,
                         threshold=0.95)
@@ -126,7 +126,7 @@ Maximally parallel seed search with minimal syncpoints.
 
 # Syncpoints:
 1. Initial spawn (unavoidable)
-2. Final merge (unavoidable) 
+2. Final merge (unavoidable)
 3. Early-exit writes (to own slot only - no contention)
 """
 function find_seeds_parallel(
@@ -135,28 +135,28 @@ function find_seeds_parallel(
     seeds_per_worker::Int=100_000,
     threshold::Float64=0.95
 )::Vector{SearchResult}
-    
+
     # Pre-allocate result slots - each worker owns one (no contention)
-    results = [Ref{SearchResult}(SearchResult(UInt64(0), 0.0, i, RGB{Float64}[])) 
+    results = [Ref{SearchResult}(SearchResult(UInt64(0), 0.0, i, RGB{Float64}[]))
                for i in 1:n_workers]
-    
+
     # Generate independent starting seeds (orthogonal subtrees)
     # Using golden ratio spacing for maximal coverage
     φ = UInt64(0x9e3779b97f4a7c15)  # Golden ratio * 2^64
     starting_seeds = [UInt64(i) * φ for i in 1:n_workers]
-    
+
     # SYNCPOINT 1: Spawn workers (unavoidable)
     tasks = [@spawn worker_search!(
         i, starting_seeds[i], seeds_per_worker, targets, results[i], threshold
     ) for i in 1:n_workers]
-    
+
     # SYNCPOINT 2: Wait for all workers (unavoidable)
     foreach(wait, tasks)
-    
+
     # Merge results - pure read, no sync needed
     all_results = [r[] for r in results]
     sort!(all_results, by=r -> -r.score)
-    
+
     return all_results
 end
 
@@ -176,10 +176,10 @@ function demo_parallel_search()
         println("  $i. RGB($r, $g, $b) = #$(string(r, base=16, pad=2))$(string(g, base=16, pad=2))$(string(b, base=16, pad=2))")
     end
     println()
-    
+
     println("Searching with $(nthreads()) workers...")
     t = @elapsed results = find_seeds_parallel()
-    
+
     println("\nTop results ($(round(t, digits=3))s):")
     for (i, r) in enumerate(results[1:min(5, length(results))])
         println("  $i. Seed 0x$(string(r.seed, base=16, pad=16)) score=$(round(r.score, digits=4)) (worker $(r.found_at_worker))")
@@ -192,7 +192,7 @@ function demo_parallel_search()
             end
         end
     end
-    
+
     return results
 end
 

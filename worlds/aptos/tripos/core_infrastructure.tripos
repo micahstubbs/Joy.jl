@@ -25,7 +25,7 @@ urls = [
     "https://github.com/aptos-labs/sign-in-with-aptos"
 ]
 updated = ["2025-12-12", "2025-12-12", "2025-12-12"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 1)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 1)"
 descriptions = [
     "Aptos Keyless ZK circuit implementation in circom",
     "Aptos layer 1 blockchain core",
@@ -41,7 +41,7 @@ urls = [
     "https://github.com/aptos-labs/apt-id"
 ]
 updated = ["2025-12-12", "2025-12-12", "2025-12-12"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 2)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 2)"
 descriptions = [
     "SDK for accessing Aptos blockchain data",
     "The explorer of the Aptos blockchain",
@@ -57,7 +57,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-docs"
 ]
 updated = ["2025-12-12", "2025-12-11", "2025-12-10"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 3)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 3)"
 descriptions = [
     "Script composer SDK",
     "A monorepo modular wallet adapter for Aptos applications",
@@ -73,7 +73,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-framework"
 ]
 updated = ["2025-12-10", "2025-12-10", "2025-12-10"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 4)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 4)"
 descriptions = [
     "Non-custodial multisig wallet solution on Aptos",
     "Library of opinionated utilities for building Aptos applications",
@@ -89,7 +89,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-python-sdk"
 ]
 updated = ["2025-12-09", "2025-12-09", "2025-12-06"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 5)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 5)"
 descriptions = [
     "Source for NPM package @aptos-labs/aptos-client",
     "Aptos indexer processor SDK",

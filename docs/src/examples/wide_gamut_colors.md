@@ -4,7 +4,7 @@ EditURL = "../literate/wide_gamut_colors.jl"
 
 # Wide-Gamut Color Spaces
 
-Gay.jl supports **wide-gamut color spaces** beyond standard sRGB,
+Joy.jl supports **wide-gamut color spaces** beyond standard sRGB,
 enabling richer, more vibrant colors on modern displays.
 
 ## Color Space Comparison
@@ -18,7 +18,7 @@ enabling richer, more vibrant colors on modern displays.
 ## Setup
 
 ````@example wide_gamut_colors
-using Gay
+using Joy
 using Colors: RGB, LCHab
 ````
 
@@ -40,15 +40,15 @@ println("  • Rec2020()")
 ````@example wide_gamut_colors
 println("\nSame seed (42) in different color spaces:")
 
-gay_seed!(42)
+joy_seed!(42)
 c_srgb = next_color(SRGB())
 println("sRGB:       ", c_srgb)
 
-gay_seed!(42)
+joy_seed!(42)
 c_p3 = next_color(DisplayP3())
 println("Display P3: ", c_p3)
 
-gay_seed!(42)
+joy_seed!(42)
 c_rec2020 = next_color(Rec2020())
 println("Rec.2020:   ", c_rec2020)
 ````
@@ -56,25 +56,25 @@ println("Rec.2020:   ", c_rec2020)
 ## Wide-Gamut Palettes
 
 ````@example wide_gamut_colors
-gay_seed!(1337)
+joy_seed!(1337)
 
 println("\n6-color palettes per color space:")
 
 println("\nsRGB palette:")
 show_palette(next_palette(6, SRGB()))
 
-gay_seed!(1337)
+joy_seed!(1337)
 println("Display P3 palette:")
 show_palette(next_palette(6, DisplayP3()))
 
-gay_seed!(1337)
+joy_seed!(1337)
 println("Rec.2020 palette:")
 show_palette(next_palette(6, Rec2020()))
 ````
 
 ## Perceptual Uniformity in LCH
 
-Gay.jl samples colors in **LCH (Lightness-Chroma-Hue)** space
+Joy.jl samples colors in **LCH (Lightness-Chroma-Hue)** space
 to ensure perceptual uniformity.
 
 ## Gamut Mapping Example

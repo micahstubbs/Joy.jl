@@ -19,19 +19,19 @@ export
     # Types
     PoissonProcess2D,
     PointEventResult,
-    
+
     # Creation
     create_poisson_2d,
     set_intensity!,
-    
+
     # Sampling
     sample_points!,
     sample_arrival_times,
-    
+
     # Operations
     thin_process,
     superpose_processes,
-    
+
     # Analysis
     point_colors,
     point_positions,
@@ -72,7 +72,7 @@ function color_from_seed(seed::UInt64)::RGB{Float64}
 end
 
 function next_color(point_id::UInt64, thread_id::UInt64)::RGB{Float64}
-    """Get color for (point_id, thread_id) via gay_seed"""
+    """Get color for (point_id, thread_id) via joy_seed"""
     seed = ((point_id + 1) << 32) | (thread_id & 0xFFFFFFFFFFFFFFFF)
     color_from_seed(seed)
 end
@@ -131,17 +131,17 @@ mutable struct PoissonProcess2D
     ymax::Float64
     tmin::Float64
     tmax::Float64
-    
+
     # Intensity function
     intensity::IntensityFunction
     max_intensity::Float64  # For rejection sampling
-    
+
     # Points (in temporal order)
     positions::Vector{Tuple{Float64, Float64}}  # (x, y)
     times::Vector{Float64}                       # t
     colors::Vector{RGB{Float64}}                 # Chromatic identity
     point_ids::Vector{UInt64}                   # For reproducibility
-    
+
     # Metadata
     thread_id::UInt64
     seed::UInt64
@@ -184,13 +184,13 @@ function create_poisson_2d(
     seed::UInt64=0x42,
     thread_id::UInt64=0
 )::PoissonProcess2D
-    
+
     xmin, xmax, ymin, ymax, tmin, tmax = domain
-    
+
     @assert xmin < xmax "Invalid x domain"
     @assert ymin < ymax "Invalid y domain"
     @assert tmin < tmax "Invalid t domain"
-    
+
     # Compute max intensity for rejection sampling
     # (In practice, this should be provided or estimated)
     max_intensity = if intensity isa ConstantIntensity
@@ -198,7 +198,7 @@ function create_poisson_2d(
     else
         2.0  # Conservative default
     end
-    
+
     PoissonProcess2D(
         xmin=xmin,
         xmax=xmax,
@@ -229,7 +229,7 @@ function set_intensity!(
     max_intensity::Union{Float64, Nothing}=nothing
 )
     process.intensity = intensity
-    
+
     if max_intensity !== nothing
         process.max_intensity = max_intensity
     elseif intensity isa ConstantIntensity
@@ -256,59 +256,59 @@ function sample_points!(
     process::PoissonProcess2D;
     max_points::Union{Int64, Nothing}=nothing
 )
-    
+
     # Expected number of points
     domain_volume = (process.xmax - process.xmin) *
                    (process.ymax - process.ymin) *
                    (process.tmax - process.tmin)
-    
+
     expected_count = process.max_intensity * domain_volume
-    
+
     # Bound search
     search_limit = max_points !== nothing ? max_points * 5 : Int64(ceil(expected_count * 2))
-    
+
     # Rejection sampling
     point_count = UInt64(0)
     attempt = UInt64(0)
-    
+
     while attempt < search_limit
         attempt += 1
-        
+
         # Sample uniform time
         t_frac = rand()
         t = process.tmin + t_frac * (process.tmax - process.tmin)
-        
+
         # Sample uniform position
         x_frac = rand()
         y_frac = rand()
         x = process.xmin + x_frac * (process.xmax - process.xmin)
         y = process.ymin + y_frac * (process.ymax - process.ymin)
-        
+
         # Evaluate intensity
         lambda_xy = evaluate_intensity(process.intensity, x, y, t)
-        
+
         # Accept/reject
         u = rand()
         if u < lambda_xy / process.max_intensity
             point_count += 1
-            
+
             push!(process.positions, (x, y))
             push!(process.times, t)
-            
+
             # Chromatic identity
             point_id = point_count
             color = next_color(point_id, process.thread_id)
             push!(process.colors, color)
             push!(process.point_ids, point_id)
-            
+
             if max_points !== nothing && point_count >= max_points
                 break
             end
         end
     end
-    
+
     process.num_points = point_count
-    
+
     # Sort by time
     time_order = sortperm(process.times)
     process.positions = process.positions[time_order]
@@ -330,22 +330,22 @@ function sample_arrival_times(
     tmax::Float64,
     lambda::Float64
 )::Vector{Float64}
-    
+
     times = Float64[]
     t = tmin
-    
+
     for _ in 1:num_points
         # Exponential inter-arrival time
         delta_t = -log(rand()) / lambda
         t += delta_t
-        
+
         if t <= tmax
             push!(times, t)
         else
             break
         end
     end
-    
+
     sort!(times)
 end
 
@@ -365,9 +365,9 @@ function thin_process(
     prob::Float64;
     keep_ids::Bool=false
 )::PoissonProcess2D
-    
+
     @assert 0.0 <= prob <= 1.0 "Probability must be in [0, 1]"
-    
+
     # Create new process
     thinned = PoissonProcess2D(
         xmin=process.xmin,
@@ -386,7 +386,7 @@ function thin_process(
         seed=process.seed,
         num_points=0
     )
-    
+
     # Keep each point independently
     new_id = UInt64(0)
     for i in 1:length(process.positions)
@@ -394,7 +394,7 @@ function thin_process(
             new_id += 1
             push!(thinned.positions, process.positions[i])
             push!(thinned.times, process.times[i])
-            
+
             # Re-color if not keeping IDs
             if keep_ids
                 push!(thinned.colors, process.colors[i])
@@ -406,7 +406,7 @@ function thin_process(
             end
         end
     end
-    
+
     thinned.num_points = new_id
     thinned
 end
@@ -421,12 +421,12 @@ Preserves chromatic identity of original processes.
 function superpose_processes(
     processes::Vector{PoissonProcess2D}
 )::PoissonProcess2D
-    
+
     @assert !isempty(processes) "Need at least one process"
-    
+
     # Use first process as template
     first = processes[1]
-    
+
     superposed = PoissonProcess2D(
         xmin=first.xmin,
         xmax=first.xmax,
@@ -444,7 +444,7 @@ function superpose_processes(
         seed=first.seed,
         num_points=0
     )
-    
+
     # Merge all points
     point_id = UInt64(0)
     for process in processes
@@ -456,16 +456,16 @@ function superpose_processes(
             push!(superposed.point_ids, point_id)
         end
     end
-    
+
     superposed.num_points = point_id
-    
+
     # Sort by time
     time_order = sortperm(superposed.times)
     superposed.positions = superposed.positions[time_order]
     superposed.times = superposed.times[time_order]
     superposed.colors = superposed.colors[time_order]
     superposed.point_ids = superposed.point_ids[time_order]
-    
+
     superposed
 end
 
@@ -512,7 +512,7 @@ function result(process::PoissonProcess2D)::PointEventResult
     domain_volume = (process.xmax - process.xmin) *
                    (process.ymax - process.ymin) *
                    (process.tmax - process.tmin)
-    
+
     # For constant intensity, this is exact
     integral = if process.intensity isa ConstantIntensity
         process.intensity.lambda * domain_volume
@@ -520,7 +520,7 @@ function result(process::PoissonProcess2D)::PointEventResult
         # Estimate via max_intensity
         process.max_intensity * domain_volume * 0.5
     end
-    
+
     # SPI hash from colors
     spi_hash = UInt64(0)
     for (pos, t, color) in zip(process.positions, process.times, process.colors)
@@ -530,16 +530,16 @@ function result(process::PoissonProcess2D)::PointEventResult
         y_bits = UInt64(reinterpret(Int64, y))
         t_bits = UInt64(reinterpret(Int64, t))
         spi_hash ⊻= x_bits ⊻ y_bits ⊻ t_bits
-        
+
         # Hash color
         r_bits = UInt64(Int64(round(color.r * 255)))
         g_bits = UInt64(Int64(round(color.g * 255)))
         b_bits = UInt64(Int64(round(color.b * 255)))
         spi_hash ⊻= (r_bits << 8) | (g_bits << 16) | (b_bits << 24)
-        
+
         spi_hash = (spi_hash << 7) | (spi_hash >> 57)  # Rotate
     end
-    
+
     PointEventResult(
         positions=process.positions,
         times=process.times,
@@ -564,7 +564,7 @@ function verify_spi(results::Vector{PointEventResult})::Bool
     if isempty(results)
         return true
     end
-    
+
     first_hash = results[1].spi_hash
     all(r -> r.spi_hash == first_hash, results)
 end
@@ -582,20 +582,20 @@ function print_process(result::PointEventResult)
     println("\n" * "="^80)
     println("2D POISSON PROCESS RESULT")
     println("="^80)
-    
+
     println("Points sampled: $(result.num_points)")
     println("Expected (from intensity): $(round(result.intensity_integral; digits=2))")
-    
+
     if !isempty(result.positions)
         xs = [p[1] for p in result.positions]
         ys = [p[2] for p in result.positions]
         ts = result.times
-        
+
         println("\nSpatial extent:")
         println("  X: $(round(minimum(xs); digits=3)) to $(round(maximum(xs); digits=3))")
         println("  Y: $(round(minimum(ys); digits=3)) to $(round(maximum(ys); digits=3))")
         println("  T: $(round(minimum(ts); digits=3)) to $(round(maximum(ts); digits=3))")
-        
+
         println("\nFirst 5 points:")
         for i in 1:min(5, length(result.positions))
             x, y = result.positions[i]
@@ -604,12 +604,12 @@ function print_process(result::PointEventResult)
             println("  $i: ($(round(x;digits=3)), $(round(y;digits=3)), $(round(t;digits=3))) " *
                    "RGB($(round(color.r;digits=3)), $(round(color.g;digits=3)), $(round(color.b;digits=3)))")
         end
-        
+
         if length(result.positions) > 5
             println("  ... ($(length(result.positions) - 5) more points)")
         end
     end
-    
+
     println("\nSPI Hash: 0x$(string(result.spi_hash; base=16))")
     println("="^80 * "\n")
 end

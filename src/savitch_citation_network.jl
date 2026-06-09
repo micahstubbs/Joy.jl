@@ -30,25 +30,25 @@ using Colors
 export
     # Paper types
     Paper, CitationEdge, CitationNetwork,
-    
+
     # The network
     build_savitch_network, savitch_root,
-    
+
     # Colorable operations
     paper_color, paper_fingerprint, citation_color,
     color_by_year, color_by_topic,
-    
+
     # Network analysis
     citation_depth, most_recent_citing, topic_clusters,
-    
+
     # Demo
-    demo_savitch_network
+    world_savitch_network
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Core PRNG (SPI compliant)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const SAVITCH_SEED = UInt64(0x5AV17C4)  # SAVITCH (ish)
 
 @inline function splitmix64(state::UInt64)::Tuple{UInt64, UInt64}
@@ -81,15 +81,15 @@ struct Paper
     authors::Vector{String}
     year::Int
     venue::String
-    
+
     # Topic classification
     topics::Vector{Symbol}
-    
+
     # Citation metadata
     cites::Vector{Int}        # Paper IDs this paper cites
     cited_by::Vector{Int}     # Paper IDs that cite this paper
     depth::Int                # Distance from Savitch 1970 (0 = Savitch)
-    
+
     # Chromatic identity (SPI)
     seed::UInt64
     color::RGB{Float64}
@@ -105,7 +105,7 @@ function Paper(id::Int, doi::String, title::String, authors::Vector{String},
     p_seed = seed ⊻ hash(doi) ⊻ UInt64(year) ⊻ UInt64(id)
     color = color_from_seed(p_seed)
     fp, _ = splitmix64(p_seed)
-    
+
     Paper(id, doi, title, authors, year, venue, topics, cites, Int[], depth, p_seed, color, fp)
 end
 
@@ -135,7 +135,7 @@ A directed edge from citing paper to cited paper.
 struct CitationEdge
     from_id::Int    # Citing paper
     to_id::Int      # Cited paper
-    
+
     # Edge color (XOR of paper colors)
     seed::UInt64
     color::RGB{Float64}
@@ -166,15 +166,15 @@ A citation network rooted at Savitch 1970.
 mutable struct CitationNetwork
     papers::Dict{Int, Paper}
     edges::Vector{CitationEdge}
-    
+
     # Indices
     by_year::Dict{Int, Vector{Int}}
     by_topic::Dict{Symbol, Vector{Int}}
     by_depth::Dict{Int, Vector{Int}}
-    
+
     # Root
     root_id::Int
-    
+
     # Network fingerprint
     seed::UInt64
     fingerprint::UInt64
@@ -195,28 +195,28 @@ end
 
 function add_paper!(net::CitationNetwork, paper::Paper)
     net.papers[paper.id] = paper
-    
+
     # Update indices
     if !haskey(net.by_year, paper.year)
         net.by_year[paper.year] = Int[]
     end
     push!(net.by_year[paper.year], paper.id)
-    
+
     for topic in paper.topics
         if !haskey(net.by_topic, topic)
             net.by_topic[topic] = Int[]
         end
         push!(net.by_topic[topic], paper.id)
     end
-    
+
     if !haskey(net.by_depth, paper.depth)
         net.by_depth[paper.depth] = Int[]
     end
     push!(net.by_depth[paper.depth], paper.id)
-    
+
     # Update fingerprint
     net.fingerprint = net.fingerprint ⊻ paper.fingerprint
-    
+
     paper
 end
 
@@ -226,7 +226,7 @@ function add_citation!(net::CitationNetwork, from_id::Int, to_id::Int)
         to = net.papers[to_id]
         edge = CitationEdge(from, to)
         push!(net.edges, edge)
-        
+
         # Update cited_by (need to reconstruct paper since it's immutable)
         # For simplicity, we'll just track in the edge list
     end
@@ -262,14 +262,14 @@ Based on actual papers discovered through search.
 """
 function build_savitch_network()
     net = CitationNetwork()
-    
+
     # ═══ DEPTH 0: The Root ═══
     root = savitch_root()
     add_paper!(net, root)
     net.root_id = root.id
-    
+
     # ═══ DEPTH 1: Direct Citations (1970s) ═══
-    
+
     p2 = Paper(2,
         "10.1016/0304-3975(76)90061-X",
         "The polynomial-time hierarchy",
@@ -281,7 +281,7 @@ function build_savitch_network()
     )
     add_paper!(net, p2)
     add_citation!(net, 2, 1)
-    
+
     p3 = Paper(3,
         "10.1145/322234.322243",
         "Alternation",
@@ -293,7 +293,7 @@ function build_savitch_network()
     )
     add_paper!(net, p3)
     add_citation!(net, 3, 1)
-    
+
     p4 = Paper(4,
         "10.1145/3828.3837",
         "The Complexity of Propositional Linear Temporal Logics",
@@ -306,9 +306,9 @@ function build_savitch_network()
     add_paper!(net, p4)
     add_citation!(net, 4, 1)
     add_citation!(net, 4, 2)
-    
+
     # ═══ DEPTH 1: Classic Applications (1990s) ═══
-    
+
     p5 = Paper(5,
         "10.1016/0004-3702(94)90081-7",
         "The computational complexity of propositional STRIPS planning",
@@ -320,7 +320,7 @@ function build_savitch_network()
     )
     add_paper!(net, p5)
     add_citation!(net, 5, 1)
-    
+
     p6 = Paper(6,
         "10.1006/jcss.1996.0004",
         "Randomness is linear in space",
@@ -332,9 +332,9 @@ function build_savitch_network()
     )
     add_paper!(net, p6)
     add_citation!(net, 6, 1)
-    
+
     # ═══ DEPTH 2: Modern Developments (2000s-2010s) ═══
-    
+
     p7 = Paper(7,
         "10.1145/502807.502810",
         "Complexity and expressive power of logic programming",
@@ -347,7 +347,7 @@ function build_savitch_network()
     add_paper!(net, p7)
     add_citation!(net, 7, 1)
     add_citation!(net, 7, 2)
-    
+
     p8 = Paper(8,
         "10.1007/1-84628-477-5_2",
         "Time and Space Complexity Classes and Savitch's Theorem",
@@ -359,9 +359,9 @@ function build_savitch_network()
     )
     add_paper!(net, p8)
     add_citation!(net, 8, 1)
-    
+
     # ═══ DEPTH 2: Space Hierarchy (2010s) ═══
-    
+
     p9 = Paper(9,
         "10.1007/3-540-51486-4_56",
         "Space bounded computations: Review and new separation results",
@@ -373,7 +373,7 @@ function build_savitch_network()
     )
     add_paper!(net, p9)
     add_citation!(net, 9, 1)
-    
+
     p10 = Paper(10,
         "10.4086/toc.2014.v010a008",
         "Symmetry Coincides with Nondeterminism for Time-Bounded Auxiliary Pushdown Automata",
@@ -386,9 +386,9 @@ function build_savitch_network()
     add_paper!(net, p10)
     add_citation!(net, 10, 1)
     add_citation!(net, 10, 3)
-    
+
     # ═══ DEPTH 3: Recent Work (2020s) ═══
-    
+
     p11 = Paper(11,
         "10.1145/3618260.3649664",
         "Tree Evaluation Is in Space O(log n · log log n)",
@@ -401,7 +401,7 @@ function build_savitch_network()
     add_paper!(net, p11)
     add_citation!(net, 11, 1)
     add_citation!(net, 11, 9)
-    
+
     p12 = Paper(12,
         "arXiv:2304.02271",
         "L is unequal NL under the Strong Exponential Time Hypothesis",
@@ -413,7 +413,7 @@ function build_savitch_network()
     )
     add_paper!(net, p12)
     add_citation!(net, 12, 1)
-    
+
     p13 = Paper(13,
         "10.4230/LIPIcs.CONCUR.2025.32",
         "Resolving Nondeterminism by Chance",
@@ -425,9 +425,9 @@ function build_savitch_network()
     )
     add_paper!(net, p13)
     add_citation!(net, 13, 1)
-    
+
     # ═══ DEPTH 2-3: Textbooks and Surveys ═══
-    
+
     p14 = Paper(14,
         "introtcs.org/lec_14a",
         "Space bounded computation",
@@ -439,7 +439,7 @@ function build_savitch_network()
     )
     add_paper!(net, p14)
     add_citation!(net, 14, 1)
-    
+
     p15 = Paper(15,
         "complexityzoo.net",
         "Complexity Zoo: Savitch's Theorem",
@@ -451,7 +451,7 @@ function build_savitch_network()
     )
     add_paper!(net, p15)
     add_citation!(net, 15, 1)
-    
+
     net
 end
 
@@ -476,14 +476,14 @@ Get the most recent paper citing Savitch.
 function most_recent_citing(net::CitationNetwork)
     most_recent = nothing
     max_year = 0
-    
+
     for (id, paper) in net.papers
         if paper.year > max_year && paper.id != net.root_id
             max_year = paper.year
             most_recent = paper
         end
     end
-    
+
     most_recent
 end
 
@@ -494,11 +494,11 @@ Group papers by topic.
 """
 function topic_clusters(net::CitationNetwork)
     clusters = Dict{Symbol, Vector{Paper}}()
-    
+
     for (topic, ids) in net.by_topic
         clusters[topic] = [net.papers[id] for id in ids if haskey(net.papers, id)]
     end
-    
+
     clusters
 end
 
@@ -509,13 +509,13 @@ Assign colors by decade.
 """
 function color_by_year(net::CitationNetwork)
     colors = Dict{Int, RGB{Float64}}()
-    
+
     for (year, ids) in net.by_year
         decade = year ÷ 10 * 10
         decade_seed = SAVITCH_SEED ⊻ UInt64(decade)
         colors[year] = color_from_seed(decade_seed)
     end
-    
+
     colors
 end
 
@@ -533,17 +533,17 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_savitch_network()
+function world_savitch_network()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║  SAVITCH CITATION NETWORK: Colorable Papers from 1970 to 2025            ║")
     println("║  \"NSPACE(S(n)) ⊆ DSPACE(S(n)²) for S(n) ≥ log n\"                         ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Build the network
     net = build_savitch_network()
-    
+
     # ─── The Root ───
     root = net.papers[net.root_id]
     println("─── The Root: Savitch 1970 ───")
@@ -557,7 +557,7 @@ function demo_savitch_network()
     println("  Topics: $(root.topics)")
     println("  Total citations: 1026+ (ScienceDirect)")
     println()
-    
+
     # ─── Citation Chain by Depth ───
     println("─── Citation Chain by Depth ───")
     for depth in 0:3
@@ -574,7 +574,7 @@ function demo_savitch_network()
         end
     end
     println()
-    
+
     # ─── Most Recent ───
     println("─── Most Recent Citing Paper ───")
     recent = most_recent_citing(net)
@@ -587,7 +587,7 @@ function demo_savitch_network()
         println("  Topics: $(recent.topics)")
     end
     println()
-    
+
     # ─── Topic Clusters ───
     println("─── Topic Clusters with Colors ───")
     all_topics = collect(keys(net.by_topic))
@@ -598,7 +598,7 @@ function demo_savitch_network()
         println("  $(rpad(string(topic), 25)) ($count papers) RGB($(round(c.r,digits=2)), $(round(c.g,digits=2)), $(round(c.b,digits=2)))")
     end
     println()
-    
+
     # ─── Network Statistics ───
     println("─── Network Statistics ───")
     println("  Total papers: $(length(net.papers))")
@@ -607,7 +607,7 @@ function demo_savitch_network()
     println("  Max depth: $(maximum(keys(net.by_depth)))")
     println("  Network fingerprint: 0x$(string(net.fingerprint, base=16))")
     println()
-    
+
     # ─── Savitch's Legacy ───
     println("─── Walter Savitch's Legacy ───")
     println("  • PhD 1969, UC Berkeley (advisor: Stephen Cook)")
@@ -618,7 +618,7 @@ function demo_savitch_network()
     println("  • 1026+ citations and counting")
     println("  • Passed away February 1, 2021")
     println()
-    
+
     return net
 end
 

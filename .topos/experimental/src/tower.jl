@@ -1,6 +1,6 @@
 # tower.jl - Unified SPI Tower: 12 Layers of Compositional World-Modeling
 #
-# The complete Gay.jl verification tower, from concept tensors to synthetic probability.
+# The complete Joy.jl verification tower, from concept tensors to synthetic probability.
 # Each layer builds on the previous, maintaining SPI (Strong Parallelism Invariance)
 # through XOR fingerprint accumulation.
 #
@@ -33,8 +33,8 @@ using ..RandomTopos
 using ..StrategicDifferentiation
 using ..CompositionalWorld
 
-# GAY_SEED is exported from main module
-const GAY_SEED = UInt64(0x6761795f636f6c6f)  # "gay_colo" as bytes
+# JOY_SEED is exported from main module
+const JOY_SEED = UInt64(0x6761795f636f6c6f)  # "joy_colo" as bytes
 
 export TowerState, world_tower, tower_fingerprint, run_tower_tests
 export LAYER_INFO, layer_name, layer_category
@@ -86,7 +86,7 @@ mutable struct TowerState
     step_count::Int
 end
 
-function TowerState(; seed::UInt64=GAY_SEED)
+function TowerState(; seed::UInt64=JOY_SEED)
     TowerState(seed, zeros(UInt64, 12), UInt64(0), 0, 0)
 end
 
@@ -167,15 +167,15 @@ function run_layer_3!(state::TowerState)
     m1 = step_as_morphism(lattice)
     step_parallel!(lattice)
     m2 = step_as_morphism(lattice)
-    
+
     # Create traced morphisms
     tm1 = TracedMorphism(m1, 1, 3, 3, state.seed)
     tm2 = TracedMorphism(m2, 1, 3, 3, state.seed >> 32)
-    
+
     # Tensor product and trace
     composed = tensor_product(m1, m2)
     traced = categorical_trace(tm1, lattice)
-    
+
     # traced is a ConceptMorphism - use its transform
     fp = UInt64(traced.transform ⊻ tm2.feedback_transform)
     update_layer!(state, 3, fp)
@@ -190,7 +190,7 @@ Layer 4: Tensor Network - graphical calculus.
 function run_layer_4!(state::TowerState; n_nodes::Int=5)
     network = TensorNetwork(state.seed)
     lattice = ConceptLattice(; seed=state.seed, size=5)
-    
+
     for i in 1:n_nodes
         m = step_as_morphism(lattice)
         add_node!(network, Symbol("N$i"), m)
@@ -200,7 +200,7 @@ function run_layer_4!(state::TowerState; n_nodes::Int=5)
     for i in 1:n_nodes-1
         add_edge!(network, i, i+1)
     end
-    
+
     fp = UInt64(network_fingerprint(network))
     update_layer!(state, 4, fp)
     (layer=4, name=:tensor_network, fingerprint=fp, nodes=n_nodes, edges=n_nodes-1)
@@ -213,7 +213,7 @@ Layer 5: Thread Findings - Writer×Reader monad.
 """
 function run_layer_5!(state::TowerState; n_threads::Int=4)
     stream = LazyThreadStream(state.seed)
-    
+
     # Generate threads and accumulate fingerprint
     fp = UInt64(0)
     for i in 1:n_threads
@@ -221,7 +221,7 @@ function run_layer_5!(state::TowerState; n_threads::Int=4)
         thread_fp = UInt64(hash(ctx.thread_id))
         fp = xor(fp, thread_fp)
     end
-    
+
     update_layer!(state, 5, fp)
     (layer=5, name=:two_monad, fingerprint=fp, threads=n_threads)
 end
@@ -311,21 +311,21 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    world_tower(; verbose=true, seed=GAY_SEED)
+    world_tower(; verbose=true, seed=JOY_SEED)
 
 Run all 12 layers of the SPI tower, demonstrating compositional world-modeling.
 """
-function world_tower(; verbose::Bool=true, seed::UInt64=GAY_SEED)
+function world_tower(; verbose::Bool=true, seed::UInt64=JOY_SEED)
     verbose && println()
     verbose && println("🗼 SPI VERIFICATION TOWER")
     verbose && println("═" ^ 70)
     verbose && println()
     verbose && println("12 layers from concept tensors to synthetic probability")
-    verbose && println("Seed: 0x$(string(seed, base=16)) (GAY_SEED = \"gay_colo\")")
-    
+    verbose && println("Seed: 0x$(string(seed, base=16)) (JOY_SEED = \"joy_colo\")")
+
     state = TowerState(; seed=seed)
     results = []
-    
+
     # Category colors for display
     category_colors = Dict(
         :computational => 202,   # Orange
@@ -333,106 +333,106 @@ function world_tower(; verbose::Bool=true, seed::UInt64=GAY_SEED)
         :modal => 147,           # Purple
         :probabilistic => 39,    # Blue
     )
-    
+
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ COMPUTATIONAL SEMANTICS (Layers 0-2)                                │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     # Layer 0
     r0 = run_layer_0!(state)
     push!(results, r0)
     verbose && println("  Layer 0 [concept_tensor]: $(r0.concepts)³ concepts, $(r0.steps) steps")
     verbose && println("          fingerprint: $(string(r0.fingerprint, base=16))")
-    
+
     # Layer 1
     r1 = run_layer_1!(state)
     push!(results, r1)
     verbose && println("  Layer 1 [exponential]: $(r1.n_morphisms) morphisms X→X")
     verbose && println("          fingerprint: $(string(r1.fingerprint, base=16))")
-    
+
     # Layer 2
     r2 = run_layer_2!(state)
     push!(results, r2)
     verbose && println("  Layer 2 [higher]: self-application, $(r2.fixed_points) fixed points")
     verbose && println("          fingerprint: $(string(r2.fingerprint, base=16))")
-    
+
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ INTERACTIVE PROCESSES (Layers 3-5)                                  │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     # Layer 3
     r3 = run_layer_3!(state)
     push!(results, r3)
     verbose && println("  Layer 3 [traced]: feedback loops, categorical trace")
     verbose && println("          fingerprint: $(string(r3.fingerprint, base=16))")
-    
+
     # Layer 4
     r4 = run_layer_4!(state)
     push!(results, r4)
     verbose && println("  Layer 4 [tensor_network]: $(r4.nodes) nodes, $(r4.edges) edges")
     verbose && println("          fingerprint: $(string(r4.fingerprint, base=16))")
-    
+
     # Layer 5
     r5 = run_layer_5!(state)
     push!(results, r5)
     verbose && println("  Layer 5 [two_monad]: Writer×Reader, $(r5.threads) threads")
     verbose && println("          fingerprint: $(string(r5.fingerprint, base=16))")
-    
+
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ MODAL & SHEAF SEMANTICS (Layers 6-8)                                │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     # Layer 6
     r6 = run_layer_6!(state)
     push!(results, r6)
     verbose && println("  Layer 6 [kripke]: $(r6.worlds) possible worlds")
     verbose && println("          fingerprint: $(string(r6.fingerprint, base=16))")
-    
+
     # Layer 7
     r7 = run_layer_7!(state)
     push!(results, r7)
     verbose && println("  Layer 7 [modal]: □ necessity, ◇ possibility")
     verbose && println("          fingerprint: $(string(r7.fingerprint, base=16))")
-    
+
     # Layer 8
     r8 = run_layer_8!(state)
     push!(results, r8)
     verbose && println("  Layer 8 [sheaf]: local → global sections")
     verbose && println("          fingerprint: $(string(r8.fingerprint, base=16))")
-    
+
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ PROBABILISTIC INFERENCE (Layers 9-11)                               │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     # Layer 9
     r9 = run_layer_9!(state)
     push!(results, r9)
     verbose && println("  Layer 9 [probability]: Giry monad, RV functor")
     verbose && println("          fingerprint: $(string(r9.fingerprint, base=16))")
-    
+
     # Layer 10
     r10 = run_layer_10!(state)
     push!(results, r10)
     verbose && println("  Layer 10 [random_topos]: $(r10.generations) generations")
     verbose && println("           fingerprint: $(string(r10.fingerprint, base=16))")
-    
+
     # Layer 11
     r11 = run_layer_11!(state)
     push!(results, r11)
     verbose && println("  Layer 11 [synthetic]: random probability sheaves")
     verbose && println("           fingerprint: $(string(r11.fingerprint, base=16))")
-    
+
     # Collective fingerprint
     verbose && println("\n═══════════════════════════════════════════════════════════════════════")
     verbose && println("  COLLECTIVE TOWER FINGERPRINT: $(string(state.collective_fingerprint, base=16))")
     verbose && println("  (XOR of all 12 layers - order independent)")
     verbose && println("═══════════════════════════════════════════════════════════════════════")
-    
+
     # Show SPI guarantee
     verbose && println("\n🔐 SPI GUARANTEE:")
     verbose && println("   Any reordering of layer execution produces same collective fingerprint")
     verbose && println("   due to XOR commutativity: a ⊻ b = b ⊻ a")
-    
+
     return (
         state=state,
         results=results,
@@ -447,9 +447,9 @@ Quick verification that all tower layers execute correctly.
 """
 function run_tower_tests()
     state = TowerState()
-    
+
     println("🧪 Tower Layer Tests:")
-    
+
     # Run each layer
     try run_layer_0!(state); println("  ◆ Layer 0: concept_tensor") catch e; println("  ◇ Layer 0: $e") end
     try run_layer_1!(state); println("  ◆ Layer 1: exponential") catch e; println("  ◇ Layer 1: $e") end
@@ -463,9 +463,9 @@ function run_tower_tests()
     try run_layer_9!(state); println("  ◆ Layer 9: probability") catch e; println("  ◇ Layer 9: $e") end
     try run_layer_10!(state); println("  ◆ Layer 10: random_topos") catch e; println("  ◇ Layer 10: $e") end
     try run_layer_11!(state); println("  ◆ Layer 11: synthetic") catch e; println("  ◇ Layer 11: $e") end
-    
+
     println("\n  Collective: $(string(state.collective_fingerprint, base=16))")
-    
+
     state
 end
 

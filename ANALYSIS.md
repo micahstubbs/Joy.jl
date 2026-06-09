@@ -1,4 +1,4 @@
-# Gay.jl Pattern Analysis
+# Joy.jl Pattern Analysis
 
 **Generated:** 2025-12-06
 
@@ -14,17 +14,17 @@
 | KernelAbstractions SPMD kernels | lines 114-165 | ◆ Tested |
 | `verify_spi()` function | lines 391-505 | ◆ Implemented |
 
-### 2. Monte Carlo (gaymc.jl) ◆ IMPLEMENTED
+### 2. Monte Carlo (joymc.jl) ◆ IMPLEMENTED
 
 | Function | Purpose | Status |
 |----------|---------|--------|
-| `GayMCContext` | Colored MC context with SplittableRandom | ◆ |
-| `gay_sweep!` | Returns RNG + color for sweep | ◆ |
-| `gay_measure!` | Record measurement with color | ◆ |
-| `gay_checkpoint` | Serialize state for HDF5 | ◆ |
-| `gay_workers` | Parallel workers with independent streams | ◆ |
-| `gay_tempering` | Parallel tempering setup | ◆ |
-| `gay_metropolis!` | Accept/reject with β, returns color | ◆ |
+| `JoyMCContext` | Colored MC context with SplittableRandom | ◆ |
+| `joy_sweep!` | Returns RNG + color for sweep | ◆ |
+| `joy_measure!` | Record measurement with color | ◆ |
+| `joy_checkpoint` | Serialize state for HDF5 | ◆ |
+| `joy_workers` | Parallel workers with independent streams | ◆ |
+| `joy_tempering` | Parallel tempering setup | ◆ |
+| `joy_metropolis!` | Accept/reject with β, returns color | ◆ |
 
 ### 3. Comrade DSL (comrade.jl) ◆ IMPLEMENTED
 
@@ -40,7 +40,7 @@
 | `bisimulation_petri_colors.jl` | **NEW:** Categorical bridge between Petri nets and SPI |
 | `blume_capel_colors.jl` | **NEW:** Spin-1 Monte Carlo with tricritical exploration |
 | `teleportation_spi.jl` | World-hopping narrative for SPI |
-| `gay_metropolis.jl` | Colored Ising Monte Carlo |
+| `joy_metropolis.jl` | Colored Ising Monte Carlo |
 | `multicolor_duckdb.jl` | Comrade models + DuckDB data |
 | `concrete_syntax_matters.jl` | Syntax UX experiment |
 | `world_specific_languages.jl` | DSL births via macros |

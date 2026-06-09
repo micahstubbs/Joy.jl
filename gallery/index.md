@@ -1,4 +1,4 @@
-# Gay.jl Sky Model Gallery
+# Joy.jl Sky Model Gallery
 
 Generated: 2025-12-06T02:22:09.893
 Master Seed: 1069

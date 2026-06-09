@@ -2,7 +2,7 @@
 # =============================================================================
 #
 # 90 active repos (2025+) grouped into 30 triads with chromatic seed assignment
-# for maximally reachable parallelism via iterative gay refinement.
+# for maximally reachable parallelism via iterative joy refinement.
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
 # │  SPECTRAL GAP OPTIMIZATION                                                  │
@@ -11,13 +11,13 @@
 # │    λ₂(triad) ≥ 0.69  (rapid mixing guarantee)                               │
 # │    color_distance(A,B) + color_distance(B,C) + color_distance(C,A) maximal  │
 # │                                                                             │
-# │  SEED FORMULA: seed_i = splitmix64(GAY_SEED ⊕ hash(repo_name) ⊕ triad_idx)  │
+# │  SEED FORMULA: seed_i = splitmix64(JOY_SEED ⊕ hash(repo_name) ⊕ triad_idx)  │
 # └─────────────────────────────────────────────────────────────────────────────┘
 
 module AptosSeedBundles2025
 
-using ..GaySeedBundle
-using ..GayWorldNet: splitmix64, color_from_seed, GAY_SEED
+using ..JoySeedBundle
+using ..JoyWorldNet: splitmix64, color_from_seed, JOY_SEED
 
 export APTOS_TRIADS, triad_seed, triad_spectral_gap, optimal_walk_order
 
@@ -32,7 +32,7 @@ end
 
 @inline function repo_seed(name::String, triad_idx::Int)::UInt64
     name_hash = foldl((h, c) -> splitmix64(h ⊻ UInt64(c)), name; init=APTOS_SEED)
-    splitmix64(GAY_SEED ⊻ name_hash ⊻ UInt64(triad_idx))
+    splitmix64(JOY_SEED ⊻ name_hash ⊻ UInt64(triad_idx))
 end
 
 @inline function triad_spectral_gap(s1::UInt64, s2::UInt64, s3::UInt64)::Float64
@@ -284,18 +284,18 @@ function optimal_walk_order()::Vector{Int}
     [g[1] for g in gaps]
 end
 
-function demo_triads()
+function world_triads()
     println("═══ APTOS 2025+ SEED BUNDLE TRIADS ═══")
     println("Total triads: $(length(APTOS_TRIADS))")
     println("Total repos: $(3 * length(APTOS_TRIADS))")
     println()
-    
+
     total_gap = 0.0
     for (i, t) in enumerate(APTOS_TRIADS)
         total_gap += t.spectral_gap
         println("TRIAD $i: $(t.names) → λ₂ = $(round(t.spectral_gap, digits=4))")
     end
-    
+
     println()
     println("Mean spectral gap: $(round(total_gap / length(APTOS_TRIADS), digits=4))")
     println("Optimal walk order: $(optimal_walk_order()[1:5])...")

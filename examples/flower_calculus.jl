@@ -13,7 +13,7 @@ Flowers = nested regions containing atomic predicates
 The calculus operates solely on nested flowers — no symbolic connectives!
 This is STRUCTURE without symbols.
 
-Connection to Gay.jl:
+Connection to Joy.jl:
     • Each nesting depth gets a deterministic color
     • Petals and pistils colored differently
     • The flower IS a colored S-expression
@@ -23,7 +23,7 @@ See: Donato, "The Flower Calculus" (ItaCa Fest, May 20, 2025)
      Peirce, "Existential Graphs" (1896)
 """
 
-using Gay
+using Joy
 using Colors: RGB
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -122,7 +122,7 @@ Get color for a given nesting depth.
 Uses rainbow spectrum for nested structure.
 """
 function depth_color(depth::Int; seed::Integer=42)
-    gay_seed!(seed + depth * 7)
+    joy_seed!(seed + depth * 7)
     next_color(SRGB())
 end
 
@@ -141,13 +141,13 @@ Render a flower as nested colored structure.
 function render_flower(f::Flower; depth::Int=0, seed::Integer=42, indent::Int=0)
     c_pistil = depth_color(depth; seed=seed)
     c_petal = depth_color(depth + 1; seed=seed)
-    
+
     pad = "  "^indent
     lines = String[]
-    
+
     # Opening
     push!(lines, "$pad$(ansi(c_pistil))╭$(R)$(ansi(c_pistil))───── Flower (depth=$depth) ─────$(R)$(ansi(c_pistil))╮$(R)")
-    
+
     # Pistil (center, shaded)
     if !isempty(f.pistil)
         push!(lines, "$pad$(ansi(c_pistil))│$(R) $(DIM)pistil (∧):$(R)")
@@ -162,7 +162,7 @@ function render_flower(f::Flower; depth::Int=0, seed::Integer=42, indent::Int=0)
             end
         end
     end
-    
+
     # Petals (ring, white)
     if !isempty(f.petals)
         push!(lines, "$pad$(ansi(c_pistil))│$(R)")
@@ -181,10 +181,10 @@ function render_flower(f::Flower; depth::Int=0, seed::Integer=42, indent::Int=0)
             end
         end
     end
-    
+
     # Closing
     push!(lines, "$pad$(ansi(c_pistil))╰$(R)$(ansi(c_pistil))─────────────────────────────$(R)$(ansi(c_pistil))╯$(R)")
-    
+
     return join(lines, '\n')
 end
 
@@ -193,9 +193,9 @@ Render a flower as a one-line colored S-expression.
 """
 function render_flower_sexpr(f::Flower; depth::Int=0, seed::Integer=42)
     c = depth_color(depth; seed=seed)
-    
+
     parts = String[]
-    
+
     # Pistil
     for item in f.pistil
         if item isa Atom
@@ -204,9 +204,9 @@ function render_flower_sexpr(f::Flower; depth::Int=0, seed::Integer=42)
             push!(parts, render_flower_sexpr(item; depth=depth+1, seed=seed))
         end
     end
-    
+
     pistil_str = join(parts, " ∧ ")
-    
+
     # Petals
     if !isempty(f.petals)
         petal_parts = String[]
@@ -222,7 +222,7 @@ function render_flower_sexpr(f::Flower; depth::Int=0, seed::Integer=42)
             push!(petal_parts, join(pet_items, " ∧ "))
         end
         petal_str = join(petal_parts, " ∨ ")
-        
+
         if isempty(pistil_str)
             return "$(ansi(c))($(R)$petal_str$(ansi(c)))$(R)"
         else
@@ -244,7 +244,7 @@ Modus ponens as a flower:
 function modus_ponens_flower()
     # P → Q is a flower with pistil P and petal Q
     p_implies_q = Flower([atom(:P)], [petal(atom(:Q))])
-    
+
     # The whole thing: (P ∧ (P→Q)) → Q
     Flower(
         [atom(:P), p_implies_q],  # pistil: P ∧ (P → Q)
@@ -255,14 +255,14 @@ end
 """
 Law of excluded middle as a flower:
     ⊤ → (P ∨ ¬P)
-    
+
 But this is NOT provable in intuitionistic logic!
 The flower cannot be reduced to a tautology.
 """
 function excluded_middle_flower()
     # ¬P is a flower with pistil P and no petals
     not_p = Flower([atom(:P)], Petal[])
-    
+
     # P ∨ ¬P
     Flower(
         Any[],  # empty pistil (true)
@@ -277,7 +277,7 @@ Double negation elimination (also not intuitionistic):
 function double_negation_flower()
     not_p = Flower([atom(:P)], Petal[])
     not_not_p = Flower([not_p], Petal[])
-    
+
     Flower(
         [not_not_p],     # pistil: ¬¬P
         [petal(atom(:P))]  # petal: P
@@ -292,7 +292,7 @@ function transitivity_flower()
     p_implies_q = Flower([atom(:P)], [petal(atom(:Q))])
     q_implies_r = Flower([atom(:Q)], [petal(atom(:R))])
     p_implies_r = Flower([atom(:P)], [petal(atom(:R))])
-    
+
     Flower(
         [p_implies_q, q_implies_r],  # pistil: (P→Q) ∧ (Q→R)
         [petal(p_implies_r)]          # petal: P→R
@@ -304,11 +304,11 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_peirce_connection(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c1 = next_color(SRGB())
     c2 = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)Peirce's Existential Graphs → Flower Calculus$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -331,12 +331,12 @@ function render_peirce_connection(; seed::Integer=42)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Connection to S-Expressions and Gay.jl
+# Connection to S-Expressions and Joy.jl
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_sexpr_connection(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)Flowers as Colored S-Expressions$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -347,16 +347,16 @@ function render_sexpr_connection(; seed::Integer=42)
     println("    Petal  = (contents...)")
     println("    Atom   = symbol")
     println()
-    println("  Gay.jl colors by nesting depth:")
+    println("  Joy.jl colors by nesting depth:")
     println()
-    
+
     # Show depth colors
     for d in 0:4
         c = depth_color(d; seed=seed)
         println("    depth $d: $(ansi(c))████$(R) $(ansi(c))(nested content at depth $d)$(R)")
     end
     println()
-    println("  $(DIM)Same principle as gay_magnetized_sexpr:$(R)")
+    println("  $(DIM)Same principle as joy_magnetized_sexpr:$(R)")
     println("  $(DIM)  depth → color stream (interleaved SPI)$(R)")
     println("  $(DIM)  position → deterministic hue$(R)")
     println()
@@ -372,10 +372,10 @@ function main(; seed::Integer=42)
     println("  ║          $(BOLD)THE FLOWER CALCULUS$(R) (Pablo Donato, 2025)                ║")
     println("  ║   Diagrammatic proof system — structure without symbols            ║")
     println("  ╚════════════════════════════════════════════════════════════════════╝")
-    
+
     render_peirce_connection(seed=seed)
     render_sexpr_connection(seed=seed)
-    
+
     # Example flowers
     println()
     println("  $(BOLD)Example: Modus Ponens$(R)")
@@ -386,7 +386,7 @@ function main(; seed::Integer=42)
     println()
     println("  As S-expression: $(render_flower_sexpr(mp; seed=seed))")
     println()
-    
+
     println()
     println("  $(BOLD)Example: Transitivity$(R)")
     println("  $(DIM)((P → Q) ∧ (Q → R)) → (P → R)$(R)")
@@ -396,7 +396,7 @@ function main(; seed::Integer=42)
     println()
     println("  As S-expression: $(render_flower_sexpr(trans; seed=seed+1))")
     println()
-    
+
     println()
     println("  $(BOLD)Example: Excluded Middle (NOT intuitionistically valid!)$(R)")
     println("  $(DIM)⊤ → (P ∨ ¬P)$(R)")
@@ -406,9 +406,9 @@ function main(; seed::Integer=42)
     println()
     println("  $(DIM)This flower cannot be reduced — intuitionistic logic rejects it.$(R)")
     println()
-    
+
     # Final
-    gay_seed!(seed + 100)
+    joy_seed!(seed + 100)
     c = next_color(SRGB())
     println()
     println("  $(ansi(c))The flower blooms where symbols wither.$(R)")

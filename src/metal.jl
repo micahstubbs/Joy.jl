@@ -1,4 +1,4 @@
-# Gay.jl Metal Backend Integration
+# Joy.jl Metal Backend Integration
 # =================================
 # Apple Silicon GPU acceleration via Metal.jl
 
@@ -88,19 +88,19 @@ function metal_benchmark(; sizes::Vector{Int}=[10_000, 100_000, 1_000_000])
     if !metal_available()
         error("Metal is not available")
     end
-    
+
     results = NamedTuple[]
-    
+
     println("╔═══════════════════════════════════════════════════════════════╗")
     println("║              Metal GPU Benchmark (Apple Silicon)              ║")
     println("╚═══════════════════════════════════════════════════════════════╝")
     println()
-    
+
     for n in sizes
         # Warmup
         _ = metal_colors(n, 42)
         Metal.synchronize()
-        
+
         # Benchmark
         start = time_ns()
         for _ in 1:10
@@ -108,9 +108,9 @@ function metal_benchmark(; sizes::Vector{Int}=[10_000, 100_000, 1_000_000])
             Metal.synchronize()
         end
         elapsed_ns = (time_ns() - start) / 10
-        
+
         rate = n / (elapsed_ns / 1e9)
-        
+
         result = (
             n = n,
             time_ms = elapsed_ns / 1e6,
@@ -118,10 +118,10 @@ function metal_benchmark(; sizes::Vector{Int}=[10_000, 100_000, 1_000_000])
             backend = "Metal"
         )
         push!(results, result)
-        
+
         @printf("  n=%d: %.2f ms (%.1f M colors/s)\n", n, result.time_ms, result.rate_millions)
     end
-    
+
     # CPU comparison
     println()
     println("  CPU comparison:")
@@ -134,10 +134,10 @@ function metal_benchmark(; sizes::Vector{Int}=[10_000, 100_000, 1_000_000])
         rate = n / (elapsed_ns / 1e9)
         @printf("  n=%d: %.2f ms (%.1f M colors/s) [CPU]\n", n, elapsed_ns / 1e6, rate / 1e6)
     end
-    
+
     println()
     println("═══════════════════════════════════════════════════════════════")
-    
+
     return results
 end
 
@@ -154,7 +154,7 @@ function metal_info()
     if !metal_available()
         return (available = false,)
     end
-    
+
     device = Metal.current_device()
     return (
         available = true,

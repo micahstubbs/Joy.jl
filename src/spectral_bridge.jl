@@ -4,7 +4,7 @@
 #
 # Bridges between:
 #   1. dgleich GenericArpack.jl - Reproducible eigenvalue seeds
-#   2. Gay.jl SplittableRandoms - SPI chromatic identity  
+#   2. Joy.jl SplittableRandoms - SPI chromatic identity
 #   3. PyT-Team TDL - Hodge Laplacians on simplicial complexes
 #
 # Key insight: Eigenvalue problems have 4-seed state (1,3,5,7) that maps to
@@ -22,40 +22,40 @@ export simplicial_hodge, chromatic_spectral_clustering
 export world_spectral_bridge
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Arpack Seed ↔ Gay Seed Bridge
+# Arpack Seed ↔ Joy Seed Bridge
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
     ArpackSeed
 
 GenericArpack.jl uses iseed::NTuple{4,Int64} = (1,3,5,7) for reproducibility.
-We bridge this to Gay.jl's UInt64 seed for chromatic identity.
+We bridge this to Joy.jl's UInt64 seed for chromatic identity.
 """
 struct ArpackSeed
     iseed::NTuple{4, Int64}
-    gay_seed::UInt64
-    
+    joy_seed::UInt64
+
     function ArpackSeed(iseed::NTuple{4, Int64} = (1, 3, 5, 7))
         # Convert 4-tuple to single UInt64 via mixing
-        gay_seed = UInt64(0)
+        joy_seed = UInt64(0)
         for (i, s) in enumerate(iseed)
-            gay_seed ⊻= splitmix64_mix(UInt64(s) ⊻ UInt64(i * 0x9e3779b97f4a7c15))
+            joy_seed ⊻= splitmix64_mix(UInt64(s) ⊻ UInt64(i * 0x9e3779b97f4a7c15))
         end
-        new(iseed, gay_seed)
+        new(iseed, joy_seed)
     end
 end
 
 """
-    ArpackSeed(gay_seed::UInt64)
+    ArpackSeed(joy_seed::UInt64)
 
-Create ArpackSeed from Gay.jl seed (reverse bridge).
+Create ArpackSeed from Joy.jl seed (reverse bridge).
 """
-function ArpackSeed(gay_seed::UInt64)
+function ArpackSeed(joy_seed::UInt64)
     # Split into 4 odd integers (Arpack requirement)
-    s1 = Int64((gay_seed & 0xFFFF) | 1)
-    s2 = Int64(((gay_seed >> 16) & 0xFFFF) | 1)
-    s3 = Int64(((gay_seed >> 32) & 0xFFFF) | 1)
-    s4 = Int64(((gay_seed >> 48) & 0xFFFF) | 1)
+    s1 = Int64((joy_seed & 0xFFFF) | 1)
+    s2 = Int64(((joy_seed >> 16) & 0xFFFF) | 1)
+    s3 = Int64(((joy_seed >> 32) & 0xFFFF) | 1)
+    s4 = Int64(((joy_seed >> 48) & 0xFFFF) | 1)
     ArpackSeed((s1, s2, s3, s4))
 end
 
@@ -91,7 +91,7 @@ function color_eigenvector(v::AbstractVector{T}, seed::UInt64, index::Int) where
         quantized = round(Int64, Float64(real(val)) * 1e6) % Int64(1 << 32)
         fp ⊻= splitmix64_mix(reinterpret(UInt64, quantized) ⊻ UInt64(i))
     end
-    
+
     # Color from fingerprint
     hash_color(seed ⊻ UInt64(index), fp)
 end
@@ -101,35 +101,35 @@ end
 
 Compute XOR fingerprint of colored eigenpairs.
 """
-function eigencolor_fingerprint(eigenvalues::AbstractVector, 
+function eigencolor_fingerprint(eigenvalues::AbstractVector,
                                  eigenvectors::AbstractMatrix;
-                                 seed::UInt64 = GAY_SEED)
+                                 seed::UInt64 = JOY_SEED)
     n = length(eigenvalues)
     fp = UInt64(0)
-    
+
     for i in 1:n
         # Color for eigenvalue - handle potentially large values
         λ_quantized = round(Int64, real(eigenvalues[i]) * 1e6) % Int64(1 << 32)
         λ_color = hash_color(seed, splitmix64_mix(reinterpret(UInt64, λ_quantized)))
-        
+
         # Color for eigenvector
         v_color = color_eigenvector(view(eigenvectors, :, i), seed, i)
-        
+
         # Combine into fingerprint using individual components
         r1, g1, b1 = λ_color
         r2, g2, b2 = v_color
-        
+
         # Hash each color component (convert Float32 to UInt32 via bits)
         fp ⊻= splitmix64_mix(
-            UInt64(reinterpret(UInt32, r1)) ⊻ (UInt64(reinterpret(UInt32, g1)) << 16) ⊻ 
+            UInt64(reinterpret(UInt32, r1)) ⊻ (UInt64(reinterpret(UInt32, g1)) << 16) ⊻
             (UInt64(reinterpret(UInt32, b1)) << 32) ⊻ UInt64(i)
         )
         fp ⊻= splitmix64_mix(
-            UInt64(reinterpret(UInt32, r2)) ⊻ (UInt64(reinterpret(UInt32, g2)) << 16) ⊻ 
+            UInt64(reinterpret(UInt32, r2)) ⊻ (UInt64(reinterpret(UInt32, g2)) << 16) ⊻
             (UInt64(reinterpret(UInt32, b2)) << 32) ⊻ UInt64(n)
         )
     end
-    
+
     fp
 end
 
@@ -141,31 +141,31 @@ Verify spectral computation maintains SPI:
 2. Color both computations
 3. Verify fingerprints match
 """
-function verify_spectral_spi(A::AbstractMatrix; seed::UInt64 = GAY_SEED, k::Int = 6)
+function verify_spectral_spi(A::AbstractMatrix; seed::UInt64 = JOY_SEED, k::Int = 6)
     n = size(A, 1)
     k = min(k, n)
-    
+
     # First computation
     eigen1 = eigen(Symmetric(Matrix(A)))
     λ1 = eigen1.values[end-k+1:end]
     V1 = eigen1.vectors[:, end-k+1:end]
     fp1 = eigencolor_fingerprint(λ1, V1; seed=seed)
-    
+
     # Second computation (should be identical due to determinism)
     eigen2 = eigen(Symmetric(Matrix(A)))
     λ2 = eigen2.values[end-k+1:end]
     V2 = eigen2.vectors[:, end-k+1:end]
     fp2 = eigencolor_fingerprint(λ2, V2; seed=seed)
-    
+
     # Build color bridge
     arpack_seed = ArpackSeed(seed)
     matrix_fp = matrix_fingerprint(A)
-    
+
     eigen_colors = [color_eigenvector(view(V1, :, i), seed, i) for i in 1:k]
     evec_fps = [eigenvector_fp(view(V1, :, i)) for i in 1:k]
-    
+
     bridge = SpectralColorBridge(arpack_seed, matrix_fp, eigen_colors, evec_fps, n, k)
-    
+
     (fp1 == fp2, bridge)
 end
 
@@ -216,7 +216,7 @@ struct HodgeLaplacian{T}
 end
 
 """
-    simplicial_hodge(vertices, edges, triangles; order=1, seed=GAY_SEED)
+    simplicial_hodge(vertices, edges, triangles; order=1, seed=JOY_SEED)
 
 Construct Hodge Laplacian from simplicial complex data.
 """
@@ -224,26 +224,26 @@ function simplicial_hodge(n_vertices::Int,
                           edges::Vector{Tuple{Int, Int}},
                           triangles::Vector{Tuple{Int, Int, Int}} = Tuple{Int, Int, Int}[];
                           order::Int = 1,
-                          seed::UInt64 = GAY_SEED)
-    
+                          seed::UInt64 = JOY_SEED)
+
     n_edges = length(edges)
     n_triangles = length(triangles)
-    
+
     if order == 0
         # Graph Laplacian: L_0 = B_1^T B_1
         B1 = boundary_1(n_vertices, edges)
         L = B1' * B1
-        
+
         fp = matrix_fingerprint(L)
         color = hash_color(seed, fp)
-        
+
         return HodgeLaplacian(0, L, nothing, B1, n_vertices, color, fp)
-        
+
     elseif order == 1
         # Edge Laplacian: L_1 = B_1^T B_1 + B_2 B_2^T
         # Note: B1 is n_vertices × n_edges, so B1'*B1 is n_edges × n_edges
         B1 = boundary_1(n_vertices, edges)
-        
+
         if isempty(triangles)
             L = B1' * B1  # n_edges × n_edges
             fp = matrix_fingerprint(L)
@@ -257,16 +257,16 @@ function simplicial_hodge(n_vertices::Int,
             color = hash_color(seed, fp)
             return HodgeLaplacian(1, L, B1, B2, n_edges, color, fp)
         end
-        
+
     elseif order == 2
         # Triangle Laplacian: L_2 = B_2 B_2^T
         @assert !isempty(triangles) "Need triangles for order-2 Hodge Laplacian"
         B2 = boundary_2(edges, triangles)
         L = B2 * B2'
-        
+
         fp = matrix_fingerprint(L)
         color = hash_color(seed, fp)
-        
+
         return HodgeLaplacian(2, L, B2, nothing, n_triangles, color, fp)
     else
         error("Order must be 0, 1, or 2")
@@ -284,13 +284,13 @@ function boundary_1(n_vertices::Int, edges::Vector{Tuple{Int, Int}})
     I = Int[]
     J = Int[]
     V = Float64[]
-    
+
     for (e, (u, v)) in enumerate(edges)
         # Edge e goes from u to v
         push!(I, u); push!(J, e); push!(V, -1.0)
         push!(I, v); push!(J, e); push!(V, +1.0)
     end
-    
+
     sparse(I, J, V, n_vertices, n_edges)
 end
 
@@ -300,29 +300,29 @@ end
 Boundary operator B_2: triangles → edges
 B_2[e, t] = ±1 if edge e is in triangle t
 """
-function boundary_2(edges::Vector{Tuple{Int, Int}}, 
+function boundary_2(edges::Vector{Tuple{Int, Int}},
                     triangles::Vector{Tuple{Int, Int, Int}})
     n_edges = length(edges)
     n_triangles = length(triangles)
-    
+
     # Build edge index
     edge_idx = Dict{Tuple{Int, Int}, Int}()
     for (i, (u, v)) in enumerate(edges)
         edge_idx[(min(u, v), max(u, v))] = i
     end
-    
+
     I = Int[]
     J = Int[]
     V = Float64[]
-    
+
     for (t, (a, b, c)) in enumerate(triangles)
         # Triangle (a, b, c) has edges (a,b), (b,c), (a,c)
         # Orientation: +1 for consistent, -1 for reversed
-        
+
         e1 = (min(a, b), max(a, b))
         e2 = (min(b, c), max(b, c))
         e3 = (min(a, c), max(a, c))
-        
+
         if haskey(edge_idx, e1)
             push!(I, edge_idx[e1]); push!(J, t); push!(V, a < b ? 1.0 : -1.0)
         end
@@ -333,7 +333,7 @@ function boundary_2(edges::Vector{Tuple{Int, Int}},
             push!(I, edge_idx[e3]); push!(J, t); push!(V, a < c ? -1.0 : 1.0)
         end
     end
-    
+
     sparse(I, J, V, n_edges, n_triangles)
 end
 
@@ -347,31 +347,31 @@ end
 Spectral clustering with chromatic identity for each cluster.
 """
 function chromatic_spectral_clustering(A::AbstractMatrix, k::Int;
-                                        seed::UInt64 = GAY_SEED)
+                                        seed::UInt64 = JOY_SEED)
     n = size(A, 1)
-    
+
     # Compute graph Laplacian
     D = Diagonal(vec(sum(A, dims=2)))
     L = D - A
-    
+
     # Get k smallest eigenvectors (skip first constant eigenvector)
     eig = eigen(Symmetric(Matrix(L)))
     V = eig.vectors[:, 2:k+1]  # Skip first eigenvector
     λ = eig.values[2:k+1]
-    
+
     # Assign clusters via k-means on eigenvector embedding
     clusters = simple_kmeans(V, k)
-    
+
     # Assign colors to clusters
     cluster_colors = [hash_color(seed, UInt64(c)) for c in 1:k]
-    
+
     # Color each node by its cluster
     node_colors = [cluster_colors[clusters[i]] for i in 1:n]
-    
+
     # Fingerprint
     fp = eigencolor_fingerprint(λ, V; seed=seed)
-    
-    (clusters=clusters, colors=node_colors, cluster_colors=cluster_colors, 
+
+    (clusters=clusters, colors=node_colors, cluster_colors=cluster_colors,
      eigenvalues=λ, fingerprint=fp)
 end
 
@@ -380,11 +380,11 @@ Simple k-means for spectral embedding.
 """
 function simple_kmeans(X::AbstractMatrix, k::Int; max_iter::Int = 100)
     n, d = size(X)
-    
+
     # Initialize centroids randomly
     centroids = X[rand(1:n, k), :]
     assignments = zeros(Int, n)
-    
+
     for _ in 1:max_iter
         # Assign points to nearest centroid
         new_assignments = zeros(Int, n)
@@ -398,13 +398,13 @@ function simple_kmeans(X::AbstractMatrix, k::Int; max_iter::Int = 100)
                 end
             end
         end
-        
+
         # Check convergence
         if new_assignments == assignments
             break
         end
         assignments = new_assignments
-        
+
         # Update centroids
         for c in 1:k
             mask = assignments .== c
@@ -413,7 +413,7 @@ function simple_kmeans(X::AbstractMatrix, k::Int; max_iter::Int = 100)
             end
         end
     end
-    
+
     assignments
 end
 
@@ -422,22 +422,22 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    world_spectral_bridge(; seed=GAY_SEED, matrix_dim=50, n_clusters=3, cluster_size=20)
+    world_spectral_bridge(; seed=JOY_SEED, matrix_dim=50, n_clusters=3, cluster_size=20)
 
 Build composable spectral bridge state linking eigenvectors, chromatic identity, and TDL.
 
 # Returns NamedTuple with:
-- `arpack_seeds`: Arpack ↔ Gay seed bridge mappings
+- `arpack_seeds`: Arpack ↔ Joy seed bridge mappings
 - `spi_verification`: Spectral SPI verification result with color bridge
 - `hodge_laplacians`: L0, L1, L2 Hodge Laplacians with Betti numbers
 - `spectral_clustering`: Chromatic spectral clustering result
 - `seed`: The seed used
 """
-function world_spectral_bridge(; seed::UInt64=GAY_SEED, matrix_dim::Int=50,
+function world_spectral_bridge(; seed::UInt64=JOY_SEED, matrix_dim::Int=50,
                                 n_clusters::Int=3, cluster_size::Int=20)
     # 1. Arpack seed bridge
     arpack_default = ArpackSeed()
-    arpack_from_gay = ArpackSeed(seed)
+    arpack_from_joy = ArpackSeed(seed)
 
     # 2. Spectral SPI verification
     A = sprand(matrix_dim, matrix_dim, 0.2)
@@ -492,7 +492,7 @@ function world_spectral_bridge(; seed::UInt64=GAY_SEED, matrix_dim::Int=50,
     (
         arpack_seeds = (
             default = arpack_default,
-            from_gay_seed = arpack_from_gay,
+            from_joy_seed = arpack_from_joy,
         ),
         spi_verification = (
             verified = spi_ok,

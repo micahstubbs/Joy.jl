@@ -1,6 +1,6 @@
-<SYSTEM>This is the complete developer documentation for Gay.jl — Wide-gamut color sampling with splittable determinism</SYSTEM>
+<SYSTEM>This is the complete developer documentation for Joy.jl — Wide-gamut color sampling with splittable determinism</SYSTEM>
 
-# Gay.jl: Splittable Deterministic Color Generation
+# Joy.jl: Splittable Deterministic Color Generation
 
 > Wide-gamut color sampling with **splittable determinism** — reproducible colors via SplittableRandoms.jl, inspired by Pigeons.jl's Strong Parallelism Invariance (SPI) pattern.
 
@@ -8,14 +8,14 @@
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/bmorphism/Gay.jl")
+Pkg.add(url="https://github.com/bmorphism/Joy.jl")
 ```
 
 ## Core Principle: Strong Parallelism Invariance (SPI)
 
-Gay.jl guarantees: **Same seed → same colors, always** — regardless of:
+Joy.jl guarantees: **Same seed → same colors, always** — regardless of:
 - Number of threads/processes
-- Execution order  
+- Execution order
 - Parallel vs sequential execution
 - GPU vs CPU backend
 
@@ -28,7 +28,7 @@ This property, borrowed from Pigeons.jl's MCMC framework, enables:
 
 ### Splittable Random Number Generators
 
-Gay.jl uses SplitMix64, a splittable PRNG from Steele, Lea & Flood (2014):
+Joy.jl uses SplitMix64, a splittable PRNG from Steele, Lea & Flood (2014):
 
 ```
 state' = state + 0x9e3779b97f4a7c15  (Weyl sequence)
@@ -63,12 +63,12 @@ Colors are generated in Okhsl (perceptually uniform, always in-gamut):
 ### RNG Control
 
 ```julia
-gay_seed!(seed)           # Reset global RNG with seed
-gay_split()               # Get independent RNG stream
-gay_split(n)              # Get n independent streams
-GayRNG(seed)              # Create new RNG instance
-gay_rng()                 # Get global RNG
-gay_rng_state()           # Inspect current state
+joy_seed!(seed)           # Reset global RNG with seed
+joy_split()               # Get independent RNG stream
+joy_split(n)              # Get n independent streams
+JoyRNG(seed)              # Create new RNG instance
+joy_rng()                 # Get global RNG
+joy_rng_state()           # Inspect current state
 ```
 
 ### Color Generation
@@ -86,7 +86,7 @@ random_palette(n, cs)     # n random distinct colors
 
 ```julia
 color_at(index, cs; seed)           # Color at specific index
-colors_at(indices, cs; seed)        # Colors at multiple indices  
+colors_at(indices, cs; seed)        # Colors at multiple indices
 palette_at(index, n, cs; seed)      # Palette starting at index
 ```
 
@@ -139,26 +139,26 @@ For lattice QMC, parallel tempering, and phased arrays:
 
 ```julia
 # Create interleaved streams for even/odd sublattices
-interleaver = GayInterleaver(seed, 2)
+interleaver = JoyInterleaver(seed, 2)
 
 # Get colors cycling through streams
-color, phase, step = gay_interleave(interleaver)
+color, phase, step = joy_interleave(interleaver)
 
 # 2D lattice coloring
-colors = gay_checkerboard_2d(interleaver, Lx, Ly)
+colors = joy_checkerboard_2d(interleaver, Lx, Ly)
 
 # Heisenberg model bond coloring
-bonds = gay_heisenberg_bonds(interleaver, Lx, Ly)
+bonds = joy_heisenberg_bonds(interleaver, Lx, Ly)
 ```
 
 ### XOR Parity Coloring
 
 ```julia
 # Color for bond (i,j) based on XOR parity
-gay_xor_color(interleaver, i, j)
+joy_xor_color(interleaver, i, j)
 
 # Exchange colors for site pair
-gay_exchange_colors(interleaver, i, j)
+joy_exchange_colors(interleaver, i, j)
 ```
 
 ## GPU Acceleration (KernelAbstractions.jl)
@@ -251,7 +251,7 @@ ALL SPI INVARIANTS VERIFIED ✓
 Colored S-expressions for VLBI sky model composition:
 
 ```julia
-gay_seed!(2017)
+joy_seed!(2017)
 ring = comrade_ring(1.0, 0.3)       # (ring 1.0 0.3)
 gauss = comrade_gaussian(0.5)       # (gaussian 0.5 0.5)
 model = sky_add(ring, gauss)        # (ring) + (gaussian)
@@ -264,10 +264,10 @@ Colored S-Expression (parentheses colored by component):
 (ring 1.0 0.3) + (gaussian 0.5 0.5)
 
 Intensity Map:
-        ████████████        
-      ████████████████      
-    ██████    ████    ██████    
-   █████        ██        █████   
+        ████████████
+      ████████████████
+    ██████    ████    ██████
+   █████        ██        █████
 ```
 
 ## Propagator Networks
@@ -275,7 +275,7 @@ Intensity Map:
 Constraint propagation with chromatic debugging:
 
 ```julia
-using Gay.Propagator
+using Joy.Propagator
 
 # Create cells
 a = make_cell(:temperature)
@@ -346,7 +346,7 @@ COLOR_BANDWIDTH = 226 (Galois field GF(227)):
 Based on George Marsaglia's DIEHARD battery (1995):
 
 ```julia
-using Gay.MarsagliaBumpusTests
+using Joy.MarsagliaBumpusTests
 
 run_marsaglia_suite(seed)
 # 1. Birthday Spacings - collision statistics
@@ -371,7 +371,7 @@ run_bumpus_suite(seed)
 ```julia
 full_spi_audit(seed)
 # Combines Marsaglia + Bumpus tests
-# Verdict: Gay.jl PASSES FULL SPI AUDIT ✓
+# Verdict: Joy.jl PASSES FULL SPI AUDIT ✓
 ```
 
 ## Theoretical Foundations
@@ -392,7 +392,7 @@ Benjamin Merlin Bumpus at UF GATAS Lab:
 
 ### The Synthesis
 
-Gay.jl unifies both perspectives:
+Joy.jl unifies both perspectives:
 - **Statistical quality** (Marsaglia): output sequences pass randomness tests
 - **Compositional coherence** (Bumpus): split tree preserves bounded width
 
@@ -426,7 +426,7 @@ MIT
 
 ## Links
 
-- [GitHub](https://github.com/bmorphism/Gay.jl)
+- [GitHub](https://github.com/bmorphism/Joy.jl)
 - [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl)
 - [Pigeons.jl](https://pigeons.run)
 - [Bumpus Papers](https://bmbumpus.com/research-papers/)

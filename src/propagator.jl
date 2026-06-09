@@ -1,9 +1,9 @@
 # Propagator system inspired by SDF (Sussman & Hanson)
-# With Gay.jl chromatic identity for debugging and visualization
+# With Joy.jl chromatic identity for debugging and visualization
 
 module Propagator
 
-using ..Gay: gay_seed!, color_at, next_color, GAY_SEED, GayRNG, gay_split
+using ..Joy: joy_seed!, color_at, next_color, JOY_SEED, JoyRNG, joy_split
 using SplittableRandoms: SplittableRandom, split
 
 export Cell, make_cell, cell_content, cell_strongest, add_content!
@@ -40,7 +40,7 @@ mutable struct Premise
     is_in::Bool
     is_hypothetical::Bool
     nogoods::Vector{Set{Premise}}
-    color::UInt32  # Gay.jl chromatic identity
+    color::UInt32  # Joy.jl chromatic identity
 end
 
 function Premise(name::Symbol; hypothetical::Bool=false)
@@ -120,7 +120,7 @@ function element_subsumes(elt1::Supported, elt2::Supported)
     # elt1 subsumes elt2 if:
     # - elt1's value is at least as informative
     # - elt1's support is a subset (smaller = stronger)
-    elt1.value == elt2.value && 
+    elt1.value == elt2.value &&
     issubset(elt1.support.premises, elt2.support.premises)
 end
 
@@ -180,7 +180,7 @@ mutable struct Cell{T}
     content::Any  # T | TheNothingType | TheContradictionType | ValueSet{T}
     strongest::Any
     neighbors::Vector{Any}  # Propagators
-    color::UInt32  # Gay.jl chromatic identity
+    color::UInt32  # Joy.jl chromatic identity
     parent::Union{Nothing, Any}  # Parent propagator
 end
 
@@ -282,7 +282,7 @@ function primitive_propagator(f::Function, name::Symbol)
     function make_prop(cells...)
         output = cells[end]
         inputs = collect(cells[1:end-1])
-        
+
         function activate!()
             input_values = [cell_strongest(c) for c in inputs]
             if any(isnothing_prop, input_values) || any(is_contradiction, input_values)
@@ -291,14 +291,14 @@ function primitive_propagator(f::Function, name::Symbol)
             result = f(input_values...)
             add_content!(output, result)
         end
-        
+
         propagator(inputs, [output], activate!, name)
     end
 end
 
 function compound_propagator(inputs, outputs, to_build::Function, name::Symbol)
     built = Ref(false)
-    
+
     function maybe_build()
         if built[]
             return :already_built
@@ -311,7 +311,7 @@ function compound_propagator(inputs, outputs, to_build::Function, name::Symbol)
         built[] = true
         :built
     end
-    
+
     propagator(inputs, outputs, maybe_build, name)
 end
 
@@ -364,16 +364,16 @@ end
 function binary_amb(cell::Cell)
     true_premise = hypothetical(Symbol("$(cell.name)_true"))
     false_premise = hypothetical(Symbol("$(cell.name)_false"))
-    
+
     # Add both values with their hypothetical supports
     add_content!(cell, Supported(true, true_premise))
     add_content!(cell, Supported(false, false_premise))
-    
+
     function amb_choose()
         # Check nogoods for each premise
         true_blocked = any(all_premises_in, true_premise.nogoods)
         false_blocked = any(all_premises_in, false_premise.nogoods)
-        
+
         if !true_blocked
             mark_premise_in!(true_premise)
             mark_premise_out!(false_premise)
@@ -386,17 +386,17 @@ function binary_amb(cell::Cell)
             # TODO: process_contradictions
         end
     end
-    
+
     propagator([cell], [cell], amb_choose, :binary_amb)
 end
 
 function p_amb(cell::Cell, values)
     premises = [hypothetical(Symbol("$(cell.name)_$i")) for i in eachindex(values)]
-    
+
     for (v, p) in zip(values, premises)
         add_content!(cell, Supported(v, p))
     end
-    
+
     function amb_choose()
         # Find first unblocked premise
         for p in premises
@@ -414,12 +414,12 @@ function p_amb(cell::Cell, values)
             mark_premise_out!(p)
         end
     end
-    
+
     propagator([cell], [cell], amb_choose, :p_amb)
 end
 
 # ============================================================
-# Visualization with Gay.jl colors
+# Visualization with Joy.jl colors
 # ============================================================
 
 """
@@ -442,8 +442,8 @@ cell_color(c::Cell) = color_at(c.color)
 Generate a consistent color palette for visualizing a propagator network.
 """
 function network_palette(cells, propagators)
-    seed = reduce(xor, c.color for c in cells; init=GAY_SEED)
-    gay_seed!(seed)
+    seed = reduce(xor, c.color for c in cells; init=JOY_SEED)
+    joy_seed!(seed)
     (
         cells = Dict(c.name => cell_color(c) for c in cells),
         propagators = Dict(p.name => propagator_color(p) for p in propagators)

@@ -2,12 +2,12 @@
 
 **Jepsen-style testing for distributed SPI systems**
 
-Gay.jl includes a fault injection framework inspired by [Jepsen](https://jepsen.io) for testing distributed system assumptions.
+Joy.jl includes a fault injection framework inspired by [Jepsen](https://jepsen.io) for testing distributed system assumptions.
 
 ## Fault Types
 
 ```julia
-using Gay: FaultInjector, inject!, heal_all!
+using Joy: FaultInjector, inject!, heal_all!
 
 injector = FaultInjector(seed=42)
 
@@ -42,7 +42,7 @@ inject!(injector, Byzantine(
 ## Simulated Cluster Testing
 
 ```julia
-using Gay: SimulatedCluster, run_inference!, verify!
+using Joy: SimulatedCluster, run_inference!, verify!
 
 # Create test cluster
 cluster = SimulatedCluster(
@@ -69,14 +69,14 @@ pass, errors = verify!(cluster)
 The fault-tolerant module maintains **Galois connection invariants** at each step:
 
 ```julia
-using Gay: GaloisConnection, alpha, gamma, verify_closure
+using Joy: GaloisConnection, alpha, gamma, verify_closure
 
-gc = GaloisConnection(GAY_SEED)
+gc = GaloisConnection(JOY_SEED)
 
 # α(e) = hash(e) mod 226 — abstraction
 color = alpha(gc, event)
 
-# γ(c) = representative(c) — concretization  
+# γ(c) = representative(c) — concretization
 representative = gamma(gc, color)
 
 # Closure property: α(γ(c)) = c for all colors
@@ -88,9 +88,9 @@ representative = gamma(gc, color)
 Track colors through forward and backward passes:
 
 ```julia
-using Gay: BidirectionalTracker, track_forward!, track_backward!, verify_consistency!
+using Joy: BidirectionalTracker, track_forward!, track_backward!, verify_consistency!
 
-tracker = BidirectionalTracker(GAY_SEED)
+tracker = BidirectionalTracker(JOY_SEED)
 
 # Forward pass
 for layer in 1:32, token in 1:128
@@ -112,7 +112,7 @@ consistent, errors = verify_consistency!(tracker)
 Run multiple iterations with random fault injection:
 
 ```julia
-using Gay: verify_with_fault_injection
+using Joy: verify_with_fault_injection
 
 stats = verify_with_fault_injection(
     cluster;
@@ -128,8 +128,8 @@ println("Galois violations: $(stats[:galois_violations])")
 ## Demo
 
 ```julia
-using Gay: demo_fault_tolerant
-demo_fault_tolerant()
+using Joy: world_fault_tolerant
+world_fault_tolerant()
 ```
 
 Output:

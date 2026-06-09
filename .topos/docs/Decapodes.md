@@ -27,10 +27,10 @@ This repository compiles diagrams down to runnable simulation code.
 
 Demonstrates ice dynamics simulation on manifolds.
 
-## Gay.jl Extension Target: GayDecapodesExt
+## Joy.jl Extension Target: JoyDecapodesExt
 
 ### Already Implemented
-See `/Users/bob/ies/Gay.jl/ext/GayDecapodesExt.jl`
+See `/Users/bob/ies/Joy.jl/ext/JoyDecapodesExt.jl`
 
 ### Key Types to Color
 - `EmbeddedDeltaSet2D` - mesh structures

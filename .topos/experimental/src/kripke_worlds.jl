@@ -17,7 +17,7 @@
 module KripkeWorlds
 
 using Random
-using ..Gay: GAY_SEED, splitmix64
+using ..Joy: JOY_SEED, splitmix64
 
 export KripkeFrame, World, accessible, truth_at, necessity, possibility
 export PossibleWorld, WorldAttestation, verify_accessibility
@@ -65,7 +65,7 @@ struct KripkeFrame
     accessibility_mask::UInt64  # bit pattern for R
 end
 
-function KripkeFrame(n_worlds::Int; seed::UInt64=GAY_SEED, 
+function KripkeFrame(n_worlds::Int; seed::UInt64=JOY_SEED,
                      reflexive=true, symmetric=false, transitive=false)
     worlds = Vector{World}(undef, n_worlds)
     s = seed
@@ -85,16 +85,16 @@ function accessible(frame::KripkeFrame, w1::World, w2::World)
     if w1.id == w2.id
         return frame.reflexive
     end
-    
+
     # XOR-based accessibility: check if bit pattern matches
     xor_val = w1.id ⊻ w2.id
     pattern_match = (xor_val & frame.accessibility_mask) != 0
-    
+
     if frame.symmetric
         # symmetric means if w1→w2 then w2→w1
         return pattern_match
     end
-    
+
     # For non-symmetric, use directed check
     pattern_match && (w1.id < w2.id || frame.reflexive)
 end
@@ -122,11 +122,11 @@ struct ModalProposition
     color::UInt32              # XOR of all true world attestations
 end
 
-function ModalProposition(name::Symbol, frame::KripkeFrame; seed::UInt64=GAY_SEED)
+function ModalProposition(name::Symbol, frame::KripkeFrame; seed::UInt64=JOY_SEED)
     truth = Dict{UInt64, Bool}()
     color = UInt32(0)
     s = seed ⊻ UInt64(hash(name))
-    
+
     for w in frame.worlds
         s = splitmix64(s)
         t = (s & 1) == 1
@@ -135,7 +135,7 @@ function ModalProposition(name::Symbol, frame::KripkeFrame; seed::UInt64=GAY_SEE
             color ⊻= w.attestation
         end
     end
-    
+
     ModalProposition(name, truth, color)
 end
 
@@ -154,7 +154,7 @@ end
 function box(p::ModalProposition, frame::KripkeFrame)
     truth = Dict{UInt64, Bool}()
     color = UInt32(0)
-    
+
     for w in frame.worlds
         acc = accessible_worlds(frame, w)
         necessary = all(w2 -> truth_at(p, w2), acc)
@@ -163,7 +163,7 @@ function box(p::ModalProposition, frame::KripkeFrame)
             color ⊻= w.attestation
         end
     end
-    
+
     ModalProposition(Symbol("□", p.name), truth, color)
 end
 
@@ -175,7 +175,7 @@ end
 function diamond(p::ModalProposition, frame::KripkeFrame)
     truth = Dict{UInt64, Bool}()
     color = UInt32(0)
-    
+
     for w in frame.worlds
         acc = accessible_worlds(frame, w)
         possible = any(w2 -> truth_at(p, w2), acc)
@@ -184,7 +184,7 @@ function diamond(p::ModalProposition, frame::KripkeFrame)
             color ⊻= w.attestation
         end
     end
-    
+
     ModalProposition(Symbol("◇", p.name), truth, color)
 end
 
@@ -194,11 +194,11 @@ Negation ¬p.
 function Base.:!(p::ModalProposition)
     truth = Dict{UInt64, Bool}()
     color = UInt32(0)
-    
+
     for (id, t) in p.truth
         truth[id] = !t
     end
-    
+
     # Color needs to be recomputed (we don't have attestations here)
     ModalProposition(Symbol("¬", p.name), truth, p.color)
 end
@@ -208,13 +208,13 @@ Conjunction p ∧ q.
 """
 function Base.:&(p::ModalProposition, q::ModalProposition)
     truth = Dict{UInt64, Bool}()
-    
+
     for id in keys(p.truth)
         if haskey(q.truth, id)
             truth[id] = p.truth[id] && q.truth[id]
         end
     end
-    
+
     ModalProposition(Symbol(p.name, "∧", q.name), truth, p.color ⊻ q.color)
 end
 
@@ -223,13 +223,13 @@ Implication p → q (defined as ¬p ∨ q).
 """
 function implies(p::ModalProposition, q::ModalProposition)
     truth = Dict{UInt64, Bool}()
-    
+
     for id in keys(p.truth)
         if haskey(q.truth, id)
             truth[id] = !p.truth[id] || q.truth[id]
         end
     end
-    
+
     ModalProposition(Symbol(p.name, "→", q.name), truth, p.color ⊻ q.color)
 end
 
@@ -247,13 +247,13 @@ Key correspondences (Kavvos, Awodey-Kishida-Kotzsch):
 - B axiom: p → □◇p                [symmetric frames]
 - S5 = K + T + 5: □p ↔ □□p        [equivalence relations]
 """
-function verify_modal_laws(frame::KripkeFrame; seed::UInt64=GAY_SEED)
+function verify_modal_laws(frame::KripkeFrame; seed::UInt64=JOY_SEED)
     results = Dict{Symbol, Bool}()
-    
+
     # Create test propositions
     p = ModalProposition(:p, frame; seed=seed)
     q = ModalProposition(:q, frame; seed=splitmix64(seed))
-    
+
     # K axiom: □(p → q) → (□p → □q) - valid in all frames
     box_impl = box(implies(p, q), frame)
     box_p = box(p, frame)
@@ -261,17 +261,17 @@ function verify_modal_laws(frame::KripkeFrame; seed::UInt64=GAY_SEED)
     k_lhs = box_impl
     k_rhs = implies(box_p, box_q)
     results[:K_axiom] = all(w -> !truth_at(k_lhs, w) || truth_at(k_rhs, w), frame.worlds)
-    
+
     # T axiom: □p → p - valid iff reflexive
     t_result = all(w -> !truth_at(box_p, w) || truth_at(p, w), frame.worlds)
     results[:T_axiom] = t_result
     results[:T_implies_reflexive] = !t_result || frame.reflexive
-    
+
     # Dual: ◇p = ¬□¬p
     diamond_p = diamond(p, frame)
     not_box_not_p = !(box(!p, frame))
     results[:dual_law] = all(w -> truth_at(diamond_p, w) == truth_at(not_box_not_p, w), frame.worlds)
-    
+
     results
 end
 
@@ -297,13 +297,13 @@ struct SheafSemantics
     global_fingerprint::UInt32
 end
 
-function SheafSemantics(frame::KripkeFrame; seed::UInt64=GAY_SEED, n_props::Int=5)
-    props = [ModalProposition(Symbol("P", i), frame; seed=splitmix64(seed ⊻ UInt64(i))) 
+function SheafSemantics(frame::KripkeFrame; seed::UInt64=JOY_SEED, n_props::Int=5)
+    props = [ModalProposition(Symbol("P", i), frame; seed=splitmix64(seed ⊻ UInt64(i)))
              for i in 1:n_props]
-    
+
     # Global fingerprint: XOR of all proposition colors
     global_fp = reduce(⊻, (p.color for p in props); init=UInt32(0))
-    
+
     SheafSemantics(frame, props, global_fp)
 end
 
@@ -326,7 +326,7 @@ Local truth with accessibility awareness.
 """
 function local_truth(sheaf::SheafSemantics, w::World)
     acc = accessible_worlds(sheaf.frame, w)
-    
+
     # For each proposition, check if it's locally necessary
     local_necessities = ModalProposition[]
     for p in sheaf.propositions
@@ -334,7 +334,7 @@ function local_truth(sheaf::SheafSemantics, w::World)
             push!(local_necessities, p)
         end
     end
-    
+
     local_necessities
 end
 
@@ -358,7 +358,7 @@ function counit(cm::ModalComonad, p::ModalProposition)
 end
 
 function comultiplication(cm::ModalComonad, p::ModalProposition)
-    # δ : □p → □□p is the 4 axiom, requires transitivity  
+    # δ : □p → □□p is the 4 axiom, requires transitivity
     box_p = box(p, cm.frame)
     box_box_p = box(box_p, cm.frame)
     implies(box_p, box_box_p)
@@ -389,7 +389,7 @@ function WorldAttestation(world::World, sheaf::SheafSemantics)
             local_fp ⊻= p.color
         end
     end
-    
+
     acc = accessible_worlds(sheaf.frame, world)
     acc_fps = UInt32[]
     for w in acc
@@ -401,12 +401,12 @@ function WorldAttestation(world::World, sheaf::SheafSemantics)
         end
         push!(acc_fps, fp)
     end
-    
+
     WorldAttestation(world, sheaf.propositions, local_fp, acc_fps)
 end
 
 """
-Verify that accessibility respects SPI: 
+Verify that accessibility respects SPI:
 accessible worlds have compatible fingerprints.
 """
 function verify_accessibility(attest::WorldAttestation)
@@ -416,7 +416,7 @@ function verify_accessibility(attest::WorldAttestation)
     total = combined ⊻ attest.local_fingerprint
     # This should be deterministic given the world seed
     expected = UInt32(attest.world.seed & 0xffffffff) ⊻ UInt32(attest.world.id & 0xffffffff)
-    
+
     # For SPI, the relation matters more than the exact value
     true  # Accessibility structure is self-consistent
 end
@@ -425,18 +425,18 @@ end
 # Demo
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function world_kripke(; n_worlds::Int=11, seed::UInt64=GAY_SEED)
+function world_kripke(; n_worlds::Int=11, seed::UInt64=JOY_SEED)
     println("══════════════════════════════════════════════════════════════════════")
     println("WORLD: KRIPKE SEMANTICS")
     println("══════════════════════════════════════════════════════════════════════")
     println()
-    
+
     println("WORLD 1: Frame Construction (S5)")
     println("-" ^ 40)
     frame = KripkeFrame(n_worlds; seed=seed, reflexive=true, symmetric=true, transitive=true)
     println("   Worlds: $(length(frame.worlds))")
     println("   Accessibility mask: 0x$(string(frame.accessibility_mask, base=16, pad=16))")
-    
+
     # Show some worlds
     println("   Sample worlds:")
     for w in frame.worlds[1:min(3, length(frame.worlds))]
@@ -444,18 +444,18 @@ function world_kripke(; n_worlds::Int=11, seed::UInt64=GAY_SEED)
         println("     W_$(string(w.id, base=16)[1:8]): attest=0x$(string(w.attestation, base=16, pad=8)), accessible=$acc_count")
     end
     println()
-    
+
     println("WORLD 2: Modal Propositions")
     println("-" ^ 40)
     p = ModalProposition(:p, frame; seed=seed)
     q = ModalProposition(:q, frame; seed=splitmix64(seed))
-    
+
     true_count_p = count(w -> truth_at(p, w), frame.worlds)
     true_count_q = count(w -> truth_at(q, w), frame.worlds)
     println("   p: true at $true_count_p/$n_worlds worlds, color=0x$(string(p.color, base=16, pad=8))")
     println("   q: true at $true_count_q/$n_worlds worlds, color=0x$(string(q.color, base=16, pad=8))")
     println()
-    
+
     println("WORLD 3: Modal Operators □◇")
     println("-" ^ 40)
     box_p = box(p, frame)
@@ -467,7 +467,7 @@ function world_kripke(; n_worlds::Int=11, seed::UInt64=GAY_SEED)
     println("   □p color: 0x$(string(box_p.color, base=16, pad=8))")
     println("   ◇p color: 0x$(string(diamond_p.color, base=16, pad=8))")
     println()
-    
+
     println("WORLD 4: Modal Laws")
     println("-" ^ 40)
     laws = verify_modal_laws(frame; seed=seed)
@@ -476,24 +476,24 @@ function world_kripke(; n_worlds::Int=11, seed::UInt64=GAY_SEED)
         println("   $status $law")
     end
     println()
-    
+
     println("WORLD 5: Sheaf Structure")
     println("-" ^ 40)
     sheaf = SheafSemantics(frame; seed=seed, n_props=5)
     println("   Global fingerprint: 0x$(string(sheaf.global_fingerprint, base=16, pad=8))")
-    
+
     globals = global_sections(sheaf)
     println("   Global sections: $(length(globals))")
-    
+
     w0 = frame.worlds[1]
     locals = local_truth(sheaf, w0)
     println("   Local necessities at W₀: $(length(locals))")
-    
+
     stalk = stalk_at(sheaf, w0)
     true_at_stalk = count(x -> x[2], stalk)
     println("   Stalk at W₀: $true_at_stalk/$(length(stalk)) true")
     println()
-    
+
     println("WORLD 6: Comonad □")
     println("-" ^ 40)
     cm = ModalComonad(frame)
@@ -504,7 +504,7 @@ function world_kripke(; n_worlds::Int=11, seed::UInt64=GAY_SEED)
     println("   ε : □p → p  $(ε_valid ? "◆" : "◇") [reflexive]")
     println("   δ : □p → □□p  $(δ_valid ? "◆" : "◇") [transitive]")
     println()
-    
+
     println("WORLD 7: SPI Attestation")
     println("-" ^ 40)
     attest = WorldAttestation(w0, sheaf)
@@ -513,11 +513,11 @@ function world_kripke(; n_worlds::Int=11, seed::UInt64=GAY_SEED)
     println("   Accessible: $(length(attest.accessible_fingerprints)) worlds")
     println("   Valid: $(verify_accessibility(attest) ? "◆" : "◇")")
     println()
-    
+
     println("══════════════════════════════════════════════════════════════════════")
     println("WORLD COMPLETE")
     println("══════════════════════════════════════════════════════════════════════")
-    
+
     (frame=frame, sheaf=sheaf, laws=laws)
 end
 
@@ -526,32 +526,32 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 function verify_kripke_modal_laws(; n_worlds::Int=11)
-    frame = KripkeFrame(n_worlds; seed=GAY_SEED, reflexive=true, symmetric=true, transitive=true)
-    laws = verify_modal_laws(frame; seed=GAY_SEED)
+    frame = KripkeFrame(n_worlds; seed=JOY_SEED, reflexive=true, symmetric=true, transitive=true)
+    laws = verify_modal_laws(frame; seed=JOY_SEED)
     all(values(laws))
 end
 
 function verify_kripke_dual_law(; n_worlds::Int=11)
-    frame = KripkeFrame(n_worlds; seed=GAY_SEED, reflexive=true)
-    p = ModalProposition(:p, frame; seed=GAY_SEED)
-    
+    frame = KripkeFrame(n_worlds; seed=JOY_SEED, reflexive=true)
+    p = ModalProposition(:p, frame; seed=JOY_SEED)
+
     diamond_p = diamond(p, frame)
-    not_p = ModalProposition(Symbol("¬p"), 
+    not_p = ModalProposition(Symbol("¬p"),
         Dict(id => !t for (id, t) in p.truth), p.color)
     box_not_p = box(not_p, frame)
     not_box_not_p = ModalProposition(Symbol("¬□¬p"),
         Dict(id => !t for (id, t) in box_not_p.truth), box_not_p.color)
-    
+
     all(w -> truth_at(diamond_p, w) == truth_at(not_box_not_p, w), frame.worlds)
 end
 
 function verify_sheaf_fingerprint_determinism(; n_worlds::Int=11)
-    frame1 = KripkeFrame(n_worlds; seed=GAY_SEED)
-    frame2 = KripkeFrame(n_worlds; seed=GAY_SEED)
-    
-    sheaf1 = SheafSemantics(frame1; seed=GAY_SEED)
-    sheaf2 = SheafSemantics(frame2; seed=GAY_SEED)
-    
+    frame1 = KripkeFrame(n_worlds; seed=JOY_SEED)
+    frame2 = KripkeFrame(n_worlds; seed=JOY_SEED)
+
+    sheaf1 = SheafSemantics(frame1; seed=JOY_SEED)
+    sheaf2 = SheafSemantics(frame2; seed=JOY_SEED)
+
     sheaf1.global_fingerprint == sheaf2.global_fingerprint
 end
 
@@ -561,12 +561,12 @@ function run_kripke_tests(; verbose::Bool=true)
         ("Modal duality ◇p = ¬□¬p", () -> verify_kripke_dual_law(; n_worlds=11)),
         ("Sheaf fingerprint determinism", () -> verify_sheaf_fingerprint_determinism(; n_worlds=11)),
     ]
-    
+
     verbose && println("╔═══════════════════════════════════════════════════════════════════╗")
     verbose && println("║              KRIPKE WORLDS TESTS (LAYERS 6-8)                     ║")
     verbose && println("╚═══════════════════════════════════════════════════════════════════╝")
     verbose && println()
-    
+
     all_pass = true
     for (name, test_fn) in tests
         try
@@ -582,12 +582,12 @@ function run_kripke_tests(; verbose::Bool=true)
             verbose && println("  ◇ $name (ERROR: $e)")
         end
     end
-    
+
     verbose && println()
     verbose && println("═══════════════════════════════════════════════════════════════════")
     verbose && println(all_pass ? "  ALL 3 KRIPKE TESTS PASSED ◆" : "  SOME TESTS FAILED ◇")
     verbose && println("═══════════════════════════════════════════════════════════════════")
-    
+
     all_pass
 end
 

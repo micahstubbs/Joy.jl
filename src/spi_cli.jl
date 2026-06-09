@@ -4,7 +4,7 @@
 # Provides a command-line interface for running SPI verification.
 #
 # Usage:
-#   julia --project=. -e 'using Gay; spi_main()' -- [options]
+#   julia --project=. -e 'using Joy; spi_main()' -- [options]
 #
 # Options:
 #   --verify           Run full verification (default)
@@ -22,8 +22,8 @@ using Dates
 export spi_main, run_cli, parse_args
 
 # Import from parent
-using ..Gay: GAY_SEED, splitmix64
-using ..Gay: run_regression_suite
+using ..Joy: JOY_SEED, splitmix64
+using ..Joy: run_regression_suite
 using ..VerificationReport: generate_report, attestation_fingerprint, verify_coherence
 using ..VerificationReport: export_report_markdown
 using ..AmpThreads: AmpThread, ThreadGenealogy, add_thread!, genealogy_fingerprint
@@ -55,11 +55,11 @@ function parse_args(args::Vector{String})
     export_file = nothing
     quiet = false
     benchmark = false
-    
+
     i = 1
     while i <= length(args)
         arg = args[i]
-        
+
         if arg == "--verify"
             command = :verify
         elseif arg == "--report"
@@ -85,10 +85,10 @@ function parse_args(args::Vector{String})
         elseif arg == "--help"
             command = :help
         end
-        
+
         i += 1
     end
-    
+
     CLIArgs(command, thread_id, tensor_size, n_threads, export_file, quiet, benchmark)
 end
 
@@ -101,38 +101,38 @@ function cmd_verify(args::CLIArgs)
     !args.quiet && println("SPI VERIFICATION")
     !args.quiet && println("═" ^ 60)
     !args.quiet && println()
-    
+
     # Determine seed
     seed = if args.thread_id !== nothing
         thread_seed(args.thread_id)
     else
-        GAY_SEED
+        JOY_SEED
     end
-    
+
     !args.quiet && println("Configuration:")
     !args.quiet && println("  Seed: 0x$(string(seed, base=16, pad=16))")
     !args.quiet && println("  Tensor size: $(args.tensor_size)³")
     !args.quiet && println("  Threads: $(args.n_threads)")
     !args.quiet && println()
-    
+
     # Run regression tests
     !args.quiet && println("Running regression tests...")
     result = run_regression_suite(; verbose=!args.quiet)
-    
+
     # Generate report
     !args.quiet && println()
     !args.quiet && println("Generating verification report...")
     report = generate_report(; seed=seed, tensor_size=args.tensor_size, n_threads=args.n_threads)
-    
+
     !args.quiet && println()
     !args.quiet && println("Results:")
     !args.quiet && println("  Attestation: 0x$(string(attestation_fingerprint(report), base=16, pad=8))")
     !args.quiet && println("  Coherent: $(verify_coherence(report) ? "◆" : "◇")")
-    
+
     if args.quiet
         println(result && verify_coherence(report) ? "PASS" : "FAIL")
     end
-    
+
     # Export if requested
     if args.export_file !== nothing
         md = export_report_markdown(report)
@@ -141,10 +141,10 @@ function cmd_verify(args::CLIArgs)
         end
         !args.quiet && println("  Exported to: $(args.export_file)")
     end
-    
+
     !args.quiet && println()
     !args.quiet && println("═" ^ 60)
-    
+
     result && verify_coherence(report)
 end
 
@@ -152,11 +152,11 @@ function cmd_report(args::CLIArgs)
     seed = if args.thread_id !== nothing
         thread_seed(args.thread_id)
     else
-        GAY_SEED
+        JOY_SEED
     end
-    
+
     report = generate_report(; seed=seed, tensor_size=args.tensor_size, n_threads=args.n_threads)
-    
+
     if args.export_file !== nothing
         md = export_report_markdown(report)
         open(args.export_file, "w") do f
@@ -166,7 +166,7 @@ function cmd_report(args::CLIArgs)
     else
         println(export_report_markdown(report))
     end
-    
+
     true
 end
 
@@ -175,36 +175,36 @@ function cmd_demo(args::CLIArgs)
     println("SPI DEMONSTRATION")
     println("═" ^ 60)
     println()
-    
+
     println("1. Concept Tensor Demo")
     println("-" ^ 40)
     world_concept_tensor(; size=min(args.tensor_size, 23), n_steps=3)
     println()
-    
+
     println("2. Exponential X^X Demo")
     println("-" ^ 40)
     world_exponential(; size=min(args.tensor_size, 11))
     println()
-    
+
     println("3. Higher Structure Demo")
     println("-" ^ 40)
     world_higher_structure(; size=min(args.tensor_size, 11))
     println()
-    
+
     println("4. Traced Tensor Demo")
     println("-" ^ 40)
     world_traced_tensor(; size=min(args.tensor_size, 11))
     println()
-    
+
     println("5. Thread Findings Demo")
     println("-" ^ 40)
     world_thread_findings(; n_threads=min(args.n_threads, 20))
     println()
-    
+
     println("═" ^ 60)
     println("DEMONSTRATION COMPLETE")
     println("═" ^ 60)
-    
+
     true
 end
 
@@ -213,7 +213,7 @@ function cmd_help()
 SPI Color Verification System
 
 Usage:
-  julia --project=. -e 'using Gay; spi_main()' -- [options]
+  julia --project=. -e 'using Joy; spi_main()' -- [options]
 
 Commands:
   --verify       Run full verification (default)
@@ -231,16 +231,16 @@ Options:
 
 Examples:
   # Run verification with default settings
-  julia --project=. -e 'using Gay; spi_main()'
+  julia --project=. -e 'using Joy; spi_main()'
 
   # Verify with specific thread context
-  julia --project=. -e 'using Gay; spi_main()' -- --thread T-abc123
+  julia --project=. -e 'using Joy; spi_main()' -- --thread T-abc123
 
   # Generate and export report
-  julia --project=. -e 'using Gay; spi_main()' -- --report --export report.md
+  julia --project=. -e 'using Joy; spi_main()' -- --report --export report.md
 
   # Run with 69³ tensor
-  julia --project=. -e 'using Gay; spi_main()' -- --size 69
+  julia --project=. -e 'using Joy; spi_main()' -- --size 69
 """)
     true
 end
@@ -279,7 +279,7 @@ end
 
 Programmatic interface for verification.
 """
-function spi_verify(; thread_id::Union{Nothing, String}=nothing, 
+function spi_verify(; thread_id::Union{Nothing, String}=nothing,
                      size::Int=23, n_threads::Int=69)
     args = CLIArgs(:verify, thread_id, size, n_threads, nothing, false, false)
     run_cli(args)

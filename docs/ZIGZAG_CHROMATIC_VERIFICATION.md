@@ -42,7 +42,7 @@ The Igor seed system provides deterministic chromatic motifs at predetermined in
 
 ```julia
 # Create originary seed
-igor = IgorSeed(; seed=GAY_IGOR_SEED, n_motifs=64)
+igor = IgorSeed(; seed=JOY_IGOR_SEED, n_motifs=64)
 
 # Create deranged complement (no fixed points via Sattolo's algorithm)
 not_igor = derange_igor(igor)
@@ -55,7 +55,7 @@ motifs = premine_motifs(spectrum, 100)
 ```
 
 **Key Properties:**
-- `GAY_IGOR_SEED = 0x6761795f636f6c6f` ("gay_colo" as bytes)
+- `JOY_IGOR_SEED = 0x6761795f636f6c6f` ("joy_colo" as bytes)
 - Golden ratio (φ) modulated intervals
 - Derangement via Sattolo's algorithm (single-cycle, no fixed points)
 
@@ -65,10 +65,10 @@ Following ZigZagBoomerang.jl architecture:
 
 ```julia
 # Create dynamics with sparse precision matrix
-D = ZigZagDynamics(n; seed=GAY_IGOR_SEED)
+D = ZigZagDynamics(n; seed=JOY_IGOR_SEED)
 
 # Initialize sampler
-zz = ChromaticZigZag(D; seed=GAY_IGOR_SEED, igor_weight=0.6)
+zz = ChromaticZigZag(D; seed=JOY_IGOR_SEED, igor_weight=0.6)
 
 # Run trajectory
 trace = para_zigzag_trajectory(zz, T)
@@ -80,7 +80,7 @@ result = verify_zigzag_spi(seed, n, T)
 
 **Chromatic Event Structure:**
 - `t`: Event time
-- `i`: Coordinate that flipped  
+- `i`: Coordinate that flipped
 - `θ_i`: New velocity (+1 or -1)
 - `accepted`: Thin-thinning accept/reject
 - `color`: RGB derived from seed and event
@@ -141,7 +141,7 @@ edge_random_access(tpg, edge_index)  # O(1) access
 
 ```julia
 # Verification
-result = verify_zigzag_spi(GAY_IGOR_SEED, 10, 5.0; n_runs=5)
+result = verify_zigzag_spi(JOY_IGOR_SEED, 10, 5.0; n_runs=5)
 @assert result.spi_verified
 @assert all(fp == result.fingerprints[1] for fp in result.fingerprints)
 ```
@@ -189,4 +189,4 @@ println(haiku)
 
 ## ◈
 
-*Gay.jl: Where every MCMC step gets a deterministic, reproducible color.*
+*Joy.jl: Where every MCMC step gets a deterministic, reproducible color.*

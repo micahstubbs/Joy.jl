@@ -1,4 +1,4 @@
-# Confidential Prediction Markets with GayZip Chromatic Framework
+# Confidential Prediction Markets with JoyZip Chromatic Framework
 
 ## Unique Benefits for Maximum Parallelism on Aptos/Move, Sui/Move, and Chia
 
@@ -15,7 +15,7 @@
 │          └─────────────────┴─────────────────┘                               │
 │                            │                                                 │
 │                   ┌────────▼────────┐                                        │
-│                   │  gayzip.gay 🍍   │                                        │
+│                   │  joyzip.joy 🍍   │                                        │
 │                   │  ANANAS APEX    │                                        │
 │                   │  UNFREE = Same  │                                        │
 │                   │  FREE = Adapt   │                                        │
@@ -34,19 +34,19 @@
 
 ---
 
-## 1. Core Framework: Why Gay/ANANAS for Prediction Markets?
+## 1. Core Framework: Why Joy/ANANAS for Prediction Markets?
 
 ### 1.1 The Fundamental Problem
 
 Confidential prediction markets require:
 1. **Verifiability without disclosure** - Prove market integrity without revealing bets
-2. **Maximum parallelism** - Process thousands of bets/settlements simultaneously  
+2. **Maximum parallelism** - Process thousands of bets/settlements simultaneously
 3. **Cross-chain consistency** - Same semantics across Aptos, Sui, Chia
 4. **Deterministic reconciliation** - No ambiguous market states
 
-### 1.2 The Gay/ANANAS Solution
+### 1.2 The Joy/ANANAS Solution
 
-| Problem | Gay Framework Solution |
+| Problem | Joy Framework Solution |
 |---------|----------------------|
 | Verifiability | **Chromatic fingerprints** - every bet has deterministic color identity |
 | Parallelism | **SplittableRandoms** - Strong Parallelism Invariance (SPI) |
@@ -116,23 +116,23 @@ R(V, E, ρ) = A/V^α + B/E^β + C/ρ^γ + E₀
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 2.3 Gay Framework Mapping to Aptos/Move
+### 2.3 Joy Framework Mapping to Aptos/Move
 
 ```move
-module gay::chromatic {
+module joy::chromatic {
     use std::hash;
-    
-    const GAY_SEED: u64 = 1069;
+
+    const JOY_SEED: u64 = 1069;
     const ANANAS_SEED: u64 = 0xAAAAAA;
-    
-    // UNFREE: Must match gayzip.gay specification exactly
+
+    // UNFREE: Must match joyzip.joy specification exactly
     public fun splitmix64(state: u64): u64 {
         let z = state + 0x9E3779B97F4A7C15;
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EB;
         z ^ (z >> 31)
     }
-    
+
     // UNFREE: Deterministic RGB from seed
     public fun color_from_seed(seed: u64): (u64, u64, u64) {
         let r = splitmix64(seed);
@@ -140,7 +140,7 @@ module gay::chromatic {
         let b = splitmix64(g);
         ((r >> 56), (g >> 56), (b >> 56))
     }
-    
+
     // UNFREE: Fingerprint for chromatic verification
     public fun fingerprint(r: u64, g: u64, b: u64, content_hash: u64): u64 {
         let color_fp = (r << 16) | (g << 8) | b;
@@ -165,14 +165,14 @@ struct ConfidentialBet has store {
     // Public: chromatic identity for verification
     chromatic_fingerprint: u64,
     color_seed: u64,
-    
+
     // Confidential: encrypted bet details
     encrypted_amount: vector<u8>,
     encrypted_outcome: vector<u8>,
-    
+
     // Commitment: hash(amount || outcome || nonce)
     commitment: vector<u8>,
-    
+
     // ANANAS reconciliation proof
     cocone_projection: u64,
 }
@@ -180,11 +180,11 @@ struct ConfidentialBet has store {
 struct PredictionMarket has key {
     outcomes: vector<Outcome>,
     bets: vector<ConfidentialBet>,
-    
+
     // ANANAS apex: XOR of all bet fingerprints
     ananas_fingerprint: u64,
     gzipability: u64,  // Complexity metric
-    
+
     // Block-STM friendly: each outcome is independent resource
     outcome_pools: Table<u64, Pool>,
 }
@@ -233,48 +233,48 @@ struct PredictionMarket has key {
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 3.3 Gay Framework Mapping to Sui/Move
+### 3.3 Joy Framework Mapping to Sui/Move
 
 ```move
-module gay::prediction_market {
+module joy::prediction_market {
     use sui::object::{Self, UID};
     use sui::transfer;
     use sui::tx_context::TxContext;
-    
-    const GAY_SEED: u64 = 1069;
-    
+
+    const JOY_SEED: u64 = 1069;
+
     // Owned object: bet (fast path, no consensus)
     struct Bet has key, store {
         id: UID,
-        
+
         // Chromatic identity (UNFREE)
         seed: u64,
         fingerprint: u64,
         color_r: u64,
         color_g: u64,
         color_b: u64,
-        
+
         // Confidential bet data
         market_id: ID,
         encrypted_amount: vector<u8>,
         commitment: vector<u8>,
     }
-    
+
     // Shared object: market (consensus required)
     struct Market has key {
         id: UID,
         outcomes: vector<Outcome>,
-        
+
         // ANANAS structure
         ananas_fingerprint: u64,
         cocone_projections: vector<u64>,
         gzipability: u64,
-        
+
         // Settlement state
         resolved: bool,
         winning_outcome: u64,
     }
-    
+
     // Fast path: create bet (owner signs, no consensus)
     public fun place_bet(
         market: &Market,
@@ -285,7 +285,7 @@ module gay::prediction_market {
         let seed = derive_seed(ctx);
         let (r, g, b) = color_from_seed(seed);
         let fp = fingerprint(r, g, b, hash(&commitment));
-        
+
         Bet {
             id: object::new(ctx),
             seed,
@@ -383,10 +383,10 @@ module gay::prediction_market {
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.3 Gay Framework Mapping to Chialisp
+### 4.3 Joy Framework Mapping to Chialisp
 
 ```lisp
-; gay_prediction_market.clsp
+; joy_prediction_market.clsp
 
 ; UNFREE: splitmix64 implementation (must match specification)
 (defun splitmix64 (state)
@@ -404,14 +404,14 @@ module gay::prediction_market {
 
 ; UNFREE: fingerprint
 (defun fingerprint (color content_hash)
-    (let ((color_fp (logior (ash (f color) 16) 
-                            (logior (ash (f (r color)) 8) 
+    (let ((color_fp (logior (ash (f color) 16)
+                            (logior (ash (f (r color)) 8)
                                     (f (r (r color)))))))
         (logxor color_fp (ash content_hash -24))))
 
 ; Prediction market puzzle
 (defun prediction_market_puzzle (
-    GAY_SEED          ; Curried: base seed
+    JOY_SEED          ; Curried: base seed
     MARKET_ID         ; Curried: market identifier
     OUTCOME_COUNT     ; Curried: number of outcomes
     ; Solution args:
@@ -421,11 +421,11 @@ module gay::prediction_market {
 )
     (if (= action 'bet)
         ; Create bet coin with chromatic identity
-        (let* ((bet_seed (logxor GAY_SEED (sha256 bet_data)))
+        (let* ((bet_seed (logxor JOY_SEED (sha256 bet_data)))
                (color (color_from_seed bet_seed))
                (fp (fingerprint color (sha256 bet_data))))
             (list
-                (CREATE_COIN 
+                (CREATE_COIN
                     (calculate_bet_puzzle_hash MARKET_ID (f bet_data))
                     (f bet_data)
                     (list fp color bet_seed))
@@ -454,12 +454,12 @@ from chia.types.coin_spend import CoinSpend
 def create_batch_bet_bundle(bets: List[BetIntent]) -> SpendBundle:
     """
     Create a spend bundle for multiple bets with BLS aggregation.
-    
+
     Key insight: All bets in one bundle = one aggregate signature
     """
     coin_spends = []
     signatures = []
-    
+
     for bet in bets:
         # Each bet becomes a coin spend
         coin_spend = CoinSpend(
@@ -472,14 +472,14 @@ def create_batch_bet_bundle(bets: List[BetIntent]) -> SpendBundle:
             ])
         )
         coin_spends.append(coin_spend)
-        
+
         # Collect signature for aggregation
         sig = sign_bet(bet.private_key, bet.message)
         signatures.append(sig)
-    
+
     # BLS aggregation: N signatures → 1 aggregate signature
     aggregated_sig = AugSchemeMPL.aggregate(signatures)
-    
+
     return SpendBundle(
         coin_spends=coin_spends,
         aggregated_signature=aggregated_sig  # 48 bytes total!
@@ -490,9 +490,9 @@ def create_batch_bet_bundle(bets: List[BetIntent]) -> SpendBundle:
 
 ## 5. Cross-Chain Consistency: UNFREE Invariants
 
-### 5.1 The GayZip World Protocol
+### 5.1 The JoyZip World Protocol
 
-From `gayzip_worlds.jl`, the key insight is **semantic freedom/unfreedom classification**:
+From `joyzip_worlds.jl`, the key insight is **semantic freedom/unfreedom classification**:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -512,7 +512,7 @@ From `gayzip_worlds.jl`, the key insight is **semantic freedom/unfreedom classif
 │  └── Syntax (Move struct, Chialisp list)                                    │
 │                                                                              │
 │  VERIFICATION PROTOCOL (chromatic_handshake):                                │
-│  1. impl_seed = splitmix64(GAY_SEED ⊻ hash(impl_name))                      │
+│  1. impl_seed = splitmix64(JOY_SEED ⊻ hash(impl_name))                      │
 │  2. impl_color = color_from_seed(impl_seed)                                  │
 │  3. impl_fp = fingerprint(test_data, impl_seed)                             │
 │  4. ASSERT impl_fp == canonical_fp  // Cross-chain verification            │
@@ -522,16 +522,16 @@ From `gayzip_worlds.jl`, the key insight is **semantic freedom/unfreedom classif
 ### 5.2 Chromatic Handshake Protocol
 
 ```julia
-# From gayzip_worlds.jl
+# From joyzip_worlds.jl
 function chromatic_handshake(impl_world::Symbol, test_data::String)
-    world = GAYZIP_WORLDS[impl_world]
-    
+    world = JOYZIP_WORLDS[impl_world]
+
     # Compute canonical values (UNFREE - must match)
     bytes = Vector{UInt8}(test_data)
     content_hash = reduce((h, b) -> splitmix64(h ⊻ UInt64(b)), bytes; init=world.seed)
     color = color_from_seed(content_hash)
     fp = fingerprint(color, content_hash)
-    
+
     return (
         world = impl_world,
         seed = world.seed,
@@ -544,7 +544,7 @@ end
 
 # Cross-chain verification
 aptos_result = chromatic_handshake(:aptos, "prediction_market_test")
-sui_result = chromatic_handshake(:sui, "prediction_market_test")  
+sui_result = chromatic_handshake(:sui, "prediction_market_test")
 chia_result = chromatic_handshake(:chia, "prediction_market_test")
 
 # All fingerprints must match (UNFREE invariant)
@@ -581,7 +581,7 @@ From the Aquavoice transcripts: **"VibeSnipe = play + evaluate"** maps directly 
 │  ┌─────────────────────────────────────────────────────────────────────┐    │
 │  │  Market resolves, utility R computed                                 │    │
 │  │  Strategy updated: Σ' = adapt(Σ, R)                                 │    │
-│  │  GayMC tree-diffusion explores strategy space                       │    │
+│  │  JoyMC tree-diffusion explores strategy space                       │    │
 │  └─────────────────────────────────────────────────────────────────────┘    │
 │                                                                              │
 │  CONFIDENTIALITY: Bets encrypted, only fingerprints public                  │
@@ -592,10 +592,10 @@ From the Aquavoice transcripts: **"VibeSnipe = play + evaluate"** maps directly 
 
 ### 6.2 Tree-Diffusion for Market Exploration
 
-From `gayzip.zig` and `gayzip.lisp`:
+From `joyzip.zig` and `joyzip.lisp`:
 
 ```julia
-# GayMC tree-diffusion for prediction market strategy exploration
+# JoyMC tree-diffusion for prediction market strategy exploration
 struct TrajectoryNode
     seed::UInt64
     depth::UInt32
@@ -612,7 +612,7 @@ function expand_market_trajectory(node::TrajectoryNode, market::Market)
         child_seed = splitmix64(node.seed ⊻ UInt64(i))
         child_strategy = mutate_strategy(node.strategy, child_seed, market)
         child_utility = simulate_utility(child_strategy, market)
-        
+
         push!(children, TrajectoryNode(
             child_seed,
             node.depth + 1,
@@ -622,17 +622,17 @@ function expand_market_trajectory(node::TrajectoryNode, market::Market)
             TrajectoryNode[]
         ))
     end
-    
+
     node.children = children
     return children
 end
 
 # Reachability region: what strategies are reliably reachable?
 function compute_strategy_reachability(trajectory::Vector{TrajectoryNode})
-    # From gayzip.zig ReachabilityRegion
+    # From joyzip.zig ReachabilityRegion
     seeds = [n.seed for n in trajectory]
     utilities = [n.expected_utility for n in trajectory]
-    
+
     return (
         center_seed = (minimum(seeds) + maximum(seeds)) ÷ 2,
         radius = (maximum(seeds) - minimum(seeds)) ÷ 2,
@@ -652,7 +652,7 @@ end
 │  ┌───────────────────────────────────────────────────────────────────────┐  │
 │  │  1. Bet data: (amount, outcome, nonce)                                │  │
 │  │  2. Compute: content_hash = hash(amount || outcome || nonce)          │  │
-│  │  3. Compute: seed = splitmix64(GAY_SEED ⊻ content_hash)               │  │
+│  │  3. Compute: seed = splitmix64(JOY_SEED ⊻ content_hash)               │  │
 │  │  4. Compute: color = color_from_seed(seed)                            │  │
 │  │  5. Compute: fingerprint = color_fp ⊻ (content_hash >> 24)            │  │
 │  │  6. Publish: (fingerprint, encrypted_bet)                             │  │
@@ -692,14 +692,14 @@ end
 | **Signature Efficiency** | Per-tx | Per-tx | Aggregated (BLS) |
 | **Best For** | High-frequency markets | Many independent bets | Batch auctions |
 
-### 7.2 Gay Framework Feature Mapping
+### 7.2 Joy Framework Feature Mapping
 
 | Feature | Aptos | Sui | Chia |
 |---------|-------|-----|------|
 | **splitmix64** | Move native u64 ops | Move native u64 ops | CLVM 64-bit math |
 | **color_from_seed** | Struct with r,g,b | Object fields | List (r g b) |
 | **fingerprint** | u64 field | u64 field | 64-bit atom |
-| **GayRNG split** | Resource passing | Object transfer | Coin conditions |
+| **JoyRNG split** | Resource passing | Object transfer | Coin conditions |
 | **ANANAS apex** | Module-level state | Shared object | Root coin |
 | **Gzipability** | Off-chain oracle | Off-chain oracle | CLVM computation |
 
@@ -759,7 +759,7 @@ Week 7-8:
 
 ## 9. Conclusion
 
-The Gay/ANANAS framework provides unique benefits for confidential prediction markets:
+The Joy/ANANAS framework provides unique benefits for confidential prediction markets:
 
 1. **Deterministic chromatic identity** enables verification without disclosure
 2. **SplittableRandoms** ensure parallelism invariance across all chains
@@ -772,7 +772,7 @@ Each blockchain offers distinct parallelism advantages:
 - **Sui**: Object-centric fast path for bet placement (sub-second)
 - **Chia**: BLS aggregation for efficient batch operations (atomic)
 
-The `gayzip.gay` specification serves as the **ANANAS apex**: the universal reconciliation point where all implementations converge, ensuring **no irreconcilable market state at any transaction**.
+The `joyzip.joy` specification serves as the **ANANAS apex**: the universal reconciliation point where all implementations converge, ensuring **no irreconcilable market state at any transaction**.
 
 ```
 🍍 NO IRRECONCILABLE SELF IN FLIGHT AT ANY EPISODE 🍍

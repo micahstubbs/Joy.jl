@@ -12,7 +12,7 @@
 #   - Match: match p [ refl. ↦ result ]
 #   - Definitions: def name : Type ≔ term
 
-using Gay
+using Joy
 using Colors
 using SplittableRandoms: SplittableRandom, split
 
@@ -128,10 +128,10 @@ Combines element type, depth, and index for unique color.
 """
 function term_color(term::ProofTerm; seed::Integer=NARYA_SEED)
     nseed = branch_seed(seed, :narya_proofs)
-    
+
     # Unique index: element * 10000 + depth * 100 + index
     idx = Int(term.element) * 10000 + term.depth * 100 + term.index
-    
+
     return color_at(idx, Rec2020(); seed=nseed)
 end
 
@@ -154,13 +154,13 @@ function render_element_legend(; seed::Integer=NARYA_SEED)
     println("  ╚════════════════════════════════════════════════════════════╝")
     println()
     println("  Element Legend:")
-    
+
     for elem in instances(ProofElement)
         c = element_color(elem; seed=seed)
         ri = round(Int, c.r * 255)
         gi = round(Int, c.g * 255)
         bi = round(Int, c.b * 255)
-        
+
         name = replace(string(elem), "PE_" => "")
         print("    ")
         print("\e[48;2;$(ri);$(gi);$(bi)m    \e[0m ")
@@ -170,13 +170,13 @@ end
 
 function render_proof(name::String, proof::Vector{ProofTerm}; seed::Integer=NARYA_SEED)
     println("\n  ─── Proof: $name ───")
-    
+
     for term in proof
         c = term_color(term; seed=seed)
         ri = round(Int, c.r * 255)
         gi = round(Int, c.g * 255)
         bi = round(Int, c.b * 255)
-        
+
         indent = "  " * "  "^term.depth
         print("  ")
         print("\e[48;2;$(ri);$(gi);$(bi)m  \e[0m")
@@ -188,7 +188,7 @@ function render_all_proofs(; seed::Integer=NARYA_SEED)
     println("\n  ═══════════════════════════════════════════════════════")
     println("  Classic Proofs (from Narya type theory)")
     println("  ═══════════════════════════════════════════════════════")
-    
+
     for (name, proof) in ALL_PROOFS
         render_proof(name, proof; seed=seed)
     end
@@ -198,9 +198,9 @@ function render_proof_comparison(; seed::Integer=NARYA_SEED)
     println("\n  ═══════════════════════════════════════════════════════")
     println("  Proof Structure Comparison")
     println("  ═══════════════════════════════════════════════════════\n")
-    
+
     println("  Each proof as color sequence:")
-    
+
     for (name, proof) in ALL_PROOFS
         print("    $name: ")
         for term in proof
@@ -214,20 +214,20 @@ function render_proof_comparison(; seed::Integer=NARYA_SEED)
     end
 end
 
-function demo_narya_spi()
+function world_narya_spi()
     println("\n  ═══════════════════════════════════════════════════════")
     println("  SPI Verification: :narya_proofs branch independence")
     println("  ═══════════════════════════════════════════════════════\n")
-    
+
     # Same index from different branches
     idx = 42
-    
+
     nseed = branch_seed(314159, :narya_proofs)
     pseed = branch_seed(314159, :polylog)
     tseed = branch_seed(314159, :triangle_magic)
-    
+
     println("  Same index ($idx) from different branches:")
-    
+
     for (name, seed) in [(:narya_proofs, nseed), (:polylog, pseed), (:triangle_magic, tseed)]
         c = color_at(idx, Rec2020(); seed=seed)
         ri = round(Int, c.r * 255)
@@ -236,7 +236,7 @@ function demo_narya_spi()
         print("    :$name ")
         print("\e[48;2;$(ri);$(gi);$(bi)m    \e[0m\n")
     end
-    
+
     println("\n  ◆ Each branch independent")
 end
 
@@ -248,19 +248,19 @@ function main()
     println("\n" * "═"^70)
     println("  Narya Proof Colors - :narya_proofs continuation branch")
     println("═"^70)
-    
+
     # Element legend
     render_element_legend()
-    
+
     # All proofs
     render_all_proofs()
-    
+
     # Structure comparison
     render_proof_comparison()
-    
+
     # Verify branch independence
-    demo_narya_spi()
-    
+    world_narya_spi()
+
     println("\n  Properties:")
     println("  ◆ Each proof element → deterministic color")
     println("  ◆ Proof structure visualized by color sequence")

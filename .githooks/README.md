@@ -1,4 +1,4 @@
-# Gay.jl Git Hooks ◈
+# Joy.jl Git Hooks ◈
 
 Git hooks for Strong Parallelism Invariance (SPI) verification.
 
@@ -40,7 +40,7 @@ Extended verification for releases (1069 seconds = ~18 minutes):
 ### `commit-msg`
 Runs after commit message is written. Appends:
 ```
-Gay-SPI-Fingerprint: 0x3addddae
+Joy-SPI-Fingerprint: 0x3addddae
 ```
 
 This creates an immutable record of the color algorithm state at each commit.
@@ -66,7 +66,7 @@ git config core.hooksPath .githooks
 
 Or copy directly:
 ```bash
-cp -r /path/to/Gay.jl/.githooks .
+cp -r /path/to/Joy.jl/.githooks .
 git config core.hooksPath .githooks
 chmod +x .githooks/*
 ```
@@ -93,7 +93,7 @@ Add to your CI workflow:
 
 ## Why This Matters
 
-Gay.jl guarantees **Strong Parallelism Invariance**:
+Joy.jl guarantees **Strong Parallelism Invariance**:
 - Same seed → same colors
 - Sequential == parallel
 - Reproducible across machines

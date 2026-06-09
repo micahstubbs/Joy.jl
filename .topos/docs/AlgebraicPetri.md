@@ -17,7 +17,7 @@ AlgebraicPetri.jl is a Julia library for building Petri net agent-based models c
 - `LabelledPetriNet` - Petri nets with labeled places/transitions
 - `ReactionNet` - Chemical reaction networks
 
-## Gay.jl Extension Target: GayAlgebraicPetriExt
+## Joy.jl Extension Target: JoyAlgebraicPetriExt
 
 ### Key Types to Color
 - Places (species/states)

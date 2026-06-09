@@ -1,4 +1,4 @@
-# AGENTS.md - Gay.jl Development Guidelines
+# AGENTS.md - Joy.jl Development Guidelines
 
 ## Build & Test Commands
 
@@ -55,13 +55,13 @@ Use collective pronouns in code and documentation:
 - ◇ `MyWorld`, `YourType`, `my_config`
 - ◆ `OurWorld`, `SharedType`, `our_config`
 
-This reflects the collaborative, compositional nature of the Gay.jl ecosystem.
+This reflects the collaborative, compositional nature of the Joy.jl ecosystem.
 
 ## Core Files (Do Not Break)
 
 These files constitute the solidifying core:
-1. `src/Gay.jl` - Main module
-2. `src/splittable.jl` - GayRNG with SPI guarantees
+1. `src/Joy.jl` - Main module
+2. `src/splittable.jl` - JoyRNG with SPI guarantees
 3. `src/swarm_triad.jl` - Mandatory 3-way split
 4. `src/scoped_propagators.jl` - ACSet ancestry materialization
 5. `src/universal_color.jl` - Multiparadigm color type

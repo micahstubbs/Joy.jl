@@ -3,12 +3,12 @@
 #
 # Run: julia --project=. -t auto examples/ka_billion_colors.jl
 
-using Gay
+using Joy
 using KernelAbstractions
 using Chairmarks
 
 println("═══════════════════════════════════════════════════════════════════════")
-println("  Gay.jl + KernelAbstractions.jl: Billion Color Benchmark")
+println("  Joy.jl + KernelAbstractions.jl: Billion Color Benchmark")
 println("  Threads: $(Threads.nthreads())")
 println("  Backend: CPU (KernelAbstractions)")
 println("═══════════════════════════════════════════════════════════════════════")
@@ -18,13 +18,13 @@ println()
 # Uses splittable RNG for Strong Parallelism Invariance (SPI)
 @kernel function color_sum_kernel!(sums, seed::UInt64, chunk_size::Int)
     i = @index(Global)
-    
+
     # Each work item processes a chunk
     start_idx = (i - 1) * chunk_size + 1
     end_idx = i * chunk_size
-    
+
     local sr, sg, sb = 0.0f0, 0.0f0, 0.0f0
-    
+
     for idx in start_idx:end_idx
         # Inline the splittable RNG logic for performance
         # This is the core of color_at() - deterministic color from index
@@ -33,21 +33,21 @@ println()
         for _ in 1:idx
             current = SplittableRandoms.split(current)
         end
-        
+
         # Generate LCH color components
         L = Float32(rand(current) * 100.0)
         current = SplittableRandoms.split(current)
         C = Float32(rand(current) * 150.0)
         current = SplittableRandoms.split(current)
         H = Float32(rand(current) * 360.0)
-        
+
         # Simplified RGB approximation (avoiding full color conversion for speed)
         # Real color_at uses proper LCH→RGB but this shows kernel pattern
         sr += L / 100.0f0
         sg += C / 150.0f0
         sb += H / 360.0f0
     end
-    
+
     sums[i, 1] = sr
     sums[i, 2] = sg
     sums[i, 3] = sb
@@ -66,11 +66,11 @@ end
 # Kernel that uses pre-split RNG states
 @kernel function fast_color_kernel!(sums, base_seed::UInt64, chunk_size::Int)
     i = @index(Global)
-    
+
     start_idx = (i - 1) * chunk_size + 1
-    
+
     local sr, sg, sb = 0.0f0, 0.0f0, 0.0f0
-    
+
     # Simplified deterministic color generation
     for j in 0:(chunk_size-1)
         idx = start_idx + j
@@ -79,17 +79,17 @@ end
         h = xor(h >> 30, h) * 0xbf58476d1ce4e5b9
         h = xor(h >> 27, h) * 0x94d049bb133111eb
         h = xor(h >> 31, h)
-        
+
         # Extract RGB-like values from hash
         r = Float32((h & 0xFF) / 255.0)
         g = Float32(((h >> 8) & 0xFF) / 255.0)
         b = Float32(((h >> 16) & 0xFF) / 255.0)
-        
+
         sr += r
         sg += g
         sb += b
     end
-    
+
     sums[i, 1] = sr
     sums[i, 2] = sg
     sums[i, 3] = sb
@@ -118,19 +118,19 @@ println()
 for (n, chunk) in [(1_000_000, 1000), (10_000_000, 10000), (100_000_000, 100000)]
     n_chunks = n ÷ chunk
     sums = zeros(Float32, n_chunks, 3)
-    
+
     kernel! = fast_color_kernel!(backend, 256)  # workgroup size 256
-    
+
     print("  n=$(lpad(n, 11)): ")
-    
+
     t = @elapsed begin
         kernel!(sums, SEED, chunk, ndrange=n_chunks)
         KernelAbstractions.synchronize(backend)
     end
-    
+
     total = (sum(sums[:, 1]), sum(sums[:, 2]), sum(sums[:, 3]))
     rate = n / t / 1e6
-    
+
     println("$(round(t, digits=3))s | $(round(rate, digits=1)) M/s | RGB sum: $(round.(total, digits=1))")
 end
 println()

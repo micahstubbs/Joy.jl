@@ -1,8 +1,8 @@
-# tropical_semirings.jl - Multiple semiring variations with Gay.jl verification
+# tropical_semirings.jl - Multiple semiring variations with Joy.jl verification
 #
 # Semirings for different computational needs:
 # - (min, +)  : Shortest path, scheduling, tropical geometry
-# - (max, +)  : Longest path, critical path analysis  
+# - (max, +)  : Longest path, critical path analysis
 # - (min, max): Fuzzy logic, capacity planning
 # - (max, min): Bottleneck problems, widest path
 # - (∨, ∧)    : Boolean reachability
@@ -109,7 +109,7 @@ semiring_name(::Type{GcdLcmSemiring}) = "(gcd, lcm)"
 
 const ALL_SEMIRINGS = [
     TropicalMinPlus,
-    TropicalMaxPlus, 
+    TropicalMaxPlus,
     TropicalMinMax,
     TropicalMaxMin,
     BooleanSemiring,
@@ -117,7 +117,7 @@ const ALL_SEMIRINGS = [
 ]
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Gay.jl Color Signatures for Verification
+# Joy.jl Color Signatures for Verification
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Each semiring gets a deterministic color from its name hash
@@ -159,69 +159,69 @@ Returns colored results for each law.
 function verify_semiring_laws(::Type{S}, test_values::Vector{T}) where {S <: AbstractSemiring, T}
     results = SemiringLawResult[]
     seed = semiring_seed(S)
-    
+
     zero = semiring_zero(S)
     one = semiring_one(S)
-    
+
     a, b, c = if length(test_values) >= 3
         test_values[1], test_values[2], test_values[3]
     else
         error("Need at least 3 test values")
     end
-    
+
     # Law 1: Additive associativity - (a ⊕ b) ⊕ c = a ⊕ (b ⊕ c)
     lhs1 = semiring_add(S, semiring_add(S, a, b), c)
     rhs1 = semiring_add(S, a, semiring_add(S, b, c))
     pass1 = lhs1 == rhs1 || (isnan(lhs1) && isnan(rhs1)) || (isinf(lhs1) && isinf(rhs1) && sign(lhs1) == sign(rhs1))
-    push!(results, SemiringLawResult(:add_assoc, pass1, color_at(1; seed=seed), 
+    push!(results, SemiringLawResult(:add_assoc, pass1, color_at(1; seed=seed),
         "(a⊕b)⊕c = a⊕(b⊕c): $lhs1 = $rhs1"))
-    
+
     # Law 2: Additive commutativity - a ⊕ b = b ⊕ a
     lhs2 = semiring_add(S, a, b)
     rhs2 = semiring_add(S, b, a)
     pass2 = lhs2 == rhs2 || (isnan(lhs2) && isnan(rhs2))
     push!(results, SemiringLawResult(:add_comm, pass2, color_at(2; seed=seed),
         "a⊕b = b⊕a: $lhs2 = $rhs2"))
-    
+
     # Law 3: Additive identity - a ⊕ 0 = a
     lhs3 = semiring_add(S, a, zero)
     pass3 = lhs3 == a || (isinf(a) && isinf(lhs3))
     push!(results, SemiringLawResult(:add_identity, pass3, color_at(3; seed=seed),
         "a⊕0 = a: $lhs3 = $a"))
-    
+
     # Law 4: Multiplicative associativity - (a ⊗ b) ⊗ c = a ⊗ (b ⊗ c)
     lhs4 = semiring_mul(S, semiring_mul(S, a, b), c)
     rhs4 = semiring_mul(S, a, semiring_mul(S, b, c))
     pass4 = lhs4 == rhs4 || (isnan(lhs4) && isnan(rhs4)) || (isinf(lhs4) && isinf(rhs4))
     push!(results, SemiringLawResult(:mul_assoc, pass4, color_at(4; seed=seed),
         "(a⊗b)⊗c = a⊗(b⊗c): $lhs4 = $rhs4"))
-    
+
     # Law 5: Multiplicative identity - a ⊗ 1 = a
     lhs5 = semiring_mul(S, a, one)
     pass5 = lhs5 == a || (isinf(a) && isinf(lhs5))
     push!(results, SemiringLawResult(:mul_identity, pass5, color_at(5; seed=seed),
         "a⊗1 = a: $lhs5 = $a"))
-    
+
     # Law 6: Left distributivity - a ⊗ (b ⊕ c) = (a ⊗ b) ⊕ (a ⊗ c)
     lhs6 = semiring_mul(S, a, semiring_add(S, b, c))
     rhs6 = semiring_add(S, semiring_mul(S, a, b), semiring_mul(S, a, c))
     pass6 = lhs6 == rhs6 || (isnan(lhs6) && isnan(rhs6)) || (isinf(lhs6) && isinf(rhs6))
     push!(results, SemiringLawResult(:left_distrib, pass6, color_at(6; seed=seed),
         "a⊗(b⊕c) = (a⊗b)⊕(a⊗c): $lhs6 = $rhs6"))
-    
+
     # Law 7: Right distributivity - (a ⊕ b) ⊗ c = (a ⊗ c) ⊕ (b ⊗ c)
     lhs7 = semiring_mul(S, semiring_add(S, a, b), c)
     rhs7 = semiring_add(S, semiring_mul(S, a, c), semiring_mul(S, b, c))
     pass7 = lhs7 == rhs7 || (isnan(lhs7) && isnan(rhs7)) || (isinf(lhs7) && isinf(rhs7))
     push!(results, SemiringLawResult(:right_distrib, pass7, color_at(7; seed=seed),
         "(a⊕b)⊗c = (a⊗c)⊕(b⊗c): $lhs7 = $rhs7"))
-    
+
     # Law 8: Zero annihilation - a ⊗ 0 = 0 (for complete semirings)
     lhs8 = semiring_mul(S, a, zero)
     pass8 = lhs8 == zero || isinf(lhs8)  # Tropical semirings have Inf as zero
     push!(results, SemiringLawResult(:zero_annihil, pass8, color_at(8; seed=seed),
         "a⊗0 = 0: $lhs8 = $zero"))
-    
+
     results
 end
 
@@ -277,7 +277,7 @@ end
 function semiring_rationale(comp::ComputationType, ::Type{S}) where S <: AbstractSemiring
     rationales = Dict(
         SHORTEST_PATH => "min finds shortest, + accumulates distances",
-        LONGEST_PATH => "max finds longest, + accumulates durations", 
+        LONGEST_PATH => "max finds longest, + accumulates durations",
         CRITICAL_PATH => "max finds critical (longest) path in project network",
         CAPACITY_PLANNING => "min for bottleneck capacity, max for parallel capacity",
         BOTTLENECK => "max finds best option, min for weakest link in path",
@@ -307,12 +307,12 @@ Each result is colored for visual verification.
 """
 function run_tropical_regression(; verbose::Bool=true)
     results = TropicalRegressionResult[]
-    
+
     # Test values for each semiring type
     real_vals = [1.0, 2.0, 3.0]
     bool_vals = [true, false, true]
     int_vals = [6, 10, 15]
-    
+
     for S in ALL_SEMIRINGS
         test_vals = if S == BooleanSemiring
             bool_vals
@@ -321,28 +321,28 @@ function run_tropical_regression(; verbose::Bool=true)
         else
             real_vals
         end
-        
+
         law_results = verify_semiring_laws(S, test_vals)
         all_passed = all(r -> r.passed, law_results)
         base_color = semiring_color(S)
-        
+
         # Fingerprint from color sequence
         fingerprint = UInt64(0)
         for (i, r) in enumerate(law_results)
             c = r.color
-            rgb_val = UInt64(round(red(c)*255)) << 16 | 
-                      UInt64(round(green(c)*255)) << 8 | 
+            rgb_val = UInt64(round(red(c)*255)) << 16 |
+                      UInt64(round(green(c)*255)) << 8 |
                       UInt64(round(blue(c)*255))
             fingerprint = fingerprint ⊻ (rgb_val << (i * 8))
         end
-        
+
         push!(results, TropicalRegressionResult(S, base_color, law_results, all_passed, fingerprint))
     end
-    
+
     if verbose
         print_tropical_regression(results)
     end
-    
+
     results
 end
 
@@ -374,19 +374,19 @@ const _D = "\e[2m"
 function print_tropical_regression(results::Vector{TropicalRegressionResult})
     println()
     println("$(_B)🌴 Tropical Semiring Regression Tests$(_R)")
-    println("$(_D)Verifying semiring laws with Gay.jl color signatures$(_R)")
+    println("$(_D)Verifying semiring laws with Joy.jl color signatures$(_R)")
     println()
-    
+
     total_passed = 0
     total_tests = 0
-    
+
     for result in results
         name = semiring_name(result.semiring)
         status = result.all_passed ? "◆" : "◇"
         h = _hex(result.color)
-        
+
         println("$(_ansi_bg(result.color))  $(_R) $(_B)$(name)$(_R) $h")
-        
+
         for law in result.law_results
             total_tests += 1
             if law.passed
@@ -396,24 +396,24 @@ function print_tropical_regression(results::Vector{TropicalRegressionResult})
                 println("    $(_ansi_fg(law.color))◇$(_R) $(law.law): $(law.details)")
             end
         end
-        
+
         println("    $(_D)Fingerprint: 0x$(string(result.fingerprint, base=16))$(_R)")
         println()
     end
-    
+
     # Summary
     all_pass = total_passed == total_tests
     status_color = all_pass ? RGB(0.0, 1.0, 0.0) : RGB(1.0, 0.0, 0.0)
-    
+
     println("$(_B)Summary:$(_R)")
     println("  $(_ansi_fg(status_color))$(total_passed)/$(total_tests) tests passed$(_R)")
-    
+
     if all_pass
         println("  $(_ansi_fg(status_color))◆ All semiring laws verified$(_R)")
     else
         println("  $(_ansi_fg(status_color))◇ Some tests failed$(_R)")
     end
-    
+
     println()
 end
 

@@ -2,7 +2,7 @@
 # Cognitive Superposition: Entities Entailing Inducing in Categorical Semantics
 # ═══════════════════════════════════════════════════════════════════════════════
 #
-# This module bridges DisCoCat-style compositional semantics with Gay.jl's
+# This module bridges DisCoCat-style compositional semantics with Joy.jl's
 # chromatic identity system, enabling:
 #
 #   1. SUPERPOSITION: Multiple meanings coexist (quantum-like amplitudes)
@@ -12,21 +12,21 @@
 #
 # CATEGORICAL HIERARCHY (DisCoPy comparison):
 # ┌─────────────────────────────────────────────────────────────────────────────┐
-# │ Level          │ Category Type                │ DisCoPy Module │ Gay.jl    │
+# │ Level          │ Category Type                │ DisCoPy Module │ Joy.jl    │
 # ├─────────────────────────────────────────────────────────────────────────────┤
 # │ 0. Pregroup    │ Rigid Monoidal               │ rigid          │ —         │
 # │ 1. Monoidal    │ Symmetric Monoidal           │ monoidal       │ Tensor    │
 # │ 2. Braided     │ Braided Symmetric Monoidal   │ braided        │ Braid     │
 # │ 3. Compact     │ Compact Closed               │ compact        │ TracedT   │
 # │ 4. Hypergraph  │ Frobenius/Hypergraph         │ frobenius      │ THIS      │
-# │ 5. Markov      │ Markov Categories            │ markov         │ GayMC     │
+# │ 5. Markov      │ Markov Categories            │ markov         │ JoyMC     │
 # │ 6. Traced      │ Traced Monoidal              │ traced         │ TracedT   │
 # └─────────────────────────────────────────────────────────────────────────────┘
 #
 # KEY INSIGHT: Cognitive superposition is the fibered product of:
 #   - Syntactic derivation (pregroup grammar)
 #   - Semantic vector space (distributional meaning)
-#   - Chromatic identity (Gay.jl SPI fingerprint)
+#   - Chromatic identity (Joy.jl SPI fingerprint)
 #
 # The entailment-induction duality is captured by the adjunction:
 #   ∃_f ⊣ f* ⊣ ∀_f   (existential ⊣ substitution ⊣ universal)
@@ -35,7 +35,7 @@
 
 module CognitiveSuperposition
 
-using ..Gay: GAY_SEED, hash_color, splitmix64_mix, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64_mix, xor_fingerprint
 using ..TracedTensor: TracedMorphism, tensor_product, monoidal_unit, categorical_trace
 using ..TracedTensor: TensorNetwork, add_node!, add_edge!, run_network!
 
@@ -55,7 +55,7 @@ export verify_cognitive_laws, world_cognitive_superposition
 A cognitive state is a superposition of meaning vectors with chromatic identity.
 
 In DisCoCat terms: This is a word/phrase meaning in FVect (finite vector spaces).
-The Gay.jl extension: Each basis state has a deterministic color.
+The Joy.jl extension: Each basis state has a deterministic color.
 
 Fields:
 - `amplitudes`: Complex amplitudes for each basis state
@@ -72,23 +72,23 @@ struct CognitiveState{T<:Number}
 end
 
 """
-    CognitiveState(dim, grammar_type; seed=GAY_SEED)
+    CognitiveState(dim, grammar_type; seed=JOY_SEED)
 
 Create a cognitive state in the |0⟩ basis state.
 """
-function CognitiveState(dim::Int, grammar_type::Symbol=:S; seed::UInt64=GAY_SEED)
+function CognitiveState(dim::Int, grammar_type::Symbol=:S; seed::UInt64=JOY_SEED)
     amplitudes = zeros(ComplexF64, dim)
     amplitudes[1] = 1.0 + 0.0im  # Start in |0⟩
-    
+
     # Generate basis colors deterministically
     basis_colors = [hash_color(seed, UInt64(i)) for i in 1:dim]
-    
+
     # Fingerprint from all basis states
     fp = UInt64(0)
     for i in 1:dim
         fp ⊻= splitmix64_mix(seed ⊻ UInt64(i))
     end
-    
+
     CognitiveState{ComplexF64}(amplitudes, basis_colors, fp, grammar_type, seed)
 end
 
@@ -101,29 +101,29 @@ This is the key operation for modeling ambiguity/polysemy in meaning.
 function superpose(states::Vector{CognitiveState{T}}, weights::Vector{T}) where T
     @assert length(states) == length(weights) "Need same number of states and weights"
     @assert !isempty(states) "Need at least one state"
-    
+
     dim = length(states[1].amplitudes)
     grammar = states[1].grammar_type
     seed = states[1].seed
-    
+
     # Weighted superposition of amplitudes
     new_amps = zeros(T, dim)
     for (s, w) in zip(states, weights)
         new_amps .+= w .* s.amplitudes
     end
-    
+
     # Normalize
     norm = sqrt(sum(abs2, new_amps))
     if norm > 1e-10
         new_amps ./= norm
     end
-    
+
     # Blend colors by amplitude magnitude
     basis_colors = states[1].basis_colors
-    
+
     # XOR fingerprint of all contributing states
     fp = reduce(⊻, s.fingerprint for s in states)
-    
+
     CognitiveState{T}(new_amps, basis_colors, fp, grammar, seed)
 end
 
@@ -137,7 +137,7 @@ function collapse(state::CognitiveState)
     # Probability distribution from amplitudes
     probs = abs2.(state.amplitudes)
     probs ./= sum(probs)
-    
+
     # Sample from distribution (deterministic via fingerprint)
     r = (state.fingerprint % 10000) / 10000.0
     cumsum = 0.0
@@ -147,7 +147,7 @@ function collapse(state::CognitiveState)
             return (i, state.basis_colors[i])
         end
     end
-    
+
     # Fallback to last state
     (length(state.amplitudes), state.basis_colors[end])
 end
@@ -162,7 +162,7 @@ end
 A morphism between cognitive states, representing grammatical composition.
 
 In DisCoCat: This is a tensor contraction implementing grammar reduction.
-In Gay.jl: The morphism carries a chromatic fingerprint for SPI verification.
+In Joy.jl: The morphism carries a chromatic fingerprint for SPI verification.
 """
 struct CognitiveMorphism{T<:Number}
     matrix::Matrix{T}           # Linear map between state spaces
@@ -178,9 +178,9 @@ end
 
 Create a random cognitive morphism (initialized via SPI).
 """
-function CognitiveMorphism(dim_in::Int, dim_out::Int, 
+function CognitiveMorphism(dim_in::Int, dim_out::Int,
                            dom_type::Symbol=:N, cod_type::Symbol=:S;
-                           seed::UInt64=GAY_SEED)
+                           seed::UInt64=JOY_SEED)
     # Generate matrix entries deterministically
     matrix = zeros(ComplexF64, dim_out, dim_in)
     for j in 1:dim_in
@@ -192,7 +192,7 @@ function CognitiveMorphism(dim_in::Int, dim_out::Int,
             matrix[i, j] = re + im * 1.0im
         end
     end
-    
+
     # Fingerprint from matrix structure
     fp = UInt64(0)
     for j in 1:dim_in
@@ -201,9 +201,9 @@ function CognitiveMorphism(dim_in::Int, dim_out::Int,
             fp ⊻= splitmix64_mix(re_bits ⊻ UInt64(i * 1000 + j))
         end
     end
-    
+
     color = hash_color(seed, fp)
-    
+
     CognitiveMorphism{ComplexF64}(matrix, dom_type, cod_type, fp, color, seed)
 end
 
@@ -212,22 +212,22 @@ Apply morphism to state.
 """
 function (φ::CognitiveMorphism)(state::CognitiveState)
     @assert φ.dom_type == state.grammar_type "Grammar type mismatch"
-    
+
     new_amps = φ.matrix * state.amplitudes
-    
+
     # Normalize
     norm = sqrt(sum(abs2, new_amps))
     if norm > 1e-10
         new_amps ./= norm
     end
-    
+
     # Generate new basis colors
     dim_out = size(φ.matrix, 1)
     basis_colors = [hash_color(φ.seed, state.fingerprint ⊻ UInt64(i)) for i in 1:dim_out]
-    
+
     # Combined fingerprint
     fp = state.fingerprint ⊻ φ.fingerprint
-    
+
     CognitiveState{ComplexF64}(new_amps, basis_colors, fp, φ.cod_type, φ.seed)
 end
 
@@ -247,12 +247,12 @@ that preserves the chromatic structure.
 function entails(premise::CognitiveState, conclusion::CognitiveState)
     # Compute overlap (inner product of amplitude vectors)
     overlap = sum(conj.(premise.amplitudes) .* conclusion.amplitudes)
-    
+
     # Chromatic compatibility (fingerprint XOR should have low Hamming weight)
     fp_xor = premise.fingerprint ⊻ conclusion.fingerprint
     hamming = count_ones(fp_xor)
     chromatic_compat = 1.0 - hamming / 64.0
-    
+
     # Combined entailment score
     (abs2(overlap) + chromatic_compat) / 2.0
 end
@@ -269,10 +269,10 @@ function induces(evidence::CognitiveState, hypothesis::CognitiveState)
     # Induction is weaker than entailment - looks at color proximity
     e_color = evidence.basis_colors[argmax(abs2.(evidence.amplitudes))]
     h_color = hypothesis.basis_colors[argmax(abs2.(hypothesis.amplitudes))]
-    
+
     # Color distance (Euclidean in RGB space)
     dist = sqrt(sum((e_color .- h_color).^2))
-    
+
     # Convert to similarity [0, 1]
     max_dist = sqrt(3.0)  # Maximum RGB distance
     1.0 - dist / max_dist
@@ -290,13 +290,13 @@ function abduces(observation::CognitiveState, cause::CognitiveState)
     # Abduction: cause should be simpler (lower fingerprint entropy)
     cause_entropy = count_ones(cause.fingerprint) / 64.0
     obs_entropy = count_ones(observation.fingerprint) / 64.0
-    
+
     # Simpler causes are preferred (Occam's razor)
     simplicity_bonus = max(0.0, obs_entropy - cause_entropy)
-    
+
     # Still need overlap
     overlap = abs2(sum(conj.(cause.amplitudes) .* observation.amplitudes))
-    
+
     (overlap + simplicity_bonus) / 2.0
 end
 
@@ -326,7 +326,7 @@ function cognitive_tensor(A::CognitiveState{T}, B::CognitiveState{T}) where T
     # Braid phase from fingerprint XOR
     phase = exp(2π * im * ((A.fingerprint ⊻ B.fingerprint) % 1000) / 1000)
     fp = A.fingerprint ⊻ B.fingerprint
-    
+
     BraidedSuperposition{T}(A, B, T(phase), fp)
 end
 
@@ -338,10 +338,10 @@ Apply the braiding σ_{A,B}: A ⊗ B → B ⊗ A
 function braid(bs::BraidedSuperposition{T}) where T
     # Swap left and right, conjugate phase (braiding is its own inverse)
     new_phase = conj(bs.braid_phase)
-    
+
     # Fingerprint encodes the braid
     fp = splitmix64_mix(bs.fingerprint ⊻ UInt64(0xB8A1D1))
-    
+
     BraidedSuperposition{T}(bs.right, bs.left, new_phase, fp)
 end
 
@@ -368,10 +368,10 @@ end
 Create a spider (Frobenius algebra generator) with n_in inputs and n_out outputs.
 Returns a function that takes n_in states and produces n_out states.
 """
-function cognitive_spider(n_in::Int, n_out::Int, typ::Symbol=:X; seed::UInt64=GAY_SEED)
+function cognitive_spider(n_in::Int, n_out::Int, typ::Symbol=:X; seed::UInt64=JOY_SEED)
     function spider_fn(inputs::Vector{CognitiveState{T}}) where T
         @assert length(inputs) == n_in "Expected $n_in inputs"
-        
+
         # Merge: combine all input amplitudes
         if n_in > 0
             dim = length(inputs[1].amplitudes)
@@ -388,7 +388,7 @@ function cognitive_spider(n_in::Int, n_out::Int, typ::Symbol=:X; seed::UInt64=GA
             merged[1] = one(T)
             merged_fp = seed
         end
-        
+
         # Split: copy merged state to all outputs
         outputs = CognitiveState{T}[]
         for i in 1:n_out
@@ -396,10 +396,10 @@ function cognitive_spider(n_in::Int, n_out::Int, typ::Symbol=:X; seed::UInt64=GA
             basis_colors = [hash_color(seed, out_fp ⊻ UInt64(j)) for j in 1:dim]
             push!(outputs, CognitiveState{T}(copy(merged), basis_colors, out_fp, typ, seed))
         end
-        
+
         outputs
     end
-    
+
     spider_fn
 end
 
@@ -412,16 +412,16 @@ Feeds the U wire back into itself.
 function cognitive_trace(φ::CognitiveMorphism{T}, trace_dim::Int) where T
     dim_in = size(φ.matrix, 2)
     dim_out = size(φ.matrix, 1)
-    
+
     # The traced morphism has reduced dimensions
     new_dim_in = dim_in - trace_dim
     new_dim_out = dim_out - trace_dim
-    
+
     @assert new_dim_in > 0 && new_dim_out > 0 "Trace dimension too large"
-    
+
     # Compute partial trace (simplified: sum over trace indices)
     new_matrix = zeros(T, new_dim_out, new_dim_in)
-    
+
     for i in 1:new_dim_out
         for j in 1:new_dim_in
             # Sum over trace indices
@@ -436,10 +436,10 @@ function cognitive_trace(φ::CognitiveMorphism{T}, trace_dim::Int) where T
             end
         end
     end
-    
+
     fp = splitmix64_mix(φ.fingerprint ⊻ UInt64(trace_dim * 0x78ACE))
     color = hash_color(φ.seed, fp)
-    
+
     CognitiveMorphism{T}(new_matrix, φ.dom_type, φ.cod_type, fp, color, φ.seed)
 end
 
@@ -465,7 +465,7 @@ struct CognitiveCategory
     fingerprint::UInt64
 end
 
-function CognitiveCategory(; seed::UInt64=GAY_SEED)
+function CognitiveCategory(; seed::UInt64=JOY_SEED)
     CognitiveCategory(seed, Dict(), Dict(), Set([:N, :S, :NP, :VP]), seed)
 end
 
@@ -482,42 +482,42 @@ Verify categorical laws:
 3. Frobenius law (spider structure)
 4. Trace laws (vanishing, superposing)
 """
-function verify_cognitive_laws(; dim::Int=4, n_tests::Int=10, seed::UInt64=GAY_SEED)
+function verify_cognitive_laws(; dim::Int=4, n_tests::Int=10, seed::UInt64=JOY_SEED)
     results = Dict{Symbol, Bool}()
-    
+
     # Create test states
     A = CognitiveState(dim, :N; seed=seed)
     B = CognitiveState(dim, :N; seed=seed ⊻ 0x1111)
     C = CognitiveState(dim, :N; seed=seed ⊻ 0x2222)
-    
+
     # 1. Braiding is its own inverse: σ ∘ σ = id
     AB = cognitive_tensor(A, B)
     AB_braided = braid(braid(AB))
     results[:braid_involutive] = AB_braided.left.fingerprint == AB.left.fingerprint
-    
+
     # 2. Spider merge-split = identity (Frobenius)
     spider_21 = cognitive_spider(2, 1, :X; seed=seed)
     spider_12 = cognitive_spider(1, 2, :X; seed=seed)
     merged = spider_21([A, B])
     split_back = spider_12(merged)
     results[:frobenius_special] = length(split_back) == 2
-    
+
     # 3. Entailment transitivity
     ent_AB = entails(A, B)
     ent_BC = entails(B, C)
     ent_AC = entails(A, C)
     results[:entailment_transitive] = ent_AC <= max(ent_AB, ent_BC) + 0.1
-    
+
     # 4. Superposition preserves fingerprint structure
     sup = superpose([A, B], [ComplexF64(0.7), ComplexF64(0.3)])
     results[:superposition_coherent] = sup.fingerprint == A.fingerprint ⊻ B.fingerprint
-    
+
     # 5. Abduction favors simpler explanations
     simple = CognitiveState(2, :N; seed=seed)
     complex = CognitiveState(8, :N; seed=seed)
     obs = CognitiveState(4, :N; seed=seed)
     results[:abduction_occam] = abduces(obs, simple) >= abduces(obs, complex) - 0.3
-    
+
     all_pass = all(values(results))
     (all_pass, results)
 end
@@ -527,7 +527,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    world_cognitive_superposition(; seed=GAY_SEED, dim=4)
+    world_cognitive_superposition(; seed=JOY_SEED, dim=4)
 
 Build a cognitive superposition world. Returns composable state with:
 - Cognitive states (cat, dog, animal, pet)
@@ -536,7 +536,7 @@ Build a cognitive superposition world. Returns composable state with:
 - Frobenius spider operations
 - Categorical law verification results
 """
-function world_cognitive_superposition(; seed::UInt64=GAY_SEED, dim::Int=4)
+function world_cognitive_superposition(; seed::UInt64=JOY_SEED, dim::Int=4)
     # Create cognitive states
     cat = CognitiveState(dim, :N; seed=seed)
     dog = CognitiveState(dim, :N; seed=seed ⊻ UInt64(0xD06))
@@ -604,7 +604,7 @@ export free_energy, prediction_error, action_selection
 """
     ChromaticActiveInference
 
-Unifies Bayesian brain (free energy minimization) with ACSet string diagrams 
+Unifies Bayesian brain (free energy minimization) with ACSet string diagrams
 (XOR fingerprint conservation).
 
 KEY INSIGHT: The fingerprint XOR is a sufficient statistic, analogous to how
@@ -624,7 +624,7 @@ struct ChromaticActiveInference{T}
     seed::UInt64
 end
 
-function ChromaticActiveInference(; seed::UInt64=GAY_SEED)
+function ChromaticActiveInference(; seed::UInt64=JOY_SEED)
     ChromaticActiveInference{ComplexF64}(
         Dict{Symbol, CognitiveState{ComplexF64}}(),
         seed,
@@ -653,12 +653,12 @@ In fingerprint terms: Hamming distance + belief entropy
 """
 function free_energy(cai::ChromaticActiveInference, observations::Vector{UInt64})
     # Expected surprise (prediction error)
-    mean_error = isempty(observations) ? 0.0 : 
+    mean_error = isempty(observations) ? 0.0 :
         mean(prediction_error(cai, o) for o in observations)
-    
+
     # Belief complexity (fingerprint entropy as proxy)
     belief_entropy = count_ones(cai.fingerprint) / 64.0
-    
+
     # Free energy = surprise + complexity
     mean_error + 0.1 * belief_entropy
 end
@@ -673,46 +673,46 @@ Perform one step of active inference:
 
 Returns the action (a CognitiveMorphism that reduces free energy).
 """
-function active_inference_step!(cai::ChromaticActiveInference{T}, 
+function active_inference_step!(cai::ChromaticActiveInference{T},
                                  observation::CognitiveState{T}) where T
     # 1. Prediction error
     error_fp = cai.fingerprint ⊻ observation.fingerprint
     pe = count_ones(error_fp) / 64.0
-    
+
     # 2. Update beliefs via entailment
     updated_beliefs = Dict{Symbol, CognitiveState{T}}()
     for (name, belief) in cai.beliefs
         # Posterior strength from entailment
         posterior_strength = entails(observation, belief)
-        
+
         # Update amplitudes
         new_amps = belief.amplitudes .* T(posterior_strength)
         norm = sqrt(sum(abs2, new_amps))
         if norm > 1e-10
             new_amps ./= norm
         end
-        
+
         # New fingerprint incorporates observation
         new_fp = belief.fingerprint ⊻ observation.fingerprint
-        
+
         updated_beliefs[name] = CognitiveState{T}(
-            new_amps, 
+            new_amps,
             belief.basis_colors,
             new_fp,
             belief.grammar_type,
             belief.seed
         )
     end
-    
+
     # 3. Updated collective fingerprint
     new_collective_fp = isempty(updated_beliefs) ? observation.fingerprint :
         reduce(⊻, b.fingerprint for b in values(updated_beliefs))
-    
+
     # 4. Action selection: morphism that minimizes free energy
     # In practice: find morphism φ such that φ(current) → observation
     action_fp = cai.fingerprint ⊻ new_collective_fp
     action = CognitiveMorphism(4, 4, :S, :S; seed=action_fp)
-    
+
     # Return updated state and action
     updated_cai = ChromaticActiveInference{T}(
         updated_beliefs,
@@ -721,7 +721,7 @@ function active_inference_step!(cai::ChromaticActiveInference{T},
         pe,
         cai.seed
     )
-    
+
     (updated_cai, action)
 end
 
@@ -731,14 +731,14 @@ end
 Add a belief state to the active inference system.
 Updates the collective fingerprint.
 """
-function add_belief!(cai::ChromaticActiveInference{T}, 
-                     name::Symbol, 
+function add_belief!(cai::ChromaticActiveInference{T},
+                     name::Symbol,
                      state::CognitiveState{T}) where T
     new_beliefs = copy(cai.beliefs)
     new_beliefs[name] = state
-    
+
     new_fp = cai.fingerprint ⊻ state.fingerprint
-    
+
     ChromaticActiveInference{T}(
         new_beliefs,
         new_fp,
@@ -772,42 +772,42 @@ Verify that XOR fingerprints satisfy the parallel conservation laws:
 3. Identity: fp ⊻ 0 = fp
 4. Idempotence: fp ⊻ fp = 0
 """
-function verify_parallel_conservation(; n_trials::Int=100, seed::UInt64=GAY_SEED)
+function verify_parallel_conservation(; n_trials::Int=100, seed::UInt64=JOY_SEED)
     results = Dict{Symbol, Bool}()
-    
+
     # Generate test fingerprints
     fps = [splitmix64_mix(seed ⊻ UInt64(i)) for i in 1:n_trials]
-    
+
     # 1. Commutativity
     commutative = all(1:n_trials-1) do i
         fps[i] ⊻ fps[i+1] == fps[i+1] ⊻ fps[i]
     end
     results[:commutativity] = commutative
-    
+
     # 2. Associativity
     associative = all(1:n_trials-2) do i
         (fps[i] ⊻ fps[i+1]) ⊻ fps[i+2] == fps[i] ⊻ (fps[i+1] ⊻ fps[i+2])
     end
     results[:associativity] = associative
-    
+
     # 3. Identity
     identity = all(fps) do fp
         fp ⊻ UInt64(0) == fp
     end
     results[:identity] = identity
-    
+
     # 4. Idempotence
     idempotent = all(fps) do fp
         fp ⊻ fp == UInt64(0)
     end
     results[:idempotence] = idempotent
-    
+
     # 5. Color determinism (same fp → same color)
     color_deterministic = all(fps) do fp
         hash_color(seed, fp) == hash_color(seed, fp)
     end
     results[:color_determinism] = color_deterministic
-    
+
     all_pass = all(values(results))
     (all_pass, results)
 end

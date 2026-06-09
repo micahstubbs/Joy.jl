@@ -29,9 +29,9 @@ export parallel_ssh, parallel_sftp, parallel_exec
 export chromatic_session, ablative_fetch, ablative_send
 export MagnetResource, magnet_parse, magnet_color
 export ParallelRemotePool, create_pool, with_sessions
-export demo_parallel_remote
+export world_parallel_remote
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CHROMATIC SESSION IDENTITY
@@ -50,15 +50,15 @@ struct ChromaticSession
     lightness::Float64  # 0-1
 end
 
-function ChromaticSession(host::String, user::String; seed::UInt64=GAY_SEED)
+function ChromaticSession(host::String, user::String; seed::UInt64=JOY_SEED)
     # Hash the triple
     h = hash((host, user, seed))
-    
+
     # Okhsl-safe ranges
     hue = (h % 360)
     saturation = 0.5 + 0.4 * ((h >> 12) % 100) / 100
     lightness = 0.35 + 0.4 * ((h >> 24) % 100) / 100
-    
+
     ChromaticSession(host, user, seed, Float64(hue), saturation, lightness)
 end
 
@@ -86,8 +86,8 @@ struct SSHConfig
     options::Dict{String, String}
 end
 
-function SSHConfig(host::String; 
-                   port::Int=22, 
+function SSHConfig(host::String;
+                   port::Int=22,
                    user::String=ENV["USER"],
                    identity_file=nothing,
                    jump_host=nothing,
@@ -146,8 +146,8 @@ struct RemoteCommand
     capture_output::Bool
 end
 
-function RemoteCommand(cmd::String; 
-                       stdin=nothing, 
+function RemoteCommand(cmd::String;
+                       stdin=nothing,
                        env=Dict{String,String}(),
                        timeout=60.0,
                        capture_output=true)
@@ -182,14 +182,14 @@ This is the Tramp equivalent with maximum parallelism:
 - Connections are made concurrently
 - Results stream back as they complete
 """
-function parallel_ssh(hosts::Vector{RemoteHost}, cmd::RemoteCommand; 
+function parallel_ssh(hosts::Vector{RemoteHost}, cmd::RemoteCommand;
                       max_concurrent::Int=Threads.nthreads())
     n = length(hosts)
     results = Vector{RemoteResult}(undef, n)
-    
+
     # Use a semaphore for concurrency limiting
     sem = Base.Semaphore(max_concurrent)
-    
+
     @sync for (i, host) in enumerate(hosts)
         @async begin
             Base.acquire(sem)
@@ -201,7 +201,7 @@ function parallel_ssh(hosts::Vector{RemoteHost}, cmd::RemoteCommand;
             end
         end
     end
-    
+
     results
 end
 
@@ -211,40 +211,40 @@ Execute SSH command (simulated - would use bbssh or Process in real impl).
 function execute_ssh(session::RemoteSession, cmd::RemoteCommand)
     session.state = :connecting
     session.progress = 0.1
-    
+
     start_time = time()
-    
+
     # Build SSH command
     config = session.host.config
     ssh_args = String[]
     push!(ssh_args, "-p", string(config.port))
-    
+
     if !isnothing(config.identity_file)
         push!(ssh_args, "-i", config.identity_file)
     end
-    
+
     if !isnothing(config.jump_host)
         push!(ssh_args, "-J", config.jump_host)
     end
-    
+
     for (k, v) in config.options
         push!(ssh_args, "-o", "$k=$v")
     end
-    
+
     target = "$(config.user)@$(config.host)"
     full_cmd = `ssh $ssh_args $target $(cmd.cmd)`
-    
+
     session.state = :executing
     session.progress = 0.5
-    
+
     # Execute
     stdout_buf = IOBuffer()
     stderr_buf = IOBuffer()
-    
+
     try
         proc = run(pipeline(full_cmd, stdout=stdout_buf, stderr=stderr_buf), wait=false)
         session.pid = getpid(proc)
-        
+
         # Wait with timeout
         timeout_task = @async begin
             sleep(cmd.timeout)
@@ -252,15 +252,15 @@ function execute_ssh(session::RemoteSession, cmd::RemoteCommand)
                 kill(proc)
             end
         end
-        
+
         wait(proc)
-        
+
         session.state = :connected
         session.progress = 1.0
         session.commands_run += 1
-        
+
         duration = time() - start_time
-        
+
         RemoteResult(
             session, cmd,
             proc.exitcode,
@@ -272,7 +272,7 @@ function execute_ssh(session::RemoteSession, cmd::RemoteCommand)
     catch e
         session.state = :disconnected
         session.progress = 0.0
-        
+
         RemoteResult(
             session, cmd,
             -1,
@@ -298,7 +298,7 @@ Strategies:
 function parallel_exec(hosts::Vector{RemoteHost}, cmds::Vector{RemoteCommand};
                        strategy::Symbol=:all_to_all,
                        max_concurrent::Int=Threads.nthreads())
-    
+
     pairs = if strategy == :all_to_all
         [(h, c) for h in hosts for c in cmds]
     elseif strategy == :zip
@@ -310,11 +310,11 @@ function parallel_exec(hosts::Vector{RemoteHost}, cmds::Vector{RemoteCommand};
     else
         error("Unknown strategy: $strategy")
     end
-    
+
     n = length(pairs)
     results = Vector{RemoteResult}(undef, n)
     sem = Base.Semaphore(max_concurrent)
-    
+
     @sync for (i, (host, cmd)) in enumerate(pairs)
         @async begin
             Base.acquire(sem)
@@ -326,7 +326,7 @@ function parallel_exec(hosts::Vector{RemoteHost}, cmds::Vector{RemoteCommand};
             end
         end
     end
-    
+
     results
 end
 
@@ -362,7 +362,7 @@ function parallel_sftp(hosts::Vector{RemoteHost}, transfers::Vector{SFTPTransfer
                        max_concurrent::Int=Threads.nthreads())
     # Build sftp commands from transfers
     cmds = RemoteCommand[]
-    
+
     for t in transfers
         if t.direction == :get
             # Would use bbssh/sftp in real implementation
@@ -371,7 +371,7 @@ function parallel_sftp(hosts::Vector{RemoteHost}, transfers::Vector{SFTPTransfer
             push!(cmds, RemoteCommand("cat > $(t.remote_path)"; stdin=read(t.local_path, String)))
         end
     end
-    
+
     parallel_exec(hosts, cmds; strategy=:all_to_all, max_concurrent=max_concurrent)
 end
 
@@ -395,35 +395,35 @@ end
 function parse_tramp_path(s::String)
     # Parse: /method:user@host#port:/path
     # Or multi-hop: /method:user@host|method:user@host2:/path
-    
+
     m = match(r"^/(\w+):(?:(\w+)@)?([^:#|]+)(?:#(\d+))?(?:\|(.+))?:(.*)$", s)
     isnothing(m) && error("Invalid Tramp path: $s")
-    
+
     method = Symbol(m.captures[1])
     user = something(m.captures[2], ENV["USER"])
     host = m.captures[3]
     port = isnothing(m.captures[4]) ? 22 : parse(Int, m.captures[4])
-    
+
     # Parse hops
     hops = Tuple{Symbol, String, String}[]
     if !isnothing(m.captures[5])
         for hop in split(m.captures[5], '|')
             hm = match(r"(\w+):(?:(\w+)@)?(.+)", hop)
             if !isnothing(hm)
-                push!(hops, (Symbol(hm.captures[1]), 
+                push!(hops, (Symbol(hm.captures[1]),
                             something(hm.captures[2], ENV["USER"]),
                             hm.captures[3]))
             end
         end
     end
-    
+
     path = m.captures[6]
-    
+
     TrAMPPath(method, user, host, port, path, hops)
 end
 
 function to_remote_host(tp::TrAMPPath)
-    jump = isempty(tp.hops) ? nothing : 
+    jump = isempty(tp.hops) ? nothing :
            join(["$(h[2])@$(h[3])" for h in tp.hops], ",")
     RemoteHost(tp.host; user=tp.user, port=tp.port, jump_host=jump)
 end
@@ -450,7 +450,7 @@ end
 function magnet_parse(uri::String)
     # Parse magnet:?xt=urn:btih:...
     startswith(uri, "magnet:?") || error("Not a magnet URI: $uri")
-    
+
     params = Dict{String, Vector{String}}()
     for part in split(uri[9:end], '&')
         kv = split(part, '=', limit=2)
@@ -458,14 +458,14 @@ function magnet_parse(uri::String)
         k, v = kv
         v = replace(v, '+' => ' ')
         v = URIdecode(v)
-        
+
         if haskey(params, k)
             push!(params[k], v)
         else
             params[k] = [v]
         end
     end
-    
+
     # Extract infohash
     xt = get(params, "xt", String[])
     infohash = UInt8[]
@@ -476,19 +476,19 @@ function magnet_parse(uri::String)
             break
         end
     end
-    
+
     isempty(infohash) && error("No infohash in magnet URI")
-    
+
     dn = get(params, "dn", ["unknown"])[1]
     tr = get(params, "tr", String[])
     xl = let v = get(params, "xl", String[])
         isempty(v) ? nothing : parse(Int, v[1])
     end
-    
+
     # Chromatic identity from infohash
     seed = reinterpret(UInt64, infohash[1:min(8, length(infohash))])[1]
     chromatic = ChromaticSession("magnet", dn; seed=seed)
-    
+
     MagnetResource(infohash, dn, tr, xl, chromatic)
 end
 
@@ -533,9 +533,9 @@ function ablative_fetch(remote::String, local_dest::String)
     tp = parse_tramp_path(remote)
     host = to_remote_host(tp)
     session = RemoteSession(host)
-    
+
     transfer = AblativeTransfer(tp, local_dest, time(), nothing, Float64[])
-    
+
     @async begin
         # Track chromatic progress
         for progress in 0.1:0.1:1.0
@@ -543,15 +543,15 @@ function ablative_fetch(remote::String, local_dest::String)
             push!(transfer.chromatic_trace, current_hue(session))
             yield()
         end
-        
+
         # Execute fetch
         cmd = RemoteCommand("cat $(tp.path)")
         result = execute_ssh(session, cmd)
-        
+
         if result.exit_code == 0
             write(local_dest, result.stdout)
         end
-        
+
         transfer = AblativeTransfer(tp, local_dest, transfer.started_at, time(), transfer.chromatic_trace)
         transfer
     end
@@ -567,23 +567,23 @@ function ablative_send(local_src::String, remote::String)
     tp = parse_tramp_path(remote)
     host = to_remote_host(tp)
     session = RemoteSession(host)
-    
+
     content = read(local_src, String)
     transfer = AblativeTransfer(
         TrAMPPath(:local, ENV["USER"], "localhost", 0, local_src, []),
         remote, time(), nothing, Float64[]
     )
-    
+
     @async begin
         for progress in 0.1:0.1:1.0
             session.progress = progress
             push!(transfer.chromatic_trace, current_hue(session))
             yield()
         end
-        
+
         cmd = RemoteCommand("cat > $(tp.path)"; stdin=content)
         result = execute_ssh(session, cmd)
-        
+
         transfer = AblativeTransfer(
             TrAMPPath(:local, ENV["USER"], "localhost", 0, local_src, []),
             remote, transfer.started_at, time(), transfer.chromatic_trace
@@ -612,24 +612,24 @@ end
 
 function acquire_session!(pool::ParallelRemotePool, host::RemoteHost)
     key = "$(host.config.user)@$(host.config.host):$(host.config.port)"
-    
+
     lock(pool.lock) do
         sessions = get!(pool.sessions, key, RemoteSession[])
-        
+
         # Find idle session
         for session in sessions
             if session.state == :connected
                 return session
             end
         end
-        
+
         # Create new if under limit
         if length(sessions) < pool.max_per_host
             session = RemoteSession(host)
             push!(sessions, session)
             return session
         end
-        
+
         # Wait for one to become available
         nothing
     end
@@ -646,7 +646,7 @@ Execute with session pool.
 """
 function with_sessions(f::Function, pool::ParallelRemotePool, hosts::Vector{RemoteHost})
     sessions = RemoteSession[]
-    
+
     try
         for host in hosts
             session = acquire_session!(pool, host)
@@ -656,7 +656,7 @@ function with_sessions(f::Function, pool::ParallelRemotePool, hosts::Vector{Remo
             end
             push!(sessions, session)
         end
-        
+
         f(sessions)
     finally
         for session in sessions
@@ -688,13 +688,13 @@ function print_rankings()
     println("╔════════════════════════════════════════════════════════════════════════╗")
     println("║  PARALLEL SSH IN PARENTHESIZED LANGUAGES                               ║")
     println("╠════════════════════════════════════════════════════════════════════════╣")
-    
+
     for (lang, lib, mechanism, concurrency, notes) in PARALLEL_SSH_RANKINGS
         println("║  $(rpad(lang, 10)) │ $(rpad(lib, 12)) │ $(rpad(mechanism, 25)) ║")
         println("║            │ $(rpad(concurrency, 12)) │ $(rpad(notes, 25)) ║")
         println("╟────────────┼──────────────┼───────────────────────────╢")
     end
-    
+
     println("╚════════════════════════════════════════════════════════════════════════╝")
 end
 
@@ -702,12 +702,12 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════
 
-function demo_parallel_remote()
+function world_parallel_remote()
     println("═══════════════════════════════════════════════════════════════")
     println("  PARALLEL REMOTE: Maximum Parallelism SSH/SFTP/Tramp")
     println("═══════════════════════════════════════════════════════════════")
     println()
-    
+
     # Chromatic sessions
     println("CHROMATIC SESSION IDENTITY:")
     hosts = ["server1.example.com", "server2.example.com", "server3.example.com"]
@@ -716,7 +716,7 @@ function demo_parallel_remote()
         println("  $(host) → hue=$(round(cs.hue, digits=1))° s=$(round(cs.saturation, digits=2)) l=$(round(cs.lightness, digits=2))")
     end
     println()
-    
+
     # Tramp paths
     println("TRAMP-STYLE PATHS:")
     paths = [
@@ -733,7 +733,7 @@ function demo_parallel_remote()
         end
     end
     println()
-    
+
     # Magnet resources
     println("MAGNET:// CHROMATIC IDENTITY:")
     # Example magnet (fake hash)
@@ -743,7 +743,7 @@ function demo_parallel_remote()
     println("  Infohash: $(bytes2hex(mr.infohash))")
     println("  Chromatic hue: $(round(magnet_color(mr), digits=1))°")
     println()
-    
+
     # Rankings
     println("PARALLEL SSH RANKINGS (parenthesized languages):")
     println()
@@ -752,7 +752,7 @@ function demo_parallel_remote()
     println("     • pmap over SSH sessions: (pmap #(bbssh/exec % cmd) sessions)")
     println("     • core.async channels for streaming output")
     println()
-    println("  #2 Clojure + clj-ssh + claypoole")  
+    println("  #2 Clojure + clj-ssh + claypoole")
     println("     • JVM with true OS threads")
     println("     • (cp/pmap pool #(ssh session %) commands)")
     println("     • Configurable thread pools, ordered/unordered")
@@ -767,13 +767,13 @@ function demo_parallel_remote()
     println("     • (async-start-process \"ssh\" \"ssh\" callback host)")
     println("     • Connection caching via ControlMaster")
     println()
-    
+
     println("ABLATIVE SEMANTICS (future perfect):")
     println("  ablative_fetch(\"/ssh:user@host:/file\", \"./local\")")
     println("    → The file 'will have been' fetched, leaving chromatic trace")
     println("  Chromatic trace: [hue₀=0°] → [hue₅=60°] → [hue₁₀=120°]")
     println()
-    
+
     println("═══════════════════════════════════════════════════════════════")
     println("  \"The greatest parallelism is the one you don't have to manage.\"")
     println("  — Babashka: pmap + bbssh + pods")

@@ -97,7 +97,7 @@ SkyModel() = SkyModel([], 1.0)
 """
     (comrade-ring radius width)
 
-Create a ring primitive with deterministic color from Gay.jl RNG.
+Create a ring primitive with deterministic color from Joy.jl RNG.
 """
 function comrade_ring(radius::Real, width::Real)
     c = next_color(current_colorspace())
@@ -165,7 +165,7 @@ end
 Stretch a model (like Comrade's Stretch modifier).
 """
 function sky_stretch(m::SkyModel, sx::Real, sy::Real=sx)
-    new_components = [(c, merge(t, (stretch=(Float64(sx), Float64(sy)),))) 
+    new_components = [(c, merge(t, (stretch=(Float64(sx), Float64(sy)),)))
                       for (c, t) in m.components]
     SkyModel(new_components, m.total_flux)
 end
@@ -176,7 +176,7 @@ end
 Rotate a model (like Comrade's Rotate modifier).
 """
 function sky_rotate(m::SkyModel, angle::Real)
-    new_components = [(c, merge(t, (rotate=Float64(angle),))) 
+    new_components = [(c, merge(t, (rotate=Float64(angle),)))
                       for (c, t) in m.components]
     SkyModel(new_components, m.total_flux)
 end
@@ -187,7 +187,7 @@ end
 Shift/translate a model (like Comrade's shifted).
 """
 function sky_shift(m::SkyModel, dx::Real, dy::Real)
-    new_components = [(c, merge(t, (shift=(Float64(dx), Float64(dy)),))) 
+    new_components = [(c, merge(t, (shift=(Float64(dx), Float64(dy)),)))
                       for (c, t) in m.components]
     SkyModel(new_components, m.total_flux)
 end
@@ -248,12 +248,12 @@ function sky_show(m::SkyModel)
     if isempty(m.components)
         return "(sky-model)"
     end
-    
+
     parts = [sky_show(c) for (c, _) in m.components]
     if length(parts) == 1
         return parts[1]
     end
-    
+
     # Color the + with rainbow
     plus = rainbow_text(" + ")
     return join(parts, plus)
@@ -273,11 +273,11 @@ function sky_render(m::SkyModel; size::Int=30)
     # Create intensity map
     img = zeros(RGB{Float64}, size, size)
     cx, cy = size ÷ 2, size ÷ 2
-    
+
     for (prim, transforms) in m.components
         render_primitive!(img, prim, transforms, cx, cy, size)
     end
-    
+
     # Convert to ANSI
     buf = IOBuffer()
     for y in 1:size
@@ -294,7 +294,7 @@ function sky_render(m::SkyModel; size::Int=30)
         end
         println(buf)
     end
-    
+
     return String(take!(buf))
 end
 
@@ -304,12 +304,12 @@ function render_primitive!(img, p::Ring, t, cx, cy, size)
         dx = (x - cx) / scale
         dy = (y - cy) / scale
         r = sqrt(dx^2 + dy^2)
-        
+
         # Ring intensity profile
         ring_r = p.radius
         ring_w = p.width
         intensity = exp(-((r - ring_r) / ring_w)^2)
-        
+
         if intensity > 0.1
             img[y, x] = RGB(
                 img[y, x].r + p.color.r * intensity * t.flux,
@@ -326,7 +326,7 @@ function render_primitive!(img, p::Gaussian, t, cx, cy, size)
         dx = (x - cx) / scale
         dy = (y - cy) / scale
         intensity = exp(-(dx^2 / (2*p.σx^2) + dy^2 / (2*p.σy^2)))
-        
+
         if intensity > 0.1
             img[y, x] = RGB(
                 img[y, x].r + p.color.r * intensity * t.flux,
@@ -343,7 +343,7 @@ function render_primitive!(img, p::Disk, t, cx, cy, size)
         dx = (x - cx) / scale
         dy = (y - cy) / scale
         r = sqrt(dx^2 + dy^2)
-        
+
         if r < p.radius
             img[y, x] = RGB(
                 img[y, x].r + p.color.r * t.flux,
@@ -360,7 +360,7 @@ function render_primitive!(img, p::Crescent, t, cx, cy, size)
         dx = (x - cx) / scale - p.shift
         dy = (y - cy) / scale
         r = sqrt(dx^2 + dy^2)
-        
+
         if r < p.r_out && r > p.r_in
             img[y, x] = RGB(
                 img[y, x].r + p.color.r * t.flux,
@@ -389,20 +389,20 @@ Returns the model and its colored S-expression representation.
 Styles: :m87, :sgra, :custom
 """
 function comrade_model(; seed::Integer=42, style::Symbol=:m87)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     if style == :m87
         # M87* style: ring + gaussian
         ring = comrade_ring(1.0, 0.3)
         gauss = comrade_gaussian(0.5, 0.3)
         model = sky_add(ring, gauss)
-        
+
     elseif style == :sgra
         # Sgr A* style: crescent + disk
         crescent = comrade_crescent(1.2, 0.6, 0.3)
         disk = comrade_disk(0.4)
         model = sky_add(crescent, disk)
-        
+
     else
         # Custom: ring + mring + gaussian
         ring = comrade_ring(1.0, 0.25)
@@ -410,7 +410,7 @@ function comrade_model(; seed::Integer=42, style::Symbol=:m87)
         gauss = comrade_gaussian(0.6)
         model = sky_add(ring, mring, gauss)
     end
-    
+
     return model
 end
 

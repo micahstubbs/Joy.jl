@@ -29,7 +29,7 @@ All fields are Float64 for Enzyme.jl compatibility.
 
 # Fields
 - `h_scale`: Hue scaling factor (default: 360.0)
-- `h_offset`: Hue offset (default: 0.0)  
+- `h_offset`: Hue offset (default: 0.0)
 - `s_min`, `s_max`: Saturation range (default: 0.5, 0.9)
 - `l_min`, `l_max`: Lightness range (default: 0.35, 0.75)
 - `gamma`: Nonlinearity for perceptual uniformity
@@ -57,7 +57,7 @@ Base.zero(::Type{OkhslParameters}) = OkhslParameters(0.0, 0.0, 0.0, 0.0, 0.0, 0.
 Learnable projection from 64-bit seeds to [0,1]³ color coordinates.
 Implements a differentiable hash-like function.
 
-# Fields  
+# Fields
 - `w_h`: Weight matrix for hue projection (3x3)
 - `w_s`: Weight matrix for saturation projection (3x3)
 - `w_l`: Weight matrix for lightness projection (3x3)
@@ -167,13 +167,13 @@ Uses smooth periodic functions instead of bit manipulation.
     # Use sinusoidal basis for smooth, periodic features
     # These are differentiable everywhere
     ω1 = 2π * 0.618033988749895  # Golden ratio frequency
-    ω2 = 2π * 0.414213562373095  # √2 - 1 frequency  
+    ω2 = 2π * 0.414213562373095  # √2 - 1 frequency
     ω3 = 2π * 0.302775637731995  # √5 - 2 frequency
-    
+
     f1 = 0.5 + 0.5 * sin(seed * ω1)
     f2 = 0.5 + 0.5 * sin(seed * ω2 + 1.0)
     f3 = 0.5 + 0.5 * sin(seed * ω3 + 2.0)
-    
+
     return (f1, f2, f3)
 end
 
@@ -187,7 +187,7 @@ Project 3 seed features to (h_raw, s_raw, l_raw) using learnable weights.
     h_raw = proj.w_h[1]*f1 + proj.w_h[2]*f2 + proj.w_h[3]*f3 + proj.bias[1]
     s_raw = proj.w_s[1]*f1 + proj.w_s[2]*f2 + proj.w_s[3]*f3 + proj.bias[2]
     l_raw = proj.w_l[1]*f1 + proj.w_l[2]*f2 + proj.w_l[3]*f3 + proj.bias[3]
-    
+
     return (h_raw, s_raw, l_raw)
 end
 
@@ -203,15 +203,15 @@ Returns (H, S, L) in standard Okhsl ranges.
     # Smooth mod using sin/cos for differentiability
     h_normalized = h / 360.0
     h_mod = 360.0 * (h_normalized - floor(h_normalized))
-    
+
     # Saturation: sigmoid to [s_min, s_max]
     s_sigmoid = 1.0 / (1.0 + exp(-params.gamma * (s_raw - 0.5) * 4.0))
     s = params.s_min + (params.s_max - params.s_min) * s_sigmoid
-    
+
     # Lightness: sigmoid to [l_min, l_max]
     l_sigmoid = 1.0 / (1.0 + exp(-params.gamma * (l_raw - 0.5) * 4.0))
     l = params.l_min + (params.l_max - params.l_min) * l_sigmoid
-    
+
     return (h_mod, s, l)
 end
 
@@ -224,34 +224,34 @@ All operations are smooth and differentiable.
 @inline function okhsl_to_rgb_differentiable(h::Float64, s::Float64, l::Float64)
     # Simplified HSL to RGB (differentiable approximation)
     h_norm = h / 360.0
-    
+
     c = (1.0 - abs(2.0*l - 1.0)) * s
     h6 = h_norm * 6.0
     x = c * (1.0 - abs(mod(h6, 2.0) - 1.0))
     m = l - c/2.0
-    
+
     # Smooth selector using soft-step functions instead of branching
     # This makes it fully differentiable
-    
+
     # Soft indicators for each sector
     σ = 0.1  # Smoothness parameter
     soft_step(x, a) = 1.0 / (1.0 + exp(-(x - a) / σ))
-    
+
     s0 = soft_step(h6, 0.0) * (1.0 - soft_step(h6, 1.0))  # [0,1)
     s1 = soft_step(h6, 1.0) * (1.0 - soft_step(h6, 2.0))  # [1,2)
     s2 = soft_step(h6, 2.0) * (1.0 - soft_step(h6, 3.0))  # [2,3)
     s3 = soft_step(h6, 3.0) * (1.0 - soft_step(h6, 4.0))  # [3,4)
     s4 = soft_step(h6, 4.0) * (1.0 - soft_step(h6, 5.0))  # [4,5)
     s5 = soft_step(h6, 5.0) * (1.0 - soft_step(h6, 6.0))  # [5,6)
-    
+
     # Blend RGB values across sectors
     r = s0*c + s1*x + s2*0.0 + s3*0.0 + s4*x + s5*c + m
     g = s0*x + s1*c + s2*c + s3*x + s4*0.0 + s5*0.0 + m
     b = s0*0.0 + s1*0.0 + s2*x + s3*c + s4*c + s5*x + m
-    
+
     # Clamp to [0,1] using soft clamp
     soft_clamp(x) = 0.5 + 0.5 * tanh((x - 0.5) * 4.0)
-    
+
     return (soft_clamp(r), soft_clamp(g), soft_clamp(b))
 end
 
@@ -264,19 +264,19 @@ Fully differentiable via Enzyme.jl.
 function forward_color(cs::LearnableOkhsl, seed::Float64)
     # Step 1: Seed to features
     f1, f2, f3 = seed_to_features_smooth(seed)
-    
+
     # Step 2: Project features
     h_raw, s_raw, l_raw = project_features(cs.projection, f1, f2, f3)
-    
+
     # Step 3: Apply Okhsl parameters
     h, s, l = apply_okhsl_params(cs.params, h_raw, s_raw, l_raw)
-    
+
     # Cache for debugging
     cs.last_seed = seed
     cs.last_h = h
     cs.last_s = s
     cs.last_l = l
-    
+
     # Step 4: Convert to RGB
     return okhsl_to_rgb_differentiable(h, s, l)
 end
@@ -303,7 +303,7 @@ end
 EquivalenceClassObjective() = EquivalenceClassObjective(1.0, 1.0, 0.1)
 
 """
-    compute_loss(obj::EquivalenceClassObjective, cs::LearnableOkhsl, 
+    compute_loss(obj::EquivalenceClassObjective, cs::LearnableOkhsl,
                  seeds::Vector{Float64}, class_labels::Vector{Int})
 
 Compute the Solomonoff-optimal clustering loss.
@@ -313,18 +313,18 @@ function compute_loss(obj::EquivalenceClassObjective, cs::LearnableOkhsl,
                       seeds::Vector{Float64}, class_labels::Vector{Int})
     n = length(seeds)
     @assert n == length(class_labels)
-    
+
     # Compute all colors
     colors = [forward_color(cs, s) for s in seeds]
     hues = [cs.last_h for _ in 1:n]  # Access cached hues
-    
+
     # Recompute to get actual hues (forward_color caches last)
     hues_actual = Float64[]
     for s in seeds
         forward_color(cs, s)
         push!(hues_actual, cs.last_h)
     end
-    
+
     # Intra-class loss: variance within classes
     intra_loss = 0.0
     for c in unique(class_labels)
@@ -335,7 +335,7 @@ function compute_loss(obj::EquivalenceClassObjective, cs::LearnableOkhsl,
             intra_loss += sqrt(variance + 1e-8)  # Smooth sqrt
         end
     end
-    
+
     # Inter-class loss: inverse distance between class centers
     inter_loss = 0.0
     classes = unique(class_labels)
@@ -352,15 +352,15 @@ function compute_loss(obj::EquivalenceClassObjective, cs::LearnableOkhsl,
             inter_loss += 1.0 / (Δh_circular + 10.0)
         end
     end
-    
+
     # Uniformity loss: entropy of saturation/lightness distribution
     sats = [colors[i][2] for i in 1:n]  # Approximate from G channel
     uniformity_loss = -sum(sats) / n  # Encourage high saturation
-    
+
     total_loss = obj.intra_class_weight * intra_loss +
                  obj.inter_class_weight * inter_loss +
                  obj.uniformity_weight * uniformity_loss
-    
+
     return total_loss
 end
 
@@ -404,29 +404,29 @@ function enzyme_color_gradient(cs::LearnableOkhsl, seed::Float64, d_rgb::NTuple{
     # This is a placeholder - actual implementation requires Enzyme.jl
     # When Enzyme is loaded, this becomes:
     #
-    # Enzyme.autodiff(Reverse, forward_color, 
-    #                 Duplicated(cs, d_cs), 
+    # Enzyme.autodiff(Reverse, forward_color,
+    #                 Duplicated(cs, d_cs),
     #                 Const(seed))
     #
     # For now, return finite-difference approximation
-    
+
     ε = 1e-6
     r0, g0, b0 = forward_color(cs, seed)
-    
+
     # Gradient w.r.t. h_scale
     cs.params.h_scale += ε
     r1, g1, b1 = forward_color(cs, seed)
     cs.params.h_scale -= ε
-    
+
     d_h_scale = (d_rgb[1]*(r1-r0) + d_rgb[2]*(g1-g0) + d_rgb[3]*(b1-b0)) / ε
-    
+
     # Return simplified gradient structure
     return (d_h_scale, 0.0, 0.0)  # Placeholder
 end
 
 """
-    learn_colorspace!(cs::LearnableOkhsl, seeds::Vector{Float64}, 
-                      class_labels::Vector{Int}; 
+    learn_colorspace!(cs::LearnableOkhsl, seeds::Vector{Float64},
+                      class_labels::Vector{Int};
                       lr::Float64=0.01, epochs::Int=100)
 
 Train the learnable color space to optimize equivalence class separation.
@@ -437,17 +437,17 @@ function learn_colorspace!(cs::LearnableOkhsl, seeds::Vector{Float64},
                            lr::Float64=0.01, epochs::Int=100,
                            verbose::Bool=true)
     obj = EquivalenceClassObjective()
-    
+
     for epoch in 1:epochs
         loss = compute_loss(obj, cs, seeds, class_labels)
-        
+
         if verbose && epoch % 10 == 0
             println("Epoch $epoch: loss = $(round(loss, digits=4))")
         end
-        
+
         # Finite-difference gradient update (replace with Enzyme when available)
         ε = 1e-4
-        
+
         # Update h_scale
         cs.params.h_scale += ε
         loss_plus = compute_loss(obj, cs, seeds, class_labels)
@@ -456,7 +456,7 @@ function learn_colorspace!(cs::LearnableOkhsl, seeds::Vector{Float64},
         cs.params.h_scale += ε
         grad_h_scale = (loss_plus - loss_minus) / (2ε)
         cs.params.h_scale -= lr * grad_h_scale
-        
+
         # Update gamma
         cs.params.gamma += ε
         loss_plus = compute_loss(obj, cs, seeds, class_labels)
@@ -465,7 +465,7 @@ function learn_colorspace!(cs::LearnableOkhsl, seeds::Vector{Float64},
         cs.params.gamma += ε
         grad_gamma = (loss_plus - loss_minus) / (2ε)
         cs.params.gamma -= lr * grad_gamma
-        
+
         # Update projection weights
         for i in 1:3
             cs.projection.w_h[i] += ε
@@ -477,7 +477,7 @@ function learn_colorspace!(cs::LearnableOkhsl, seeds::Vector{Float64},
             cs.projection.w_h[i] -= lr * grad
         end
     end
-    
+
     return cs
 end
 
@@ -494,12 +494,12 @@ function register_enzyme_rules!()
     if ENZYME_RULES_REGISTERED[]
         return
     end
-    
+
     try
         @eval begin
             using Enzyme
             using Enzyme: EnzymeRules
-            
+
             # Custom rule for forward_color
             function EnzymeRules.forward(
                 func::Const{typeof(forward_color)},
@@ -509,12 +509,12 @@ function register_enzyme_rules!()
             )
                 # Primal computation
                 primal = forward_color(cs.val, seed.val)
-                
+
                 # Tangent computation (chain rule through all operations)
                 # This is computed automatically by Enzyme
                 return Duplicated(primal, primal)  # Placeholder
             end
-            
+
             # Custom rule for okhsl_to_rgb_differentiable
             function EnzymeRules.augmented_primal(
                 config,
@@ -530,11 +530,11 @@ function register_enzyme_rules!()
                 return EnzymeRules.AugmentedReturn(primal, nothing, tape)
             end
         end
-        
+
         ENZYME_RULES_REGISTERED[] = true
-        @info "Gay.jl: Enzyme rules registered for LearnableColorSpace"
+        @info "Joy.jl: Enzyme rules registered for LearnableColorSpace"
     catch e
-        @debug "Gay.jl: Enzyme not available, using finite differences" exception=e
+        @debug "Joy.jl: Enzyme not available, using finite differences" exception=e
     end
 end
 
@@ -551,7 +551,7 @@ function world_learnable_okhsl()
     println("\n╔══════════════════════════════════════════════════════════════╗")
     println("║  Learnable Okhsl: The General Class of All General Classes  ║")
     println("╚══════════════════════════════════════════════════════════════╝\n")
-    
+
     # Create learnable color space
     cs = LearnableOkhsl()
     println("Initial parameters:")
@@ -559,13 +559,13 @@ function world_learnable_okhsl()
     println("  gamma = $(cs.params.gamma)")
     println("  projection.w_h = $(cs.projection.w_h)")
     println()
-    
+
     # Simulate Signal thread seeds with class labels
     # Classes: 0=llm, 1=quantum, 2=rust, 3=agent
     seeds = Float64[
         # LLM class
         1234567.0, 1234568.0, 1234569.0, 1234570.0,
-        # Quantum class  
+        # Quantum class
         9876543.0, 9876544.0, 9876545.0, 9876546.0,
         # Rust class
         5555555.0, 5555556.0, 5555557.0, 5555558.0,
@@ -573,10 +573,10 @@ function world_learnable_okhsl()
         7777777.0, 7777778.0, 7777779.0, 7777780.0
     ]
     class_labels = [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4]
-    
+
     println("Training on $(length(seeds)) seeds across $(length(unique(class_labels))) classes...")
     println()
-    
+
     # Initial colors
     println("Initial colors:")
     for (i, (seed, label)) in enumerate(zip(seeds[1:4:end], class_labels[1:4:end]))
@@ -585,11 +585,11 @@ function world_learnable_okhsl()
         println("  Class $label: H=$(round(h, digits=1))° → RGB($(round(r,digits=2)), $(round(g,digits=2)), $(round(b,digits=2)))")
     end
     println()
-    
+
     # Learn!
     learn_colorspace!(cs, seeds, class_labels; lr=0.1, epochs=50, verbose=true)
     println()
-    
+
     # Final colors
     println("Learned colors:")
     for (i, (seed, label)) in enumerate(zip(seeds[1:4:end], class_labels[1:4:end]))
@@ -598,12 +598,12 @@ function world_learnable_okhsl()
         println("  Class $label: H=$(round(h, digits=1))° → RGB($(round(r,digits=2)), $(round(g,digits=2)), $(round(b,digits=2)))")
     end
     println()
-    
+
     println("Final parameters:")
     println("  h_scale = $(round(cs.params.h_scale, digits=3))")
     println("  gamma = $(round(cs.params.gamma, digits=3))")
     println("  projection.w_h = $(round.(cs.projection.w_h, digits=3))")
-    
+
     return cs
 end
 

@@ -42,14 +42,14 @@ export
     # Polarity Types
     StreamPolarity, MINUS, ERGODIC, PLUS,
     polarity_from_stream_type, polarity_symbol, polarity_name,
-    
+
     # Stream Scheduling
-    PolarityScheduler, StreamSlot, 
+    PolarityScheduler, StreamSlot,
     schedule_next!, rebalance!, get_active_streams,
-    
+
     # Color Integration
     stream_color, stream_seed,
-    
+
     # Verification
     verify_polarity_invariants
 
@@ -57,7 +57,7 @@ export
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)  # "gay_colo"
+const JOY_SEED = UInt64(0x6761795f636f6c6f)  # "joy_colo"
 const GOLDEN = UInt64(0x9e3779b97f4a7c15)
 
 # QUIC stream type bits (RFC 9000 §2.1)
@@ -90,7 +90,7 @@ const POLARITY_SYMBOLS = Dict(
 
 const POLARITY_NAMES = Dict(
     MINUS => "MINUS",
-    ERGODIC => "ERGODIC", 
+    ERGODIC => "ERGODIC",
     PLUS => "PLUS"
 )
 
@@ -104,7 +104,7 @@ Map QUIC stream type (0x00-0x03) to polarity.
 
 Stream types:
 - 0x00: Client-initiated bidirectional → ERGODIC
-- 0x01: Server-initiated bidirectional → ERGODIC  
+- 0x01: Server-initiated bidirectional → ERGODIC
 - 0x02: Client-initiated unidirectional → PLUS
 - 0x03: Server-initiated unidirectional → MINUS
 """
@@ -124,7 +124,7 @@ end
     polarity_from_seed(seed::UInt64) → StreamPolarity
 
 Derive polarity from seed using modular arithmetic.
-This is the canonical Gay SPI polarity assignment.
+This is the canonical Joy SPI polarity assignment.
 """
 polarity_from_seed(seed::UInt64)::StreamPolarity = StreamPolarity(seed % 3)
 
@@ -163,21 +163,21 @@ struct StreamSlot
     created_at::UInt64      # Monotonic timestamp
 end
 
-function StreamSlot(stream_id::UInt64, base_seed::UInt64; 
+function StreamSlot(stream_id::UInt64, base_seed::UInt64;
                     priority::Int=1, created_at::UInt64=UInt64(0))
     # Derive stream-specific seed
     seed, _ = sm64(base_seed ⊻ stream_id)
-    
+
     # Polarity from stream type (LSBs of stream ID)
     stream_type = UInt8(stream_id & 0x03)
     polarity = polarity_from_stream_type(stream_type)
-    
+
     # Generate color from seed
     r, s1 = sm64(seed)
     g, s2 = sm64(s1)
     b, _ = sm64(s2)
     color = ((r >> 56) / 255.0, (g >> 56) / 255.0, (b >> 56) / 255.0)
-    
+
     StreamSlot(stream_id, polarity, seed, color, priority, created_at)
 end
 
@@ -220,24 +220,24 @@ mutable struct PolarityScheduler
     minus_queue::Vector{StreamSlot}
     ergodic_queue::Vector{StreamSlot}
     plus_queue::Vector{StreamSlot}
-    
+
     # Weights (must sum to 1.0)
     weights::NTuple{3, Float64}  # (MINUS, ERGODIC, PLUS)
-    
+
     # Scheduling state
     seed::UInt64
     current_polarity::StreamPolarity
     tokens::NTuple{3, Float64}  # Token bucket per polarity
-    
+
     # Metrics
     scheduled_count::NTuple{3, Int}
     last_rebalance::UInt64
 end
 
-function PolarityScheduler(seed::UInt64=GAY_SEED)
+function PolarityScheduler(seed::UInt64=JOY_SEED)
     # Initial weights: slightly favor ERGODIC (bidirectional = most common)
     weights = (0.25, 0.50, 0.25)  # MINUS, ERGODIC, PLUS
-    
+
     PolarityScheduler(
         StreamSlot[], StreamSlot[], StreamSlot[],
         weights,
@@ -262,7 +262,7 @@ function add_stream!(sched::PolarityScheduler, slot::StreamSlot)
     else
         sched.plus_queue
     end
-    
+
     # Insert sorted by priority (lower = higher priority)
     idx = searchsortedfirst(queue, slot, by=s->s.priority)
     insert!(queue, idx, slot)
@@ -278,18 +278,18 @@ Returns `nothing` if all queues are empty.
 """
 function schedule_next!(sched::PolarityScheduler)::Union{StreamSlot, Nothing}
     queues = (sched.minus_queue, sched.ergodic_queue, sched.plus_queue)
-    
+
     # Check if all empty
     if all(isempty, queues)
         return nothing
     end
-    
+
     # Refill tokens based on weights
     tokens = MVector{3, Float64}(sched.tokens...)
     for i in 1:3
         tokens[i] += sched.weights[i]
     end
-    
+
     # Find polarity with tokens and non-empty queue
     # Start from current_polarity and rotate
     start = Int(sched.current_polarity) + 1
@@ -300,18 +300,18 @@ function schedule_next!(sched::PolarityScheduler)::Union{StreamSlot, Nothing}
             tokens[idx] -= 1.0
             sched.tokens = NTuple{3, Float64}(tokens)
             sched.current_polarity = StreamPolarity(idx - 1)
-            
+
             # Update metrics
             counts = MVector{3, Int}(sched.scheduled_count...)
             counts[idx] += 1
             sched.scheduled_count = NTuple{3, Int}(counts)
-            
+
             # Pop from queue
             slot = popfirst!(queues[idx])
             return slot
         end
     end
-    
+
     # Fallback: any non-empty queue
     for idx in 1:3
         if !isempty(queues[idx])
@@ -319,7 +319,7 @@ function schedule_next!(sched::PolarityScheduler)::Union{StreamSlot, Nothing}
             return popfirst!(queues[idx])
         end
     end
-    
+
     nothing
 end
 
@@ -333,7 +333,7 @@ Adapt weights based on network conditions.
 """
 function rebalance!(sched::PolarityScheduler, rtt_us::Float64, ecn_count::Int)
     w = MVector{3, Float64}(sched.weights...)
-    
+
     # RTT adaptation: high RTT → need more ACKs
     if rtt_us > 100_000  # > 100ms
         w[1] = min(0.40, w[1] + 0.05)  # Boost MINUS
@@ -342,18 +342,18 @@ function rebalance!(sched::PolarityScheduler, rtt_us::Float64, ecn_count::Int)
         w[1] = max(0.15, w[1] - 0.02)  # Reduce MINUS
         w[3] = min(0.35, w[3] + 0.02)  # Boost PLUS
     end
-    
+
     # ECN adaptation: congestion → reduce expansion
     if ecn_count > 0
         scale = min(1.0, ecn_count / 10.0)
         w[3] = max(0.10, w[3] - 0.10 * scale)  # Reduce PLUS
         w[1] = min(0.50, w[1] + 0.05 * scale)  # Boost MINUS
     end
-    
+
     # Normalize to sum to 1.0
     total = sum(w)
     w ./= total
-    
+
     sched.weights = NTuple{3, Float64}(w)
     sched.last_rebalance += 1
     nothing
@@ -396,7 +396,7 @@ function verify_polarity_invariants()::Bool
         (0x02, PLUS, "Client uni → PLUS"),
         (0x03, MINUS, "Server uni → MINUS"),
     ]
-    
+
     all_pass = true
     for (stream_type, expected, name) in tests
         actual = polarity_from_stream_type(UInt8(stream_type))
@@ -405,7 +405,7 @@ function verify_polarity_invariants()::Bool
             all_pass = false
         end
     end
-    
+
     # Verify seed-based polarity covers all cases
     for i in 0:2
         seed = UInt64(i)
@@ -415,7 +415,7 @@ function verify_polarity_invariants()::Bool
             all_pass = false
         end
     end
-    
+
     # Verify polarity symbols
     if polarity_symbol(MINUS) != '−' ||
        polarity_symbol(ERGODIC) != '_' ||
@@ -423,7 +423,7 @@ function verify_polarity_invariants()::Bool
         @warn "Symbol mismatch"
         all_pass = false
     end
-    
+
     all_pass
 end
 

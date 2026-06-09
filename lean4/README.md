@@ -1,4 +1,4 @@
-# Gay.jl Lean 4 Proofs
+# Joy.jl Lean 4 Proofs
 
 Formal verification that GF(3) = ZMod 3, and everything follows from `CommRing`.
 
@@ -7,7 +7,7 @@ Formal verification that GF(3) = ZMod 3, and everything follows from `CommRing`.
 | File | Theorems | What |
 |------|----------|------|
 | `gf3_elegant.lean` | 20 | **The key insight**: hand-rolled Trit IS `ZMod 3`. All `native_decide` → `decide`/`ring`/`linear_combination` |
-| `gay_goedel_machine.lean` | 64 | Agent triads, Möbius inversion, bisimulation, ASI lattice, Bumpus-Kocsis, Padovan |
+| `joy_goedel_machine.lean` | 64 | Agent triads, Möbius inversion, bisimulation, ASI lattice, Bumpus-Kocsis, Padovan |
 | `matryoshka_gmra_bridge.lean` | 33 | GMRA/Matryoshka/String Diagram bridge, Tan institutional composition |
 | `ColorSheaf.lean` | 6 | Bumpus-Kocsis 2/3 bound on Heyting algebras (proved by Aristotle) |
 | `ghostty-ewig-unison.lean` | 27 | Soul replacement: VT parser → content-addressed immutable core |
@@ -17,7 +17,7 @@ Formal verification that GF(3) = ZMod 3, and everything follows from `CommRing`.
 
 ## The Discovery
 
-Gay.jl's trit system (`+1`, `0`, `-1`) is `ZMod 3`. This means:
+Joy.jl's trit system (`+1`, `0`, `-1`) is `ZMod 3`. This means:
 
 - `trit_add` = ring addition in `ZMod 3`
 - `trit_neg` = ring negation = Möbius inversion = `μ`
@@ -48,6 +48,6 @@ These theorems were also proved remotely by [Aristotle](https://aristotle.harmon
 
 ## drand Entropy
 
-All Gay.jl color generation should seed from [drand](https://drand.love) contextual
+All Joy.jl color generation should seed from [drand](https://drand.love) contextual
 entropy, not static seeds. The Bumpus-Kocsis bound proves the ergodic coordinator
 (trit=0) CANNOT self-decide classically — it needs external entropy.

@@ -1,7 +1,7 @@
 # Auto-generated stub for nashator.jl
 module Nashator
 
-export Polarity, Positive, Negative, PolarizedChoice, PolarizedGame, NashMessage, propagate!, equilibrium, nash_decide, ChromaticScore, bandwidth_score, polarity_score, composition_score, ExtensionCandidate, LuxGayExt, TuringGayExt, ZigZagBoomerangGayExt, DynamicHMCGayExt, ActiveMatterGayExt, nashator_decide, explain_decision, world_nashator, world_polarized_game
+export Polarity, Positive, Negative, PolarizedChoice, PolarizedGame, NashMessage, propagate!, equilibrium, nash_decide, ChromaticScore, bandwidth_score, polarity_score, composition_score, ExtensionCandidate, LuxJoyExt, TuringJoyExt, ZigZagBoomerangJoyExt, DynamicHMCJoyExt, ActiveMatterJoyExt, nashator_decide, explain_decision, world_nashator, world_polarized_game
 
 # Stub definitions
 struct Polarity end
@@ -18,11 +18,11 @@ bandwidth_score(args...; kwargs...) = nothing
 polarity_score(args...; kwargs...) = nothing
 composition_score(args...; kwargs...) = nothing
 struct ExtensionCandidate end
-struct LuxGayExt end
-struct TuringGayExt end
-struct ZigZagBoomerangGayExt end
-struct DynamicHMCGayExt end
-struct ActiveMatterGayExt end
+struct LuxJoyExt end
+struct TuringJoyExt end
+struct ZigZagBoomerangJoyExt end
+struct DynamicHMCJoyExt end
+struct ActiveMatterJoyExt end
 nashator_decide(args...; kwargs...) = nothing
 explain_decision(args...; kwargs...) = nothing
 world_nashator(args...; kwargs...) = nothing

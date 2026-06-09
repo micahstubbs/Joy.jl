@@ -8,13 +8,13 @@
 # one abstract syntax, many concrete possibilities.
 #
 # Worlds demonstrated:
-# - Gay.jl: Color generation with splittable determinism
-# - Comrade.jl: VLBI sky model composition  
+# - Joy.jl: Color generation with splittable determinism
+# - Comrade.jl: VLBI sky model composition
 # - Pigeons.jl: Parallel tempering MCMC
 # - All share: SPI (Strong Parallelism Invariance)
 
-using Gay
-using Gay: hash_color, xor_fingerprint, ka_colors
+using Joy
+using Joy: hash_color, xor_fingerprint, ka_colors
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # World Registry: Each world has its own syntax and semantics
@@ -25,7 +25,7 @@ abstract type World end
 struct WorldSpec
     name::String
     seed_name::String      # What they call "seed"
-    index_name::String     # What they call "index"  
+    index_name::String     # What they call "index"
     output_name::String    # What they call "output"
     syntax_example::String # Concrete syntax example
     seed::UInt64          # Actual seed value
@@ -35,14 +35,14 @@ end
 # The Worlds
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# Gay.jl: Wide-gamut color palettes
-const GAY_WORLD = WorldSpec(
-    "Gay.jl",
+# Joy.jl: Wide-gamut color palettes
+const JOY_WORLD = WorldSpec(
+    "Joy.jl",
     "seed",
-    "index", 
+    "index",
     "color",
     "color_at(42, seed=42069)",
-    0x6761795f636f6c6f  # "gay_colo"
+    0x6761795f636f6c6f  # "joy_colo"
 )
 
 # Comrade.jl: VLBI black hole imaging
@@ -57,7 +57,7 @@ const COMRADE_WORLD = WorldSpec(
 
 # Pigeons.jl: Parallel tempering MCMC
 const PIGEONS_WORLD = WorldSpec(
-    "Pigeons.jl", 
+    "Pigeons.jl",
     "explorer",
     "replica",
     "chain",
@@ -65,7 +65,7 @@ const PIGEONS_WORLD = WorldSpec(
     0x706967656f6e7321  # "pigeons!"
 )
 
-# XF.jl: Xenofeminist color synthesis  
+# XF.jl: Xenofeminist color synthesis
 const XF_WORLD = WorldSpec(
     "XF.jl",
     "xf_seed",
@@ -85,7 +85,7 @@ const DUCKDB_WORLD = WorldSpec(
     0x6475636b64622121  # "duckdb!!"
 )
 
-const ALL_WORLDS = [GAY_WORLD, COMRADE_WORLD, PIGEONS_WORLD, XF_WORLD, DUCKDB_WORLD]
+const ALL_WORLDS = [JOY_WORLD, COMRADE_WORLD, PIGEONS_WORLD, XF_WORLD, DUCKDB_WORLD]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Cross-World Color Generation: Same hash, different vocabulary
@@ -119,17 +119,17 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    @gay_syntax expr
+    @joy_syntax expr
 
-Macro that transforms Gay.jl syntax to hash_color calls.
+Macro that transforms Joy.jl syntax to hash_color calls.
 Example of how concrete syntax becomes a user interface.
 """
-macro gay_syntax(expr)
+macro joy_syntax(expr)
     if expr.head == :call && expr.args[1] == :color_at
         idx = expr.args[2]
-        return :(hash_color(GAY_WORLD.seed, UInt64($idx)))
+        return :(hash_color(JOY_WORLD.seed, UInt64($idx)))
     end
-    error("Unknown Gay.jl syntax: $expr")
+    error("Unknown Joy.jl syntax: $expr")
 end
 
 """
@@ -169,9 +169,9 @@ function show_world_colors()
     println("  Each world has its own syntax, vocabulary, and mental model")
     println("═" ^ 75)
     println()
-    
+
     n_colors = 10
-    
+
     for world in ALL_WORLDS
         println("─" ^ 75)
         println("  World: $(world.name)")
@@ -179,7 +179,7 @@ function show_world_colors()
         println("  Syntax: $(world.syntax_example)")
         println("  Seed: 0x$(string(world.seed, base=16)) (\"$(String(reinterpret(UInt8, [world.seed])[1:8]))\")")
         print("  Colors: ")
-        
+
         for i in 1:n_colors
             r, g, b = world_color(world, i)
             ri, gi, bi = round(Int, r*255), round(Int, g*255), round(Int, b*255)
@@ -197,28 +197,28 @@ function show_spi_across_worlds()
     println("  Same hash function, different seeds → different but reproducible palettes")
     println("═" ^ 75)
     println()
-    
+
     n = 10000
-    
+
     for world in ALL_WORLDS
         fp = world_fingerprint(world, n)
-        
+
         # Verify reproducibility
         fp2 = world_fingerprint(world, n)
         status = fp == fp2 ? "◆" : "◇"
-        
+
         # Show first color as sample
         r, g, b = world_color(world, 1)
         ri, gi, bi = round(Int, r*255), round(Int, g*255), round(Int, b*255)
         hex = "#$(string(ri, base=16, pad=2))$(string(gi, base=16, pad=2))$(string(bi, base=16, pad=2))" |> uppercase
-        
+
         print("  \e[38;2;$(ri);$(gi);$(bi)m████\e[0m ")
         print("$(rpad(world.name, 12)) ")
         print("fp=0x$(string(fp, base=16, pad=8)) ")
         print("$hex ")
         println("$status")
     end
-    
+
     println()
     println("  Each world: deterministic, reproducible, SPI-guaranteed")
     println("═" ^ 75)
@@ -237,10 +237,10 @@ The color changes (different seed), but the index semantics are preserved.
 function teleport(from_world::WorldSpec, to_world::WorldSpec, idx::Integer)
     # In the origin world
     from_color = world_color(from_world, idx)
-    
+
     # Teleport: same index, different world seed
     to_color = world_color(to_world, idx)
-    
+
     (from_color, to_color)
 end
 
@@ -252,21 +252,21 @@ function show_teleportation()
     println("  But: within each world, SPI is preserved")
     println("═" ^ 75)
     println()
-    
+
     idx = 42
-    
+
     println("  Index $idx in each world:")
     println()
-    
+
     for world in ALL_WORLDS
         r, g, b = world_color(world, idx)
         ri, gi, bi = round(Int, r*255), round(Int, g*255), round(Int, b*255)
         hex = "#$(string(ri, base=16, pad=2))$(string(gi, base=16, pad=2))$(string(bi, base=16, pad=2))" |> uppercase
-        
+
         print("  \e[38;2;$(ri);$(gi);$(bi)m████\e[0m ")
         println("$(rpad(world.name, 12)) → $hex")
     end
-    
+
     println()
     println("  Teleportation preserves INDEX, not COLOR")
     println("  Each world's concrete syntax defines a different color space")
@@ -312,17 +312,17 @@ function show_world_birth()
     println("  @defworld NAME SEED vocabulary...")
     println("═" ^ 75)
     println()
-    
+
     new_worlds = [TOPOS, RIO, NARYA]
-    
+
     for world in new_worlds
         r, g, b = world_color(world, 1)
         ri, gi, bi = round(Int, r*255), round(Int, g*255), round(Int, b*255)
-        
+
         print("  \e[38;2;$(ri);$(gi);$(bi)m████\e[0m ")
         println("$(world.name): $(world.seed_name) → $(world.index_name) → $(world.output_name)")
     end
-    
+
     println()
     println("  Each @defworld creates a new .jl user interface")
     println("  Same Julia, same SPI, different concrete syntax")
@@ -340,12 +340,12 @@ function main()
     println("║" * " " ^ 73 * "║")
     println("║  \"One abstract syntax, many concrete possibilities\"  — Landin, 1966  ║")
     println("╚" * "═" ^ 73 * "╝")
-    
+
     show_world_colors()
     show_spi_across_worlds()
     show_teleportation()
     show_world_birth()
-    
+
     println()
     println("  Julia enables world-specific languages through:")
     println("    • Macros → custom concrete syntax")

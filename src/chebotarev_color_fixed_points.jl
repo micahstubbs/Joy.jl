@@ -1,10 +1,10 @@
-# CHEBOTAREV COLOR FIXED POINTS: Gay Seeds in Learnable Color Spaces
+# CHEBOTAREV COLOR FIXED POINTS: Joy Seeds in Learnable Color Spaces
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # Given: #23 emerald (#00C175, H=164.97°) and #19 deep red (#750000, H=8.57°)
 #        Near-complementary pair (156° apart ≈ 180°)
 #
-# Find: gay_seeds where GayColorSpace is:
+# Find: joy_seeds where JoyColorSpace is:
 #   - Colorable (graph coloring property)
 #   - Derangeable (no fixed points under permutation)
 #   - Has synergistic 3rd color for self-loop via Narrative
@@ -15,10 +15,10 @@
 # │  For Galois extension K/Q with group G, the density of primes p where      │
 # │  Frob_p lies in conjugacy class C is |C|/|G|.                              │
 # │                                                                             │
-# │  Applied to gay_seed: the density of seeds producing colors in a given     │
+# │  Applied to joy_seed: the density of seeds producing colors in a given     │
 # │  "conjugacy class" (hue range) follows Chebotarev distribution.            │
 # │                                                                             │
-# │  FIXED POINTS: gay_seed(s) = s (mod color space)                           │
+# │  FIXED POINTS: joy_seed(s) = s (mod color space)                           │
 # │  NON-TERMINATING: sequences that cycle without reaching 69 → 69            │
 # │                                                                             │
 # │  RIEMANN CONNECTION:                                                        │
@@ -34,7 +34,7 @@ using Printf
 
 export
     # Core types
-    GayColorSpace, ChromaticFixedPoint, DerangeableColorTriple,
+    JoyColorSpace, ChromaticFixedPoint, DerangeableColorTriple,
 
     # Fixed point search
     find_hex_69_fixed_points, find_self_loop_seeds,
@@ -53,13 +53,13 @@ export
     export_to_octave, generate_itaca_matlab,
 
     # Demo
-    demo_chebotarev_colors
+    world_chebotarev_colors
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 const SEED_69 = UInt64(69)
 
 # Target colors from chain
@@ -110,13 +110,13 @@ function seed_to_hex(seed::UInt64)::String
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# GAY COLOR SPACE: Colorable + Derangeable
+# JOY COLOR SPACE: Colorable + Derangeable
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
 A learnable color space with graph-coloring and derangement properties.
 """
-struct GayColorSpace
+struct JoyColorSpace
     seed::UInt64
     primary::NamedTuple{(:L, :C, :H), Tuple{Float64, Float64, Float64}}
     secondary::NamedTuple{(:L, :C, :H), Tuple{Float64, Float64, Float64}}
@@ -189,7 +189,7 @@ function synergy_score(c1, c2, c3)::Float64
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# FIXED POINT SEARCH: gay_seed(69) → 69 in HEX
+# FIXED POINT SEARCH: joy_seed(69) → 69 in HEX
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
@@ -345,7 +345,7 @@ function chebotarev_density(hue_range::Tuple{Float64, Float64}; n_samples::Int=1
     count = 0
 
     for s in UInt64(1):UInt64(n_samples)
-        lch = seed_to_lch(GAY_SEED ⊻ s)
+        lch = seed_to_lch(JOY_SEED ⊻ s)
         h = lch.H
 
         if h_low <= h_high
@@ -426,13 +426,13 @@ function critical_line_colors(; n_samples::Int=10000, tolerance::Float64=5.0)::V
     critical_hues = [90.0, 270.0]  # The "critical lines" in hue space
 
     for s in UInt64(1):UInt64(n_samples)
-        lch = seed_to_lch(GAY_SEED ⊻ s)
+        lch = seed_to_lch(JOY_SEED ⊻ s)
 
         for ch in critical_hues
             if abs(lch.H - ch) < tolerance || abs(lch.H - ch - 360) < tolerance
                 push!(results, (
                     seed = s,
-                    color_hex = seed_to_hex(GAY_SEED ⊻ s),
+                    color_hex = seed_to_hex(JOY_SEED ⊻ s),
                     L = lch.L,
                     C = lch.C,
                     H = lch.H,
@@ -466,14 +466,14 @@ function find_synergistic_third(
     candidates = NamedTuple[]
 
     for s in UInt64(1):UInt64(n_candidates)
-        c3 = seed_to_lch(GAY_SEED ⊻ s)
+        c3 = seed_to_lch(JOY_SEED ⊻ s)
 
         if is_colorable_triple(c1, c2, c3) && is_derangeable_triple(c1, c2, c3)
             score = synergy_score(c1, c2, c3)
 
             push!(candidates, (
                 seed = s,
-                color_hex = seed_to_hex(GAY_SEED ⊻ s),
+                color_hex = seed_to_hex(JOY_SEED ⊻ s),
                 L = c3.L,
                 C = c3.C,
                 H = c3.H,
@@ -531,7 +531,7 @@ end
 """
 Construct a complete Colorable + Derangeable space.
 """
-function colorable_derangeable_space(seed::UInt64)::Union{GayColorSpace, Nothing}
+function colorable_derangeable_space(seed::UInt64)::Union{JoyColorSpace, Nothing}
     c1 = EMERALD_23
     c2 = DEEP_RED_19
 
@@ -545,7 +545,7 @@ function colorable_derangeable_space(seed::UInt64)::Union{GayColorSpace, Nothing
     best = thirds[1]
     c3 = (L=best.L, C=best.C, H=best.H)
 
-    GayColorSpace(
+    JoyColorSpace(
         seed,
         c1, c2, c3,
         is_colorable_triple(c1, c2, c3),
@@ -561,15 +561,15 @@ end
 """
 Export results to GNU Octave format.
 """
-function export_to_octave(results::Vector{NamedTuple}; filename::String="gay_colors.m")::String
+function export_to_octave(results::Vector{NamedTuple}; filename::String="joy_colors.m")::String
     lines = String[]
 
-    push!(lines, "% Gay Color Fixed Points - ITACA Conference")
-    push!(lines, "% Generated from Gay.jl ChebotarevColorFixedPoints")
+    push!(lines, "% Joy Color Fixed Points - ITACA Conference")
+    push!(lines, "% Generated from Joy.jl ChebotarevColorFixedPoints")
     push!(lines, "% Chebotarev density + Riemann chromatic zeta")
     push!(lines, "")
     push!(lines, "% Seeds producing colors with '69' in hex")
-    push!(lines, "gay_seeds = [")
+    push!(lines, "joy_seeds = [")
 
     for r in results[1:min(50, length(results))]
         push!(lines, "  $(r.seed), ... % $(r.color_hex) H=$(round(r.H, digits=1))")
@@ -597,7 +597,7 @@ function export_to_octave(results::Vector{NamedTuple}; filename::String="gay_col
     push!(lines, "% Polar plot of hue distribution")
     push!(lines, "figure;")
     push!(lines, "polarplot(hues * pi/180, chromas, 'o');")
-    push!(lines, "title('Gay Color Distribution (Chebotarev)');")
+    push!(lines, "title('Joy Color Distribution (Chebotarev)');")
     push!(lines, "")
 
     join(lines, "\n")
@@ -610,19 +610,19 @@ Includes Chebotarev density and Riemann connection.
 function generate_itaca_matlab()::String
     code = """
 % ═══════════════════════════════════════════════════════════════════════════════
-% GAY COLOR THEORY: Chebotarev & Riemann in Octave
+% JOY COLOR THEORY: Chebotarev & Riemann in Octave
 % ITACA Conference Submission
 % ═══════════════════════════════════════════════════════════════════════════════
 %
 % This code demonstrates:
 % 1. Chebotarev density theorem applied to color seed distribution
 % 2. Riemann zeta analogy for chromatic counting functions
-% 3. Fixed points and non-terminating sequences in gay_seed space
+% 3. Fixed points and non-terminating sequences in joy_seed space
 %
-% Authors: Gay.jl Framework
+% Authors: Joy.jl Framework
 % License: MIT
 
-function gay_itaca_demo()
+function joy_itaca_demo()
 
     % ═══ SPLITMIX64 PRNG ═══
     function z = splitmix64(state)
@@ -651,12 +651,12 @@ function gay_itaca_demo()
     end
 
     % ═══ CHEBOTAREV DENSITY ═══
-    GAY_SEED = uint64(hex2dec('6761795f636f6c6f'));
+    JOY_SEED = uint64(hex2dec('6761795f636f6c6f'));
     N = 10000;
     hues = zeros(N, 1);
 
     for k = 1:N
-        seed = bitxor(GAY_SEED, uint64(k));
+        seed = bitxor(JOY_SEED, uint64(k));
         hues(k) = seed_to_hue(seed);
     end
 
@@ -686,7 +686,7 @@ function gay_itaca_demo()
         s = s_values(i);
         total = 0;
         for k = 1:N
-            seed = bitxor(GAY_SEED, uint64(k));
+            seed = bitxor(JOY_SEED, uint64(k));
             r = splitmix64(seed);
             g = splitmix64(r);
             b = splitmix64(g);
@@ -729,7 +729,7 @@ function gay_itaca_demo()
     fprintf('\\n');
 
     % ═══ VISUALIZATION ═══
-    figure('Name', 'Gay Color Theory - ITACA');
+    figure('Name', 'Joy Color Theory - ITACA');
 
     % Subplot 1: Hue distribution (polar)
     subplot(2,2,1);
@@ -758,7 +758,7 @@ function gay_itaca_demo()
     subplot(2,2,4);
     chromas = zeros(N, 1);
     for k = 1:N
-        seed = bitxor(GAY_SEED, uint64(k));
+        seed = bitxor(JOY_SEED, uint64(k));
         r = splitmix64(seed);
         g = splitmix64(r);
         b = splitmix64(g);
@@ -776,7 +776,7 @@ function gay_itaca_demo()
 end
 
 % Run the demo
-gay_itaca_demo();
+joy_itaca_demo();
 """
     code
 end
@@ -785,10 +785,10 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_chebotarev_colors()
+function world_chebotarev_colors()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
-    println("║  CHEBOTAREV COLOR FIXED POINTS: Gay Seeds in Learnable Color Spaces      ║")
+    println("║  CHEBOTAREV COLOR FIXED POINTS: Joy Seeds in Learnable Color Spaces      ║")
     println("║  #23 Emerald ↔ #19 Deep Red + Synergistic 3rd → Self-Loop                ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
@@ -802,7 +802,7 @@ function demo_chebotarev_colors()
     println()
 
     # ─── Find 69 fixed points ───
-    println("─── FIXED POINTS: gay_seed → '69' in HEX ───")
+    println("─── FIXED POINTS: joy_seed → '69' in HEX ───")
     fixed_69 = find_hex_69_fixed_points(max_seeds=10000)
     println("  Found $(length(fixed_69)) seeds with '69' in output")
     for (i, fp) in enumerate(fixed_69[1:min(5, length(fixed_69))])
@@ -882,7 +882,7 @@ function demo_chebotarev_colors()
     # ─── Octave/MATLAB export ───
     println("─── OCTAVE/MATLAB EXPORT ───")
     octave_code = generate_itaca_matlab()
-    octave_file = "/Users/bob/ies/rio/Gay.jl/itaca_gay_colors.m"
+    octave_file = "/Users/bob/ies/rio/Joy.jl/itaca_joy_colors.m"
     open(octave_file, "w") do f
         write(f, octave_code)
     end

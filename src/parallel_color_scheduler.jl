@@ -69,7 +69,7 @@ function _use_cliquetrees()::Bool
     return pref
 end
 
-# Called by the GayCliqueTreesExt extension to register the backend
+# Called by the JoyCliqueTreesExt extension to register the backend
 function _register_cliquetrees_backend!(decompose_fn, treewidth_fn)
     _cliquetrees_decompose[] = decompose_fn
     _cliquetrees_treewidth[] = treewidth_fn
@@ -134,7 +134,7 @@ Edges connect colors that depend on each other or must be harmonious.
 function build_synergy_graph(constraints::Vector{ColorConstraint})::SynergyGraph
     n = length(constraints)
     adj = Dict{Int, Set{Int}}(i => Set{Int}() for i in 1:n)
-    
+
     for c in constraints
         for dep in c.depends_on
             if 1 <= dep <= n
@@ -143,7 +143,7 @@ function build_synergy_graph(constraints::Vector{ColorConstraint})::SynergyGraph
             end
         end
     end
-    
+
     SynergyGraph(n, adj, constraints)
 end
 
@@ -298,7 +298,7 @@ end
 """
     compute_tree_decomposition(graph::SynergyGraph) -> (bags, order_or_tree)
 
-Compute tree decomposition using CliqueTrees.jl if available, 
+Compute tree decomposition using CliqueTrees.jl if available,
 otherwise fall back to minimum-degree heuristic.
 
 Returns (bags::Vector{Set{Int}}, auxiliary_data).
@@ -322,17 +322,17 @@ function _cliquetrees_tree_decomposition(graph::SynergyGraph)
     if decompose_fn === nothing
         error("CliqueTrees.jl not loaded but _use_cliquetrees() returned true")
     end
-    
+
     # Build adjacency list for CliqueTrees (expects Vector{Vector{Int}})
     adj_list = [collect(graph.adj[i]) for i in 1:graph.n]
-    
+
     # Call CliqueTrees.tree_decomposition
     td = decompose_fn(adj_list)
-    
+
     # Extract bags from the tree decomposition
     # CliqueTrees returns a structure with .bags field
     bags = [Set{Int}(bag) for bag in td.bags]
-    
+
     (bags, td)
 end
 
@@ -522,35 +522,35 @@ function worker_execute_partition!(
     t_start = time()
     colors = Dict{Int, RGB{Float64}}()
     worker_id = threadid()
-    
+
     for idx in partition.indices
         # Generate color at this index using SPI-preserving color_at
         c = color_at_internal(idx, seed)
         colors[idx] = c
     end
-    
+
     elapsed = time() - t_start
-    
+
     # Single write to own slot - only sync point
     result_slot[] = ScheduleResult(partition.id, worker_id, colors, elapsed)
     nothing
 end
 
 """
-Internal color generation matching the Gay.jl pattern.
+Internal color generation matching the Joy.jl pattern.
 Pure function: same (idx, seed) → same color always.
 """
 function color_at_internal(idx::Int, seed::UInt64)::RGB{Float64}
     # Derive color from index and seed using splitmix64
     state = seed ⊻ UInt64(idx)
     state = splitmix64(state)
-    
+
     r = (state & 0xFFFF) / 0xFFFF
     state = splitmix64(state)
     g = (state & 0xFFFF) / 0xFFFF
     state = splitmix64(state)
     b = (state & 0xFFFF) / 0xFFFF
-    
+
     RGB{Float64}(r, g, b)
 end
 
@@ -571,45 +571,45 @@ function schedule_parallel!(graph::SynergyGraph; seed::UInt64=UInt64(42))::Vecto
     # Phase 1: Compute partitions (sequential, O(n log n))
     partitions = partition_by_tree_decomposition(graph)
     n_partitions = length(partitions)
-    
+
     if n_partitions == 0
         return ScheduleResult[]
     end
-    
+
     # Pre-allocate result slots (no contention)
-    results = [Ref{ScheduleResult}(ScheduleResult(i, 0, Dict{Int,RGB{Float64}}(), 0.0)) 
+    results = [Ref{ScheduleResult}(ScheduleResult(i, 0, Dict{Int,RGB{Float64}}(), 0.0))
                for i in 1:n_partitions]
-    
+
     # Task handles for dependencies
     # tasks[i] corresponds to the Task for partition i
     tasks = Vector{Task}(undef, n_partitions)
-    
+
     # Determine spawning order (topological sort) via levels
     # This ensures we spawn dependencies before dependents
     levels = partition_to_levels(partitions)
     spawn_order = vcat(levels...)
-    
+
     # Spawn all tasks
     for p_id in spawn_order
         partition = partitions[p_id]
-        
+
         # Identify dependency tasks
         # We can safely access tasks[dep_id] because dep_id must be in a previous level
         # and thus already spawned due to spawn_order
         dep_tasks = Task[tasks[dep_id] for dep_id in partition.depends_on_partitions]
-        
+
         tasks[p_id] = @spawn begin
             # Wait ONLY for specific dependencies
             foreach(wait, dep_tasks)
-            
+
             # Execute partition work
             worker_execute_partition!(partition, graph, seed, results[p_id])
         end
     end
-    
+
     # Wait for all tasks to complete
     foreach(wait, tasks)
-    
+
     # Collect results (pure read, no sync)
     [r[] for r in results]
 end
@@ -624,21 +624,21 @@ function partition_to_levels(partitions::Vector{SchedulePartition})::Vector{Vect
     n = length(partitions)
     levels = Vector{Int}[]
     assigned = Set{Int}()
-    
+
     while length(assigned) < n
         current_level = Int[]
-        
+
         for p in partitions
             if p.id ∈ assigned
                 continue
             end
-            
+
             # Can add to current level if all dependencies are assigned
             if all(dep ∈ assigned for dep in p.depends_on_partitions)
                 push!(current_level, p.id)
             end
         end
-        
+
         if isempty(current_level)
             # Cycle or error - add remaining to break
             for p in partitions
@@ -647,11 +647,11 @@ function partition_to_levels(partitions::Vector{SchedulePartition})::Vector{Vect
                 end
             end
         end
-        
+
         push!(levels, current_level)
         union!(assigned, current_level)
     end
-    
+
     levels
 end
 
@@ -664,7 +664,7 @@ Returns colors as Dict mapping index → color.
 function parallel_color_schedule(n::Int; seed::UInt64=UInt64(42), connectivity::Float64=0.1)::Dict{Int, RGB{Float64}}
     graph = build_synergy_graph(n; seed=seed, connectivity=connectivity)
     results = schedule_parallel!(graph; seed=seed)
-    
+
     # Merge all results
     all_colors = Dict{Int, RGB{Float64}}()
     for r in results
@@ -687,42 +687,42 @@ function world_parallel_scheduler(; n::Int=100, seed::UInt64=UInt64(42))
     println("  Parallel Color Scheduler - Tree Decomposition Partitioning")
     println("═" ^ 70)
     println()
-    
+
     println("Building synergy graph for $n colors...")
     graph = build_synergy_graph(n; seed=seed, connectivity=0.15)
-    
+
     n_edges = sum(length(v) for v in values(graph.adj)) ÷ 2
     println("  Graph: $n vertices, $n_edges edges")
     println()
-    
+
     backend = has_cliquetrees() ? "CliqueTrees.jl" : "minimum-degree heuristic"
     println("Computing tree decomposition partitions (backend: $backend)...")
     partitions = partition_by_tree_decomposition(graph)
     levels = partition_to_levels(partitions)
-    
+
     println("  $(length(partitions)) partitions in $(length(levels)) dependency levels:")
     for (i, level) in enumerate(levels)
         sizes = [length(partitions[p].indices) for p in level]
         println("    Level $i: $(length(level)) partitions, sizes = $sizes")
     end
     println()
-    
+
     println("Executing parallel schedule ($(nthreads()) threads)...")
     t = @elapsed results = schedule_parallel!(graph; seed=seed)
-    
+
     println("  Completed in $(round(t * 1000, digits=2)) ms")
     println()
-    
+
     println("Worker execution summary:")
     for r in results
         println("  Partition $(r.partition_id): worker $(r.worker_id), $(length(r.colors)) colors, $(round(r.elapsed * 1000, digits=2)) ms")
     end
     println()
-    
+
     # Verify SPI: run again and compare
     println("Verifying Strong Parallelism Invariance...")
     results2 = schedule_parallel!(graph; seed=seed)
-    
+
     colors1 = Dict{Int, RGB{Float64}}()
     colors2 = Dict{Int, RGB{Float64}}()
     for r in results
@@ -731,13 +731,13 @@ function world_parallel_scheduler(; n::Int=100, seed::UInt64=UInt64(42))
     for r in results2
         merge!(colors2, r.colors)
     end
-    
+
     identical = colors1 == colors2
     println("  Run 1 == Run 2: $identical $(identical ? "◆" : "◇")")
     println()
-    
+
     println("═" ^ 70)
-    
+
     results
 end
 

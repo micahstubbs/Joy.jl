@@ -73,7 +73,7 @@ end
 """
 Generate deterministic color for a string identifier.
 """
-function id_color(s::String, seed::UInt64=GAY_SEED)
+function id_color(s::String, seed::UInt64=JOY_SEED)
     # Hash the string to get an index
     h = hash(s, seed)
     r, g, b = hash_color(seed, UInt64(h & 0xFFFFFFFF))
@@ -123,7 +123,7 @@ end
 """
 Create a new test tracker.
 """
-function TestTracker(; seed::UInt64=GAY_SEED)
+function TestTracker(; seed::UInt64=JOY_SEED)
     TestTracker(
         seed,
         TrackedTest[],
@@ -158,22 +158,22 @@ function track!(name::String, result::TestResult;
                 violations::Vector{TrackedViolation}=TrackedViolation[],
                 metrics::Vector{TrackedMetric}=TrackedMetric[],
                 tracker::TestTracker=get_tracker())
-    
+
     ts = now()
     fp = compute_fingerprint(name, ts, tracker.seed)
     color = id_color(name, tracker.seed)
-    
+
     test = TrackedTest(
         name, result, duration, iterations,
         violations, metrics, ts, color, fp
     )
-    
+
     push!(tracker.tests, test)
     append!(tracker.violations, violations)
     append!(tracker.metrics, metrics)
     tracker.total_colors += colors
     tracker.total_iterations += iterations
-    
+
     test
 end
 
@@ -183,14 +183,14 @@ Track a violation.
 function violation!(type::ViolationType, description::String;
                     context::Dict{Symbol, Any}=Dict{Symbol, Any}(),
                     tracker::TestTracker=get_tracker())
-    
+
     ts = now()
     fp = compute_fingerprint(string(type), ts, tracker.seed)
     color = violation_color(type)
-    
+
     v = TrackedViolation(type, description, context, ts, color, fp)
     push!(tracker.violations, v)
-    
+
     v
 end
 
@@ -199,13 +199,13 @@ Track a metric.
 """
 function metric!(name::String, value::Float64, unit::String="";
                  tracker::TestTracker=get_tracker())
-    
+
     ts = now()
     color = id_color(name, tracker.seed)
-    
+
     m = TrackedMetric(name, value, unit, ts, color)
     push!(tracker.metrics, m)
-    
+
     m
 end
 
@@ -241,58 +241,58 @@ function render_history(tracker::TestTracker=get_tracker())
     println("║  SPI TEST TRACKER: Deterministic Coloring                           ║")
     println("╚══════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Summary
     n_pass = count(t -> t.result == PASS, tracker.tests)
     n_fail = count(t -> t.result == FAIL, tracker.tests)
     n_violations = length(tracker.violations)
-    
+
     println("  Seed: 0x$(string(tracker.seed, base=16))")
     println("  Tests: $(length(tracker.tests)) ($(n_pass) pass, $(n_fail) fail)")
     println("  Violations: $(n_violations)")
     println("  Total colors: $(round(tracker.total_colors / 1e6, digits=2))M")
     println("  Total iterations: $(tracker.total_iterations)")
     println()
-    
+
     # Test timeline
     if !isempty(tracker.tests)
         println("  Test Timeline:")
         println("  ─────────────────────────────────────────────────────────────────")
-        
+
         for (i, t) in enumerate(tracker.tests)
             result_c = result_color(t.result)
             test_c = t.color
             block = color_block(test_c)
             status = color_block(result_c)
-            
+
             fp_str = "0x$(string(t.fingerprint, base=16, pad=8))"
             duration_str = t.duration > 0 ? " $(round(t.duration, digits=2))s" : ""
             iter_str = t.iterations > 0 ? " $(t.iterations) iters" : ""
-            
+
             println("  $block $status $(rpad(t.name, 30))$duration_str$iter_str [$fp_str]")
         end
         println()
     end
-    
+
     # Violations
     if !isempty(tracker.violations)
         println("  Violations:")
         println("  ─────────────────────────────────────────────────────────────────")
-        
+
         for (i, v) in enumerate(tracker.violations)
             block = color_block(v.color)
             fp_str = "0x$(string(v.fingerprint, base=16, pad=8))"
-            
+
             println("  $block $(rpad(string(v.type), 25)) $(v.description) [$fp_str]")
         end
         println()
     end
-    
+
     # Metrics
     if !isempty(tracker.metrics)
         println("  Metrics:")
         println("  ─────────────────────────────────────────────────────────────────")
-        
+
         for m in tracker.metrics
             block = color_block(m.color)
             value_str = if m.value >= 1e9
@@ -304,12 +304,12 @@ function render_history(tracker::TestTracker=get_tracker())
             else
                 "$(round(m.value, digits=2))"
             end
-            
+
             println("  $block $(rpad(m.name, 25)) $(value_str) $(m.unit)")
         end
         println()
     end
-    
+
     # Color fingerprint of entire tracker state
     fp = tracker_fingerprint(tracker)
     println("  Tracker Fingerprint: 0x$(string(fp, base=16, pad=8))")
@@ -321,15 +321,15 @@ Compute fingerprint of entire tracker state.
 """
 function tracker_fingerprint(tracker::TestTracker=get_tracker())
     fp = UInt32(0)
-    
+
     for t in tracker.tests
         fp = xor(fp, t.fingerprint)
     end
-    
+
     for v in tracker.violations
         fp = xor(fp, v.fingerprint)
     end
-    
+
     fp
 end
 
@@ -396,7 +396,7 @@ macro tracked(name, block)
         local _start = time()
         local _result = PASS
         local _violations = TrackedViolation[]
-        
+
         try
             $(esc(block))
         catch e

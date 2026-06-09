@@ -16,13 +16,13 @@
 #     - Identity: 0
 #     - Associative: (a ⊕ b) ⊕ c = a ⊕ (b ⊕ c)
 #     - Commutative: a ⊕ b = b ⊕ a
-#   
+#
 #   This means: fp(gather(shards)) = reduce(⊕, map(fp, shards))
 #   So we can verify distributed computation WITHOUT gathering!
 
 module TensorParallel
 
-using ..Gay: GAY_SEED, hash_color, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64, xor_fingerprint
 using ..KernelLifetimes: eventual_color, eventual_fingerprint, iter_index_color, cartesian_color
 using Colors: RGB
 
@@ -69,8 +69,8 @@ mutable struct ShardedTensor{T, N}
     colored::Bool
 end
 
-function ShardedTensor(data::Array{T, N}, partition::TensorPartition; 
-                       seed::Integer=GAY_SEED) where {T, N}
+function ShardedTensor(data::Array{T, N}, partition::TensorPartition;
+                       seed::Integer=JOY_SEED) where {T, N}
     ShardedTensor{T, N}(data, partition, UInt64(seed), UInt32(0), false)
 end
 
@@ -84,8 +84,8 @@ struct DistributedContext
     layer_range::UnitRange{Int}  # Which layers this rank handles (pipeline)
 end
 
-function DistributedContext(rank::Int, world_size::Int; 
-                            seed::Integer=GAY_SEED,
+function DistributedContext(rank::Int, world_size::Int;
+                            seed::Integer=JOY_SEED,
                             n_layers::Int=32)
     layers_per_rank = cld(n_layers, world_size)
     start_layer = rank * layers_per_rank + 1
@@ -102,16 +102,16 @@ end
 
 Color embedding lookups. Each (token_id, dim) pair gets deterministic color.
 """
-function color_embeddings!(emb::Matrix{Float32}, token_ids::Vector{Int}; 
-                           seed::Integer=GAY_SEED)
+function color_embeddings!(emb::Matrix{Float32}, token_ids::Vector{Int};
+                           seed::Integer=JOY_SEED)
     n_tokens, hidden_dim = size(emb)
     @assert length(token_ids) == n_tokens
-    
+
     for t in 1:n_tokens
         tok = token_ids[t]
         for d in 1:hidden_dim
             # Color by (token_id, dimension) — same token always gets same color
-            h = UInt64(seed) ⊻ (UInt64(tok) * 0x9e3779b97f4a7c15) ⊻ 
+            h = UInt64(seed) ⊻ (UInt64(tok) * 0x9e3779b97f4a7c15) ⊻
                               (UInt64(d) * 0x517cc1b727220a95)
             r, _, _ = hash_color(h, UInt64(d))
             # Additive coloring (preserves gradients better than XOR)
@@ -128,9 +128,9 @@ Color hidden states after a transformer layer.
 Position-based coloring: (global_token_idx, layer, hidden_dim)
 """
 function color_hidden_states!(hidden::AbstractMatrix{Float32}, layer::Int,
-                               partition::TensorPartition; seed::Integer=GAY_SEED)
+                               partition::TensorPartition; seed::Integer=JOY_SEED)
     n_tokens, hidden_dim = size(hidden)
-    
+
     for t in 1:n_tokens
         global_t = partition.offset + t  # Global token index
         for d in 1:hidden_dim
@@ -152,9 +152,9 @@ Color LM head logits. For tensor-parallel vocab sharding.
 Position-based: (global_token_idx, global_vocab_idx)
 """
 function color_logits!(logits::Matrix{Float32}, partition::TensorPartition;
-                        seed::Integer=GAY_SEED)
+                        seed::Integer=JOY_SEED)
     n_tokens, vocab_shard = size(logits)
-    
+
     for t in 1:n_tokens
         for v in 1:vocab_shard
             global_v = partition.offset + v  # Global vocab index
@@ -219,20 +219,20 @@ end
 Verify AllGather produced correct result.
 Each rank can verify independently using only its local shard + expected fingerprint.
 """
-function verify_allgather(gathered::Matrix{Float32}, 
+function verify_allgather(gathered::Matrix{Float32},
                           partitions::Vector{TensorPartition};
-                          seed::Integer=GAY_SEED, layer::Int=1)
+                          seed::Integer=JOY_SEED, layer::Int=1)
     n_tokens, hidden_dim = size(gathered)
-    
+
     # Compute actual fingerprint of gathered tensor
     actual_fp = xor_fingerprint(gathered)
-    
+
     # Compute expected fingerprint (O(n) but no communication needed)
     expected_fp = expected_fingerprint(seed, n_tokens, hidden_dim; layer=layer)
-    
+
     if actual_fp != expected_fp
         @error "AllGather verification FAILED" actual_fp expected_fp
-        
+
         # Find first mismatch for debugging
         for t in 1:min(n_tokens, 10)
             for d in 1:min(hidden_dim, 10)
@@ -250,7 +250,7 @@ function verify_allgather(gathered::Matrix{Float32},
         end
         return false
     end
-    
+
     @info "AllGather verified ◆" fingerprint=string(actual_fp, base=16, pad=8)
     true
 end
@@ -262,23 +262,23 @@ Verify AllReduce (sum) produced correct result.
 For tensor-parallel matrix multiplies where results are summed.
 """
 function verify_allreduce(reduced::Matrix{Float32}, n_ranks::Int;
-                          seed::Integer=GAY_SEED)
+                          seed::Integer=JOY_SEED)
     # For AllReduce, each rank contributed a partial sum
     # The fingerprint of the sum should match expected
     actual_fp = xor_fingerprint(reduced)
-    
+
     # Expected: each position was summed n_ranks times
     # This is trickier because addition isn't XOR-friendly
     # Instead, verify statistical properties
-    
+
     mean_val = sum(reduced) / length(reduced)
     expected_mean = 0.5f0 * n_ranks  # Colors are ~uniform in [0,1]
-    
+
     if abs(mean_val - expected_mean) > 0.1 * n_ranks
         @error "AllReduce statistical check FAILED" mean_val expected_mean
         return false
     end
-    
+
     @info "AllReduce verified ◆" fingerprint=string(actual_fp, base=16, pad=8)
     true
 end
@@ -307,20 +307,20 @@ Verify activations passed between pipeline stages are uncorrupted.
 """
 function verify_pipeline_handoff(activations::Matrix{Float32},
                                   from_rank::Int, to_rank::Int, layer::Int;
-                                  seed::Integer=GAY_SEED)
+                                  seed::Integer=JOY_SEED)
     # Compute fingerprint of activations
     actual_fp = xor_fingerprint(activations)
-    
+
     # The sending rank should have computed the same fingerprint
     # This is verified by having both ranks compute independently
-    expected_fp = expected_fingerprint(seed, size(activations, 1), 
+    expected_fp = expected_fingerprint(seed, size(activations, 1),
                                        size(activations, 2); layer=layer)
-    
+
     if actual_fp != expected_fp
         @error "Pipeline handoff CORRUPTED" from_rank to_rank layer actual_fp expected_fp
         return false
     end
-    
+
     @info "Pipeline handoff verified ◆" from_rank to_rank layer
     true
 end
@@ -350,21 +350,21 @@ function create_exo_partitions(devices::Vector{Tuple{String, Float64}}, n_layers
     total_memory = sum(d[2] for d in devices)
     partitions = ExoPartition[]
     current_layer = 1
-    
+
     for (i, (name, mem)) in enumerate(devices)
         weight = mem / total_memory
         n_device_layers = round(Int, weight * n_layers)
-        
+
         # Last device gets remaining layers
         if i == length(devices)
             n_device_layers = n_layers - current_layer + 1
         end
-        
+
         layer_range = current_layer:(current_layer + n_device_layers - 1)
         push!(partitions, ExoPartition(i-1, name, mem, layer_range, weight))
         current_layer += n_device_layers
     end
-    
+
     partitions
 end
 
@@ -376,9 +376,9 @@ Verify activations in exo ring topology are correct.
 function verify_exo_ring(activations::Matrix{Float32},
                           partitions::Vector{ExoPartition},
                           current_device::Int;
-                          seed::Integer=GAY_SEED)
+                          seed::Integer=JOY_SEED)
     partition = partitions[current_device + 1]
-    
+
     # Fingerprint should match expected for this layer range
     expected_fp = UInt32(0)
     for layer in partition.layer_range
@@ -386,14 +386,14 @@ function verify_exo_ring(activations::Matrix{Float32},
                                         size(activations, 2); layer=layer)
         expected_fp ⊻= layer_fp
     end
-    
+
     actual_fp = xor_fingerprint(activations)
-    
+
     if actual_fp != expected_fp
         @error "Exo ring verification FAILED" device=partition.device_name layers=partition.layer_range actual_fp expected_fp
         return false
     end
-    
+
     @info "Exo ring verified ◆" device=partition.device_name layers=partition.layer_range
     true
 end
@@ -403,7 +403,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    verify_distributed_inference(; n_tokens, hidden_dim, vocab_size, 
+    verify_distributed_inference(; n_tokens, hidden_dim, vocab_size,
                                    n_layers, n_ranks, seed) -> Bool
 
 End-to-end verification of distributed inference.
@@ -414,16 +414,16 @@ function verify_distributed_inference(; n_tokens::Int=128,
                                         vocab_size::Int=32000,
                                         n_layers::Int=32,
                                         n_ranks::Int=4,
-                                        seed::Integer=GAY_SEED)
+                                        seed::Integer=JOY_SEED)
     println("═" ^ 70)
     println("DISTRIBUTED INFERENCE VERIFICATION")
     println("═" ^ 70)
     println("  Tokens: $n_tokens, Hidden: $hidden_dim, Vocab: $vocab_size")
     println("  Layers: $n_layers, Ranks: $n_ranks")
     println()
-    
+
     all_pass = true
-    
+
     # 1. Data parallel: each rank gets n_tokens/n_ranks tokens
     println("1. Data Parallelism (sequence sharding)")
     tokens_per_rank = n_tokens ÷ n_ranks
@@ -436,7 +436,7 @@ function verify_distributed_inference(; n_tokens::Int=128,
                 "fp=0x$(string(fp, base=16, pad=8))")
     end
     println()
-    
+
     # 2. AllGather hidden states
     println("2. AllGather (hidden states)")
     gathered = randn(Float32, n_tokens, hidden_dim)
@@ -451,7 +451,7 @@ function verify_distributed_inference(; n_tokens::Int=128,
     end
     all_pass &= verify_allgather(gathered, partitions; seed=seed)
     println()
-    
+
     # 3. Tensor parallel LM head
     println("3. Tensor Parallelism (vocabulary sharding)")
     vocab_per_rank = vocab_size ÷ n_ranks
@@ -465,12 +465,12 @@ function verify_distributed_inference(; n_tokens::Int=128,
         println("   Rank $rank: vocab $(partition.offset+1):$(partition.offset+vocab_per_rank), " *
                 "fp=0x$(string(fp, base=16, pad=8))")
     end
-    
+
     # Combined fingerprint
     combined_fp = reduce(⊻, logit_fps)
     println("   Combined: fp=0x$(string(combined_fp, base=16, pad=8))")
     println()
-    
+
     # 4. Pipeline verification
     println("4. Pipeline Parallelism (layer sharding)")
     layers_per_rank = n_layers ÷ n_ranks
@@ -478,19 +478,19 @@ function verify_distributed_inference(; n_tokens::Int=128,
         start_layer = rank * layers_per_rank + 1
         end_layer = (rank + 1) * layers_per_rank
         activations = randn(Float32, n_tokens, hidden_dim)
-        
+
         # Color for each layer in range
         for layer in start_layer:end_layer
             partition = TensorPartition(1, 1, 0, n_tokens)  # No sequence sharding
             color_hidden_states!(activations, layer, partition; seed=seed)
         end
-        
+
         fp = xor_fingerprint(activations)
         println("   Rank $rank: layers $start_layer:$end_layer, " *
                 "fp=0x$(string(fp, base=16, pad=8))")
     end
     println()
-    
+
     # 5. Exo-style ring
     println("5. Exo Ring (memory-weighted)")
     devices = [("MacBook Pro M3", 18.0), ("MacBook Air M2", 8.0)]
@@ -500,11 +500,11 @@ function verify_distributed_inference(; n_tokens::Int=128,
                 "($(round(p.weight * 100, digits=1))%)")
     end
     println()
-    
+
     println("═" ^ 70)
     println(all_pass ? "ALL VERIFICATIONS PASSED ◆" : "SOME VERIFICATIONS FAILED ◇")
     println("═" ^ 70)
-    
+
     all_pass
 end
 

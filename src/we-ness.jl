@@ -96,7 +96,7 @@ function weness_color(state::WeState; intensity::Float64=1.0)
     else
         RGB(0.5, 0.5, 0.5)
     end
-    
+
     # Apply intensity scaling
     RGB(base.r * intensity, base.g * intensity, base.b * intensity)
 end
@@ -121,7 +121,7 @@ Map discrete Ricci curvature value to color.
 """
 function curvature_to_color(κ::Float64)
     κ_clamped = clamp(κ, -2.0, 2.0)
-    
+
     if κ_clamped > 0
         # Positive: yellow → red (clustered edges)
         t = κ_clamped / 2.0
@@ -146,7 +146,7 @@ Map curvature entropy to color.
 """
 function entropy_to_color(H::Float64; H_max::Float64=3.0)
     t = clamp(H / H_max, 0.0, 1.0)
-    
+
     # Blue → Purple → Red gradient
     if t < 0.5
         s = t * 2
@@ -168,8 +168,8 @@ Generate a 6-color palette for a dyad (two-agent system).
 Colors represent the shared generative manifold between agents.
 """
 function dyad_palette(seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     [
         weness_color(ISOLATED),
         weness_color(COREGULATION),
@@ -187,16 +187,16 @@ Generate colors for a multi-agent collective.
 More agents → richer color space exploration.
 """
 function collective_palette(n_agents::Int; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     colors = RGB[]
-    
+
     for i in 1:n_agents
         # Each agent gets a unique hue based on their position
         hue = (i - 1) / n_agents * 360.0
         push!(colors, HSL(hue, 0.7, 0.5) |> RGB)
     end
-    
+
     # Add interaction colors (pairwise blends)
     for i in 1:min(n_agents, 4)
         for j in (i+1):min(n_agents, 4)
@@ -208,7 +208,7 @@ function collective_palette(n_agents::Int; seed::Integer=42)
             push!(colors, blend)
         end
     end
-    
+
     colors
 end
 
@@ -224,12 +224,12 @@ Returns sequence of (state, curvature_entropy, color) tuples.
 """
 function simulate_joint_action(n_steps::Int=69; seed::Integer=42)
     rng = Random.MersenneTwister(seed)
-    
+
     trajectory = Tuple{WeState, Float64, RGB}[]
-    
+
     state = COREGULATION
     H = 0.5  # Initial entropy
-    
+
     for t in 1:n_steps
         # Transition probabilities based on current state
         if state == COREGULATION
@@ -258,13 +258,13 @@ function simulate_joint_action(n_steps::Int=69; seed::Integer=42)
                 H = 0.3 + rand(rng) * 0.2
             end
         end
-        
+
         H = clamp(H, 0.0, 3.0)
         color = entropy_to_color(H)
-        
+
         push!(trajectory, (state, H, color))
     end
-    
+
     trajectory
 end
 
@@ -276,10 +276,10 @@ Models the curvature entropy trajectory during rupture/repair.
 """
 function phase_transition_colors(; n_points::Int=100, seed::Integer=42)
     colors = RGB[]
-    
+
     for i in 1:n_points
         t = (i - 1) / (n_points - 1)
-        
+
         # Phase transition curve: low → high → low entropy
         # Models: co-regulation → rupture → repair → reatunement
         if t < 0.3
@@ -291,10 +291,10 @@ function phase_transition_colors(; n_points::Int=100, seed::Integer=42)
         else
             H = 1.3 - 1.0 * ((t - 0.7) / 0.3)  # Settling to reatunement
         end
-        
+
         push!(colors, entropy_to_color(H))
     end
-    
+
     colors
 end
 
@@ -314,7 +314,7 @@ From Hinrichs: valence = inference about self-model coherence
 """
 function valence_color(v::Float64)
     v_clamped = clamp(v, -1.0, 1.0)
-    
+
     if v_clamped < 0
         # Negative valence: darker, redder
         t = -v_clamped
@@ -336,7 +336,7 @@ High error + high relevance = intense disruption colors.
 """
 function self_model_prediction_error_color(error::Float64; relevance::Float64=1.0)
     intensity = clamp(error * relevance, 0.0, 2.0)
-    
+
     if intensity < 0.5
         # Low error: calm blues
         RGB(0.3, 0.5, 0.7 + 0.3 * (1 - intensity * 2))

@@ -1,11 +1,11 @@
 # # Plasmo.jl Optimization Graph Integration
 #
-# Gay.jl provides SPI-compliant coloring for OptiGraph structures,
+# Joy.jl provides SPI-compliant coloring for OptiGraph structures,
 # enabling deterministic visualization of decomposed optimization problems.
 
 # ## Setup
 
-using Gay
+using Joy
 using Plasmo
 using Colors
 
@@ -29,7 +29,7 @@ end
 @linkconstraint(graph, nodes[4][:x] + nodes[5][:x] >= 1)
 
 # Color the entire graph
-colors = color_optigraph(graph; seed=GAY_SEED)
+colors = color_optigraph(graph; seed=JOY_SEED)
 
 println("=== OptiGraph Coloring ===")
 println("Nodes colored: $(length(colors.nodes))")
@@ -46,7 +46,7 @@ end
 membership = [1, 1, 2, 2, 3]  # 3 partitions
 partition = Partition(graph, membership)
 
-part_colors = color_partition(partition; seed=GAY_SEED)
+part_colors = color_partition(partition; seed=JOY_SEED)
 
 println("\n=== Partition Colors ===")
 for (part_id, c) in sort(collect(part_colors))
@@ -71,7 +71,7 @@ println("- Lightness: from normalized objective value")
 #
 # Constraints inherit colors from connected nodes:
 
-lc_colors = color_linking_constraints(graph; seed=GAY_SEED)
+lc_colors = color_linking_constraints(graph; seed=JOY_SEED)
 println("\n=== Linking Constraints ===")
 println("$(length(lc_colors)) linking constraints colored")
 
@@ -83,14 +83,14 @@ subgraph = OptiGraph()
 @optinode(subgraph, sub_nodes[1:3])
 
 # Coloring preserves parent index relationships
-sub_colors = color_subgraph(subgraph, graph; seed=GAY_SEED)
+sub_colors = color_subgraph(subgraph, graph; seed=JOY_SEED)
 
 println("\n=== Subgraph Coloring ===")
 println("Subgraph nodes use parent indices when available")
 
 # ## Rendering
 
-rendered = render_optigraph(graph; seed=GAY_SEED)
+rendered = render_optigraph(graph; seed=JOY_SEED)
 println("\n$rendered")
 
 # ## Key Properties

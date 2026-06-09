@@ -16,10 +16,10 @@ palette_at
 ### RNG Control
 
 ```@docs
-gay_seed!
-gay_rng
-gay_split
-GayRNG
+joy_seed!
+joy_rng
+joy_split
+JoyRNG
 ```
 
 ### Non-Deterministic (Legacy)
@@ -45,7 +45,7 @@ CustomColorSpace
 
 ```@docs
 current_colorspace
-gay_space
+joy_space
 ```
 
 ## Pride Flags
@@ -99,17 +99,17 @@ show_palette
 
 ## Lisp Interface
 
-These functions are available in the Gay REPL (Lisp syntax):
+These functions are available in the Joy REPL (Lisp syntax):
 
 | Lisp Form | Julia Function | Description |
 |-----------|----------------|-------------|
-| `(gay-next)` | `gay_next()` | Next deterministic color |
-| `(gay-next n)` | `gay_next(n)` | Next n colors |
-| `(gay-at i)` | `gay_at(i)` | Color at index i |
-| `(gay-palette n)` | `gay_palette(n)` | n-color palette |
-| `(gay-seed n)` | `gay_seed(n)` | Set RNG seed |
-| `(gay-space :p3)` | `gay_space(:p3)` | Set color space |
-| `(pride :rainbow)` | `gay_pride(:rainbow)` | Pride flag colors |
+| `(joy-next)` | `joy_next()` | Next deterministic color |
+| `(joy-next n)` | `joy_next(n)` | Next n colors |
+| `(joy-at i)` | `joy_at(i)` | Color at index i |
+| `(joy-palette n)` | `joy_palette(n)` | n-color palette |
+| `(joy-seed n)` | `joy_seed(n)` | Set RNG seed |
+| `(joy-space :p3)` | `joy_space(:p3)` | Set color space |
+| `(pride :rainbow)` | `joy_pride(:rainbow)` | Pride flag colors |
 
 ## Types
 
@@ -130,7 +130,7 @@ end
 ### RNG
 
 ```julia
-mutable struct GayRNG
+mutable struct JoyRNG
     root::SplittableRandom
     current::SplittableRandom
     invocation::UInt64
@@ -169,7 +169,7 @@ Derangements are permutations with no fixed points (σ(i) ≠ i for all i).
 
 ```@docs
 Derangeable
-GayDerangementStream
+JoyDerangementStream
 ```
 
 ### Generation
@@ -189,7 +189,7 @@ nth_derangement
 derange_cycle
 cycle_colors
 derangement_sign
-gay_parity_derangement
+joy_parity_derangement
 ```
 
 ## Abductive Inference
@@ -199,11 +199,11 @@ Abduction: reasoning from effect to cause. Given a color, find what seed/index p
 ### Core Types
 
 ```@docs
-GayAbducer
+JoyAbducer
 Abducible
 ```
 
-### GayAbducer Workflow
+### JoyAbducer Workflow
 
 ```@docs
 register_observation!
@@ -243,7 +243,7 @@ Enhanced binary analysis with tree-sitter AST parsing and diaphora-style hashing
 ### Core Types
 
 ```@docs
-GayBinary
+JoyBinary
 FunctionSignature
 ASTHash
 ```
@@ -274,5 +274,5 @@ render_cfg_graph
 ## Constants
 
 ```julia
-GAY_SEED::UInt64  # Default seed (0x6761795f636f6c6f)
+JOY_SEED::UInt64  # Default seed (0x6761795f636f6c6f)
 ```

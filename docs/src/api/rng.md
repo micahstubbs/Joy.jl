@@ -1,6 +1,6 @@
 # RNG Control
 
-Gay.jl uses **splittable random streams** from [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl) to ensure **Strong Parallelism Invariance (SPI)**.
+Joy.jl uses **splittable random streams** from [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl) to ensure **Strong Parallelism Invariance (SPI)**.
 
 ## What is SPI?
 
@@ -14,21 +14,21 @@ This is critical for reproducible scientific computing.
 ## Types
 
 ```@docs
-GayRNG
+JoyRNG
 ```
 
 ## Functions
 
 ```@docs
-gay_seed!
-gay_rng
-gay_split
+joy_seed!
+joy_rng
+joy_split
 ```
 
 ## How Splitting Works
 
 ```
-                    gay_seed!(1069)
+                    joy_seed!(1069)
                           |
                     [Root RNG]
                     /         \
@@ -47,14 +47,14 @@ Each `split()` operation:
 ## Example: Reproducible Colors
 
 ```julia
-using Gay
+using Joy
 
 # First run
-gay_seed!(1069)
+joy_seed!(1069)
 colors_run1 = next_colors(10)
 
 # Reset and run again - IDENTICAL
-gay_seed!(1069)
+joy_seed!(1069)
 colors_run2 = next_colors(10)
 
 @assert colors_run1 == colors_run2
@@ -63,11 +63,11 @@ colors_run2 = next_colors(10)
 ## Example: Independent Streams
 
 ```julia
-using Gay
+using Joy
 
-gay_seed!(42)
-stream1 = gay_split()
-stream2 = gay_split()
+joy_seed!(42)
+stream1 = joy_split()
+stream2 = joy_split()
 
 # These streams produce independent sequences
 c1 = rand(stream1)

@@ -1,4 +1,4 @@
-# Gay: From Possible Worlds to Nearest Necessary Neighbors
+# Joy: From Possible Worlds to Nearest Necessary Neighbors
 #
 # Kripke frames for the 26-world system where:
 #   - Worlds are modal worlds (a-z)
@@ -8,7 +8,7 @@
 #
 # The departure from classical Kripke semantics:
 #   Classical: "possible worlds" are abstract, accessibility is given
-#   Gay.jl:    worlds are content-addressed, accessibility is COMPUTED
+#   Joy.jl:    worlds are content-addressed, accessibility is COMPUTED
 #              from GF(3) trit structure. Nearest necessary neighbor =
 #              the closest world where a proposition MUST hold, not
 #              merely CAN hold.
@@ -28,13 +28,13 @@
 
 module KripkeWorlds
 
-using ..Gay: GAY_SEED, splitmix64, hash_color, color_at, GayRNG, next_color
+using ..Joy: JOY_SEED, splitmix64, hash_color, color_at, JoyRNG, next_color
 using Colors
 
 export KripkeFrame, World, accessible, truth_at
 export ModalProposition, box, diamond, verify_modal_laws
 export nearest_necessary_neighbor, necessity_distance, necessity_landscape
-export world_frame, demo_kripke
+export world_frame, world_kripke
 
 # ═══════════════════════════════════════════════════════════════════════════
 # GF(3) Trit
@@ -77,10 +77,10 @@ struct World
     propositions::Set{Symbol}
 end
 
-function World(name::Symbol, index::Int; seed::UInt64=GAY_SEED, props=Symbol[])
+function World(name::Symbol, index::Int; seed::UInt64=JOY_SEED, props=Symbol[])
     trit = trit_from_name(name)
     s = splitmix64(seed ⊻ UInt64(index))
-    gr = GayRNG(s)
+    gr = JoyRNG(s)
     c = next_color(gr)
     rgb = (Float64(red(c)), Float64(green(c)), Float64(blue(c)))
     World(name, index, trit, rgb, s, Set{Symbol}(props))
@@ -117,7 +117,7 @@ end
     KripkeFrame
 
 A Kripke frame (W, R) where W is the set of worlds and R is the
-accessibility relation. For Gay.jl, W = {a, ..., z} (26 worlds)
+accessibility relation. For Joy.jl, W = {a, ..., z} (26 worlds)
 and R is computed from GF(3) trit structure.
 """
 struct KripkeFrame
@@ -363,13 +363,13 @@ end
 const WORLD_NAMES = [Symbol(c) for c in 'a':'z']
 
 """
-    world_frame(; relation=TRIT_BALANCED, seed=GAY_SEED) -> KripkeFrame
+    world_frame(; relation=TRIT_BALANCED, seed=JOY_SEED) -> KripkeFrame
 
 Construct the canonical 26-world Kripke frame.
 Each world gets its letter name, content-addressed trit, and deterministic color.
 """
 function world_frame(; relation::AccessibilityKind=TRIT_BALANCED,
-                      seed::UInt64=GAY_SEED,
+                      seed::UInt64=JOY_SEED,
                       propositions::Dict{Symbol, Vector{Symbol}}=Dict{Symbol, Vector{Symbol}}())
     worlds = World[]
     for (i, name) in enumerate(WORLD_NAMES)
@@ -380,12 +380,12 @@ function world_frame(; relation::AccessibilityKind=TRIT_BALANCED,
 end
 
 """
-    demo_kripke()
+    world_kripke()
 
 Demonstrate the Kripke frame with GF(3) accessibility.
 """
-function demo_kripke()
-    println("Gay: From Possible Worlds to Nearest Necessary Neighbors")
+function world_kripke()
+    println("Joy: From Possible Worlds to Nearest Necessary Neighbors")
     println("=" ^ 60)
 
     # Build frame with propositions
@@ -515,7 +515,7 @@ end
 #   - ◇p = "there exists an accessible world where p"
 #   - □p = "in all accessible worlds, p"
 #
-# Gay.jl departure:
+# Joy.jl departure:
 #   - Worlds are content-addressed (26 worlds with trits)
 #   - Accessibility is COMPUTED from structure (GF(3), embedding, Scry)
 #   - The question changes from "where is p possible?" to

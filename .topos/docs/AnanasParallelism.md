@@ -1,11 +1,11 @@
 # Ananas Parallelism: Maximizing Query/Retrieval Throughput
 
-> ANNA_SELF + Gay.jl Co-Cone Completion for Parallel World Access
+> ANNA_SELF + Joy.jl Co-Cone Completion for Parallel World Access
 
 ## Architecture Overview
 
 ```
-ananas.clj (Babashka)     →   ananas.duckdb   →   Gay.jl ANANAS
+ananas.clj (Babashka)     →   ananas.duckdb   →   Joy.jl ANANAS
      ↓                              ↓                    ↓
   ANNA_SELF API              Query→MD5→File        Co-cone apex
   rate-limited               →Witness→Doc          path-independent
@@ -22,10 +22,10 @@ ananas.clj (Babashka)     →   ananas.duckdb   →   Gay.jl ANANAS
 ### 2. AnanasACSet.jl (Schema)
 - **Location**: `/Users/bob/ies/AnanasACSet.jl`
 - **Schema**: `Query → MD5 → File → Witness → Doc`
-- **Gay-Seed**: `hash[0:2] mod 12` → Rainbow₁₂ index
+- **Joy-Seed**: `hash[0:2] mod 12` → Rainbow₁₂ index
 
 ### 3. ananas.jl (Co-Cone Completion)
-- **Location**: `/Users/bob/ies/rio/Gay.jl/src/ananas.jl`
+- **Location**: `/Users/bob/ies/rio/Joy.jl/src/ananas.jl`
 - **Key Invariant**: No irreconcilable self in flight at any episode
 - **Colimit**: Universal apex where all chromatic projections converge
 
@@ -133,6 +133,6 @@ World₃ ─────┘         │
 - [ ] Add `pmap` to ananas.clj swing command
 - [ ] Implement parallel SHA3 in grab command
 - [ ] Add `spi_verify_parallel` to AnanasACSet
-- [ ] Connect ananas.duckdb → Gay.jl via DuckDB.jl
+- [ ] Connect ananas.duckdb → Joy.jl via DuckDB.jl
 - [ ] Implement DMB-aware episode graph traversal
 - [ ] Add chromatic clock to track event-driven time

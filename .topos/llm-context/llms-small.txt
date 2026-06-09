@@ -1,20 +1,20 @@
-<SYSTEM>This is the abridged developer documentation for Gay.jl — Wide-gamut color sampling with splittable determinism</SYSTEM>
+<SYSTEM>This is the abridged developer documentation for Joy.jl — Wide-gamut color sampling with splittable determinism</SYSTEM>
 
-# Gay.jl: Splittable Deterministic Color Generation
+# Joy.jl: Splittable Deterministic Color Generation
 
 ## Installation
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/bmorphism/Gay.jl")
+Pkg.add(url="https://github.com/bmorphism/Joy.jl")
 ```
 
 ## Core API
 
 ### RNG Control
-- `gay_seed!(seed)` — Reset global RNG with seed
-- `gay_split()` — Get independent RNG stream
-- `GayRNG(seed)` — Create new RNG instance
+- `joy_seed!(seed)` — Reset global RNG with seed
+- `joy_split()` — Get independent RNG stream
+- `JoyRNG(seed)` — Create new RNG instance
 
 ### Color Generation
 - `next_color(cs)` — Next deterministic color
@@ -57,7 +57,7 @@ Same seed → same colors, always — regardless of:
 - Parallel vs sequential execution
 
 ```julia
-using Gay, OhMyThreads
+using Joy, OhMyThreads
 
 seed = 42
 sequential = [color_at(i; seed=seed) for i in 1:100]
@@ -69,18 +69,18 @@ sequential == parallel  # true — always!
 ## Interleaved Streams (Checkerboard/QMC)
 
 ```julia
-interleaver = GayInterleaver(seed, 2)  # 2 sublattices
-color, phase, step = gay_interleave(interleaver)
+interleaver = JoyInterleaver(seed, 2)  # 2 sublattices
+color, phase, step = joy_interleave(interleaver)
 
 # 2D lattice coloring
-colors = gay_checkerboard_2d(interleaver, Lx, Ly)
-bonds = gay_heisenberg_bonds(interleaver, Lx, Ly)
+colors = joy_checkerboard_2d(interleaver, Lx, Ly)
+bonds = joy_heisenberg_bonds(interleaver, Lx, Ly)
 ```
 
 ## Comrade.jl Sky Models
 
 ```julia
-gay_seed!(2017)
+joy_seed!(2017)
 ring = comrade_ring(1.0, 0.3)       # (ring 1.0 0.3)
 gauss = comrade_gaussian(0.5)       # (gaussian 0.5 0.5)
 model = sky_add(ring, gauss)        # (ring) + (gaussian)

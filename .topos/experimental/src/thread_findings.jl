@@ -41,7 +41,7 @@ export count_threads, fingerprint_threads, lazy_place!
 export demo_thread_findings, run_all_verifications
 
 # Import from parent
-using ..Gay: GAY_SEED, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, splitmix64, xor_fingerprint
 using ..ConceptTensor: ConceptLattice, ConceptMorphism, lattice_fingerprint
 using ..ConceptTensor: concept_to_morphism, trace_morphism
 
@@ -62,8 +62,8 @@ struct ThreadContext
     layer::Int  # Which layer of the SPI tower
 end
 
-ThreadContext(seed::UInt64=GAY_SEED) = ThreadContext(
-    seed, 
+ThreadContext(seed::UInt64=JOY_SEED) = ThreadContext(
+    seed,
     "T-" * string(splitmix64(seed), base=16, pad=16)[1:8],
     nothing,
     now(),
@@ -93,7 +93,7 @@ mutable struct FindingsSet
     findings::Vector{Finding}
     combined_fingerprint::UInt32
     thread_count::Int
-    
+
     FindingsSet() = new(Finding[], UInt32(0), 0)
 end
 
@@ -193,7 +193,7 @@ mutable struct LazyThreadStream
     findings_by_layer::Dict{Int, FindingsSet}
 end
 
-LazyThreadStream(seed::UInt64=GAY_SEED) = LazyThreadStream(
+LazyThreadStream(seed::UInt64=JOY_SEED) = LazyThreadStream(
     seed, 0, ThreadContext[], Dict{Int, FindingsSet}()
 )
 
@@ -204,14 +204,14 @@ Lazily generate the next thread context.
 """
 function next_thread!(stream::LazyThreadStream)
     stream.current_idx += 1
-    
+
     # Deterministic thread ID from seed and index
     thread_hash = splitmix64(stream.seed ⊻ UInt64(stream.current_idx))
     thread_id = "T-" * string(thread_hash, base=16, pad=16)[1:8]
-    
+
     # Assign to layer based on hash
     layer = Int(thread_hash % 6)  # 6 layers in the SPI tower
-    
+
     ctx = ThreadContext(
         stream.seed,
         thread_id,
@@ -219,7 +219,7 @@ function next_thread!(stream::LazyThreadStream)
         now(),
         layer
     )
-    
+
     push!(stream.materialized, ctx)
     ctx
 end
@@ -231,11 +231,11 @@ Lazily place a finding into the appropriate set based on layer.
 """
 function lazy_place!(stream::LazyThreadStream, ctx::ThreadContext, finding::Finding)
     layer = ctx.layer
-    
+
     if !haskey(stream.findings_by_layer, layer)
         stream.findings_by_layer[layer] = FindingsSet()
     end
-    
+
     fs = stream.findings_by_layer[layer]
     push!(fs.findings, finding)
     fs.combined_fingerprint ⊻= finding.fingerprint
@@ -275,7 +275,7 @@ function verify_layer!(layer_name::Symbol, test_fn::Function)
     VerificationMonad{Bool}(function(ctx)
         passed = test_fn(ctx)
         fp = UInt32(splitmix64(ctx.seed ⊻ UInt64(hash(layer_name))) & 0xFFFFFFFF)
-        
+
         finding = Finding(
             layer_name,
             passed,
@@ -283,12 +283,12 @@ function verify_layer!(layer_name::Symbol, test_fn::Function)
             passed ? "◆ $(layer_name) verified" : "◇ $(layer_name) failed",
             ctx.layer
         )
-        
+
         fs = FindingsSet()
         push!(fs.findings, finding)
         fs.combined_fingerprint = fp
         fs.thread_count = 1
-        
+
         (passed, fs)
     end)
 end
@@ -313,7 +313,7 @@ Create verification monad for a specific layer.
 """
 function create_layer_verification(layer::Int)
     layer_name = LAYER_NAMES[layer + 1]
-    
+
     verify_layer!(layer_name, function(ctx)
         # Each layer has a deterministic verification based on seed
         h = splitmix64(ctx.seed ⊻ UInt64(layer * 0x9e3779b97f4a7c15))
@@ -330,14 +330,14 @@ Run all layer verifications in sequence.
 function run_all_verifications(ctx::ThreadContext)
     combined = FindingsSet()
     all_passed = true
-    
+
     for layer in 0:5
         m = create_layer_verification(layer)
         (passed, fs) = run_verification(m, ThreadContext(ctx.seed, ctx.thread_id, ctx.parent_id, ctx.timestamp, layer))
         combined = combined ∪ fs
         all_passed = all_passed && passed
     end
-    
+
     (all_passed, combined)
 end
 
@@ -356,7 +356,7 @@ function distribute(f::Function)
     # f : ctx → (a, FindingsSet)
     # We want: (a, ctx → FindingsSet)
     # This is the key coherence condition for monad composition
-    
+
     function distributed(ctx_outer)
         (a, w) = f(ctx_outer)
         # The writer part becomes a function of context
@@ -367,7 +367,7 @@ function distribute(f::Function)
         end
         (a, reader_w)
     end
-    
+
     distributed
 end
 
@@ -385,33 +385,33 @@ function demo_thread_findings(; n_threads::Int=20)
     println("THREAD FINDINGS: TWO MONAD STRUCTURE")
     println("═" ^ 70)
     println()
-    
+
     # 1. Setup
     println("1. The Two Monads:")
     println("   M₁ = Writer (XOR fingerprint accumulation)")
     println("   M₂ = Reader (thread context access)")
     println("   Combined: ReaderT ThreadContext (Writer FindingsSet)")
     println()
-    
+
     # 2. Create lazy thread stream
     println("2. Creating lazy thread stream...")
-    stream = LazyThreadStream(GAY_SEED)
+    stream = LazyThreadStream(JOY_SEED)
     println("   Initial thread count: $(count_threads(stream))")
     println()
-    
+
     # 3. Lazily materialize threads and place findings
     println("3. Lazily materializing $n_threads threads:")
     for i in 1:n_threads
         ctx = next_thread!(stream)
-        
+
         # Run verification for this thread
         (passed, findings) = run_all_verifications(ctx)
-        
+
         # Place findings lazily by layer
         for f in findings.findings
             lazy_place!(stream, ctx, f)
         end
-        
+
         if i <= 5 || i == n_threads
             println("   $(ctx.thread_id) → layer $(ctx.layer), passed=$passed")
         elseif i == 6
@@ -419,7 +419,7 @@ function demo_thread_findings(; n_threads::Int=20)
         end
     end
     println()
-    
+
     # 4. Count threads by layer
     println("4. Thread counts by layer:")
     total_findings = 0
@@ -431,7 +431,7 @@ function demo_thread_findings(; n_threads::Int=20)
         end
     end
     println()
-    
+
     # 5. Combined fingerprint
     println("5. Combined fingerprint (monoid operation):")
     fp = fingerprint_threads(stream)
@@ -439,20 +439,20 @@ function demo_thread_findings(; n_threads::Int=20)
     println("   Total findings: $total_findings")
     println("   Combined fingerprint: 0x$(string(fp, base=16, pad=8))")
     println()
-    
+
     # 6. Demonstrate distributive law
     println("6. Distributive law δ : M₂ ∘ M₁ → M₁ ∘ M₂:")
     ctx1 = stream.materialized[1]
     ctx2 = stream.materialized[2]
-    
+
     # Original order
     (a1, w1) = run_verification(create_layer_verification(0), ctx1)
     (a2, w2) = run_verification(create_layer_verification(0), ctx2)
-    
+
     # Swapped via distributive law (fingerprints should XOR the same)
     combined_fp = w1.combined_fingerprint ⊻ w2.combined_fingerprint
     println("   ctx1 then ctx2: 0x$(string(combined_fp, base=16, pad=8))")
-    
+
     # Reverse order
     (a2r, w2r) = run_verification(create_layer_verification(0), ctx2)
     (a1r, w1r) = run_verification(create_layer_verification(0), ctx1)
@@ -460,10 +460,10 @@ function demo_thread_findings(; n_threads::Int=20)
     println("   ctx2 then ctx1: 0x$(string(combined_fp_r, base=16, pad=8))")
     println("   Commutative: $(combined_fp == combined_fp_r)")
     println()
-    
+
     # 7. Monad laws verification
     println("7. Monad law verification:")
-    
+
     # Left identity: return a >>= f ≡ f a
     a = true
     f = x -> verify_layer!(:test, _ -> x)
@@ -472,14 +472,14 @@ function demo_thread_findings(; n_threads::Int=20)
     (r1, _) = run_verification(m1, ctx1)
     (r2, _) = run_verification(m2, ctx1)
     println("   Left identity: $(r1 == r2) ◆")
-    
+
     # Right identity: m >>= return ≡ m
     m = verify_layer!(:test2, _ -> true)
     m3 = bind_finding(m, return_finding)
     (r3, w3) = run_verification(m, ctx1)
     (r4, w4) = run_verification(m3, ctx1)
     println("   Right identity: $(r3 == r4) ◆")
-    
+
     println()
     println("═" ^ 70)
     println("THREAD FINDINGS DEMO COMPLETE")

@@ -10,14 +10,14 @@
 # BUMPUS (2021-2024): Compositional structure preservation
 #   "Does SPLITTING preserve the tree structure?" → Adhesion width, Sheaf gluing
 #
-# The synthesis: Gay.jl must satisfy BOTH - statistical quality AND
+# The synthesis: Joy.jl must satisfy BOTH - statistical quality AND
 # compositional coherence under the split() operation.
 # ═══════════════════════════════════════════════════════════════════════════════
 
 module MarsagliaBumpusTests
 
-using ..Gay: gay_seed!, color_at, next_color, gay_split, GayRNG, GAY_SEED
-using ..Gay: GayInterleaver, gay_interleave, SRGB, splitmix64
+using ..Joy: joy_seed!, color_at, next_color, joy_split, JoyRNG, JOY_SEED
+using ..Joy: JoyInterleaver, joy_interleave, SRGB, splitmix64
 using SplittableRandoms: SplittableRandom, split
 using Statistics: mean, std, var
 using Printf: @printf
@@ -41,10 +41,10 @@ follow Poisson(λ) where λ = n³/(4·m) for m = 360·resolution bins.
 
 For colors: m = 3600 (0.1° resolution), n = 512 → λ ≈ 4.0
 """
-function birthday_spacing_test(n::Int=512, seed::Integer=GAY_SEED; 
+function birthday_spacing_test(n::Int=512, seed::Integer=JOY_SEED;
                                 resolution::Float64=0.1, λ_expected::Float64=4.0)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     # Generate hues
     hues = Float64[]
     for i in 1:n
@@ -64,30 +64,30 @@ function birthday_spacing_test(n::Int=512, seed::Integer=GAY_SEED;
         end
         push!(hues, h)
     end
-    
+
     # Discretize to bins
     bins = [round(Int, h / resolution) for h in hues]
     m = round(Int, 360 / resolution)
-    
+
     # Sort and compute spacings
     sort!(bins)
     spacings = diff(bins)
-    
+
     # Count collisions (spacing = 0)
     collisions = count(==(0), spacings)
-    
+
     # Poisson test: P(X = k) = λ^k e^(-λ) / k!
     # For birthday spacings, expected collisions ≈ n²/(2m)
     # This is the birthday problem: P(collision) ≈ n²/(2m) for n << m
     λ = (n^2) / (2.0 * m)
-    
+
     # Chi-square-like p-value approximation
     z_score = (collisions - λ) / sqrt(λ)
     p_value = 1.0 - 0.5 * (1 + erf(abs(z_score) / sqrt(2)))
-    
+
     passed = p_value > 0.01  # 1% significance level
-    
-    (passed=passed, p_value=p_value, collisions=collisions, 
+
+    (passed=passed, p_value=p_value, collisions=collisions,
      expected_λ=λ, z_score=z_score)
 end
 
@@ -100,9 +100,9 @@ For truly random sequence of length n:
 - Expected runs ≈ (2n - 1) / 3
 - Variance ≈ (16n - 29) / 90
 """
-function runs_test(n::Int=1000, seed::Integer=GAY_SEED)
-    gay_seed!(seed)
-    
+function runs_test(n::Int=1000, seed::Integer=JOY_SEED)
+    joy_seed!(seed)
+
     # Generate lightness values
     lightness = Float64[]
     for i in 1:n
@@ -111,11 +111,11 @@ function runs_test(n::Int=1000, seed::Integer=GAY_SEED)
         L = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
         push!(lightness, L)
     end
-    
+
     # Count runs (sequences of consecutive increases or decreases)
     n_runs = 1
     increasing = lightness[2] > lightness[1]
-    
+
     for i in 2:(n-1)
         new_increasing = lightness[i+1] > lightness[i]
         if new_increasing != increasing
@@ -123,18 +123,18 @@ function runs_test(n::Int=1000, seed::Integer=GAY_SEED)
             increasing = new_increasing
         end
     end
-    
+
     # Expected values for random sequence
     μ = (2 * n - 1) / 3
     σ² = (16 * n - 29) / 90
     σ = sqrt(σ²)
-    
+
     z_score = (n_runs - μ) / σ
     p_value = 2 * (1.0 - 0.5 * (1 + erf(abs(z_score) / sqrt(2))))
-    
+
     passed = p_value > 0.01
-    
-    (passed=passed, p_value=p_value, n_runs=n_runs, 
+
+    (passed=passed, p_value=p_value, n_runs=n_runs,
      expected=μ, std_dev=σ, z_score=z_score)
 end
 
@@ -146,39 +146,39 @@ Marsaglia's Overlapping Permutations Test.
 For each window of 5 consecutive colors, determine which of 120 possible
 orderings (by lightness) occurs. Should be uniform.
 """
-function permutation_test(n::Int=1200, seed::Integer=GAY_SEED; window::Int=5)
-    gay_seed!(seed)
-    
+function permutation_test(n::Int=1200, seed::Integer=JOY_SEED; window::Int=5)
+    joy_seed!(seed)
+
     factorial_w = factorial(window)  # 120 for window=5
     counts = zeros(Int, factorial_w)
-    
+
     # Generate colors
     colors = [color_at(i, SRGB(); seed=seed) for i in 1:n]
     lightness = [0.299 * c.r + 0.587 * c.g + 0.114 * c.b for c in colors]
-    
+
     # Count permutation patterns
     for i in 1:(n - window + 1)
         window_L = lightness[i:i+window-1]
         perm = sortperm(window_L)
-        
+
         # Convert permutation to index (Lehmer code)
         idx = permutation_to_index(perm)
         counts[idx] += 1
     end
-    
+
     # Chi-square test
     n_windows = n - window + 1
     expected = n_windows / factorial_w
-    
+
     chi_sq = sum((counts .- expected).^2 ./ expected)
     df = factorial_w - 1
-    
+
     # Approximate p-value using normal approximation for large df
     z = (chi_sq - df) / sqrt(2 * df)
     p_value = 1.0 - 0.5 * (1 + erf(z / sqrt(2)))
-    
+
     passed = p_value > 0.01
-    
+
     (passed=passed, chi_sq=chi_sq, p_value=p_value, df=df,
      observed_patterns=count(>(0), counts))
 end
@@ -202,9 +202,9 @@ Spectral Test: FFT analysis of color sequence.
 
 High peaks at non-zero frequencies indicate periodic structure (bad).
 """
-function spectral_test(n::Int=1024, seed::Integer=GAY_SEED)
-    gay_seed!(seed)
-    
+function spectral_test(n::Int=1024, seed::Integer=JOY_SEED)
+    joy_seed!(seed)
+
     # Generate complex color signal
     signal = ComplexF64[]
     for i in 1:n
@@ -212,17 +212,17 @@ function spectral_test(n::Int=1024, seed::Integer=GAY_SEED)
         # Encode as complex: real=red-blue, imag=green
         push!(signal, complex(c.r - c.b, c.g))
     end
-    
+
     # Simple DFT (in practice use FFTW)
     spectrum = dft(signal)
-    
+
     # Compute power spectrum (skip DC component)
     power = abs2.(spectrum[2:div(n,2)])
-    
+
     # Find maximum peak
     max_peak, peak_idx = findmax(power)
     peak_freq = peak_idx / n
-    
+
     # For random signal, power should be roughly uniform
     mean_power = mean(power)
     # Threshold of 12x mean gives ~0.5% false positive rate (see issue #188)
@@ -230,7 +230,7 @@ function spectral_test(n::Int=1024, seed::Integer=GAY_SEED)
     threshold = mean_power * 12
 
     passed = max_peak < threshold
-    
+
     (passed=passed, max_peak=max_peak, mean_power=mean_power,
      peak_freq=peak_freq, ratio=max_peak/mean_power)
 end
@@ -274,7 +274,7 @@ Build a binary tree of splits, generating colors at each node.
 """
 function build_split_tree(seed::UInt64, max_depth::Int, colors_per_node::Int)
     root = SplitTree(seed, 0)
-    
+
     function build!(node::SplitTree, rng::SplittableRandom, depth::Int)
         # Generate colors at this node
         for _ in 1:colors_per_node
@@ -283,29 +283,29 @@ function build_split_tree(seed::UInt64, max_depth::Int, colors_per_node::Int)
             push!(node.colors, c)
             node.fingerprint ⊻= color_to_u64(c)
         end
-        
+
         if depth < max_depth
             # Split into two children
             left_rng = split(rng)
             right_rng = split(rng)
-            
+
             left_child = SplitTree(node.seed ⊻ UInt64(1) << depth, depth + 1)
             right_child = SplitTree(node.seed ⊻ UInt64(2) << depth, depth + 1)
-            
+
             build!(left_child, left_rng, depth + 1)
             build!(right_child, right_rng, depth + 1)
-            
+
             push!(node.children, left_child)
             push!(node.children, right_child)
         end
     end
-    
+
     rng = SplittableRandom(seed)
     build!(root, rng, 0)
     root
 end
 
-"""Extract random color from an RNG (placeholder - connects to Gay.jl internals)."""
+"""Extract random color from an RNG (placeholder - connects to Joy.jl internals)."""
 function random_color_from_rng(rng)
     # Generate RGB from RNG state
     r = Float64(rand(rng, UInt32)) / typemax(UInt32)
@@ -332,39 +332,39 @@ For a tree decomposition induced by split(), measure the "adhesion"
 
 Bounded adhesion width ⟹ good compositional structure.
 """
-function adhesion_width_test(seed::UInt64=GAY_SEED, depth::Int=4; 
+function adhesion_width_test(seed::UInt64=JOY_SEED, depth::Int=4;
                               colors_per_node::Int=10, max_width::Int=3)
     tree = build_split_tree(seed, depth, colors_per_node)
-    
+
     adhesions = Tuple{Int, Int, Int}[]  # (depth, left_idx, width)
     max_observed_width = 0
-    
+
     function measure_adhesions!(node::SplitTree)
         if length(node.children) >= 2
             left = node.children[1]
             right = node.children[2]
-            
+
             # Adhesion = colors that appear in both subtrees (by fingerprint collision)
             left_fps = Set(color_to_u64(c) for c in collect_all_colors(left))
             right_fps = Set(color_to_u64(c) for c in collect_all_colors(right))
-            
+
             shared = length(intersect(left_fps, right_fps))
             width = shared
-            
+
             push!(adhesions, (node.depth, 1, width))
             max_observed_width = max(max_observed_width, width)
-            
+
             for child in node.children
                 measure_adhesions!(child)
             end
         end
     end
-    
+
     measure_adhesions!(tree)
-    
+
     passed = max_observed_width <= max_width
-    
-    (passed=passed, max_width=max_observed_width, 
+
+    (passed=passed, max_width=max_observed_width,
      adhesions=adhesions, bound=max_width)
 end
 
@@ -383,23 +383,23 @@ end
 Bumpus's Sheaf Gluing Test.
 
 A presheaf F is a sheaf if sections that agree on overlaps can be glued.
-For Gay.jl: colors from different split branches should XOR-glue consistently.
+For Joy.jl: colors from different split branches should XOR-glue consistently.
 
 Gluing condition: F(U ∪ V) ≅ F(U) ×_{F(U∩V)} F(V)
 """
-function sheaf_gluing_test(seed::UInt64=GAY_SEED, n_patches::Int=4)
-    gay_seed!(seed)
-    
+function sheaf_gluing_test(seed::UInt64=JOY_SEED, n_patches::Int=4)
+    joy_seed!(seed)
+
     # Create overlapping "patches" of color indices
     patch_size = 100
     overlap = 20
-    
+
     patches = Vector{Vector{Int}}()
     for i in 1:n_patches
         start = (i - 1) * (patch_size - overlap) + 1
         push!(patches, collect(start:(start + patch_size - 1)))
     end
-    
+
     # Compute section (fingerprint) for each patch
     sections = UInt64[]
     for patch in patches
@@ -410,7 +410,7 @@ function sheaf_gluing_test(seed::UInt64=GAY_SEED, n_patches::Int=4)
         end
         push!(sections, fp)
     end
-    
+
     # Verify gluing: XOR of all sections should equal global fingerprint
     # minus double-counted overlaps
     global_fp = UInt64(0)
@@ -419,10 +419,10 @@ function sheaf_gluing_test(seed::UInt64=GAY_SEED, n_patches::Int=4)
         c = color_at(idx, SRGB(); seed=seed)
         global_fp ⊻= color_to_u64(c)
     end
-    
+
     # Compute what gluing predicts
     glued_fp = reduce(⊻, sections)
-    
+
     # Correct for overlaps (XORed twice)
     for i in 1:(n_patches-1)
         overlap_indices = intersect(patches[i], patches[i+1])
@@ -431,11 +431,11 @@ function sheaf_gluing_test(seed::UInt64=GAY_SEED, n_patches::Int=4)
             glued_fp ⊻= color_to_u64(c)  # Remove double count
         end
     end
-    
+
     gluing_error = count_ones(global_fp ⊻ glued_fp)
     passed = gluing_error == 0
-    
-    (passed=passed, gluing_error=gluing_error, 
+
+    (passed=passed, gluing_error=gluing_error,
      global_fp=global_fp, glued_fp=glued_fp, n_sections=n_patches)
 end
 
@@ -449,23 +449,23 @@ have bounded tree-width when colors come from a splittable RNG.
 
 This tests whether the RNG's algebraic structure induces good decomposability.
 """
-function tree_decomposition_test(seed::UInt64=GAY_SEED, n::Int=100; 
+function tree_decomposition_test(seed::UInt64=JOY_SEED, n::Int=100;
                                   similarity_threshold::Float64=0.1)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     # Generate colors and build similarity graph
     colors = [color_at(i, SRGB(); seed=seed) for i in 1:n]
-    
+
     # Adjacency: connect colors within threshold Euclidean distance
     adj = Dict{Int, Set{Int}}()
     for i in 1:n
         adj[i] = Set{Int}()
     end
-    
+
     for i in 1:n
         for j in (i+1):n
-            dist = sqrt((colors[i].r - colors[j].r)^2 + 
-                       (colors[i].g - colors[j].g)^2 + 
+            dist = sqrt((colors[i].r - colors[j].r)^2 +
+                       (colors[i].g - colors[j].g)^2 +
                        (colors[i].b - colors[j].b)^2)
             if dist < similarity_threshold
                 push!(adj[i], j)
@@ -473,16 +473,16 @@ function tree_decomposition_test(seed::UInt64=GAY_SEED, n::Int=100;
             end
         end
     end
-    
+
     # Compute tree-width via minimum-degree heuristic
     width, bags = minimum_degree_tree_width(adj, n)
-    
+
     # For random colors, expect low tree-width (sparse similarity graph)
     # Bound: sqrt(n) for well-distributed colors
     expected_bound = ceil(Int, sqrt(n))
     passed = width <= expected_bound
-    
-    (passed=passed, width=width, bound=expected_bound, 
+
+    (passed=passed, width=width, bound=expected_bound,
      n_bags=length(bags), avg_bag_size=mean(length.(bags)))
 end
 
@@ -492,12 +492,12 @@ function minimum_degree_tree_width(adj::Dict{Int, Set{Int}}, n::Int)
     remaining = Set(1:n)
     bags = Set{Int}[]
     max_width = 0
-    
+
     while !isempty(remaining)
         # Find minimum degree vertex
         min_deg = typemax(Int)
         min_v = first(remaining)
-        
+
         for v in remaining
             deg = length(adj[v] ∩ remaining)
             if deg < min_deg
@@ -505,13 +505,13 @@ function minimum_degree_tree_width(adj::Dict{Int, Set{Int}}, n::Int)
                 min_v = v
             end
         end
-        
+
         # Create bag
         neighbors = collect(adj[min_v] ∩ remaining)
         bag = Set([min_v; neighbors])
         push!(bags, bag)
         max_width = max(max_width, length(bag) - 1)
-        
+
         # Add fill edges
         for i in 1:length(neighbors)
             for j in (i+1):length(neighbors)
@@ -519,10 +519,10 @@ function minimum_degree_tree_width(adj::Dict{Int, Set{Int}}, n::Int)
                 push!(adj[neighbors[j]], neighbors[i])
             end
         end
-        
+
         delete!(remaining, min_v)
     end
-    
+
     (max_width, bags)
 end
 
@@ -535,44 +535,44 @@ end
 
 Run all Marsaglia-style statistical tests.
 """
-function run_marsaglia_suite(seed::Integer=GAY_SEED)
+function run_marsaglia_suite(seed::Integer=JOY_SEED)
     println("═══════════════════════════════════════════════════════════════")
-    println("  MARSAGLIA TEST SUITE: Statistical Quality of Gay.jl Colors")
+    println("  MARSAGLIA TEST SUITE: Statistical Quality of Joy.jl Colors")
     println("═══════════════════════════════════════════════════════════════")
-    
+
     results = Dict{Symbol, Any}()
-    
+
     print("1. Birthday Spacings Test... ")
     results[:birthday] = birthday_spacing_test(512, seed)
     println(results[:birthday].passed ? "◆ PASS" : "◇ FAIL")
-    @printf("   Collisions: %d (expected λ=%.2f), p=%.4f\n", 
-            results[:birthday].collisions, results[:birthday].expected_λ, 
+    @printf("   Collisions: %d (expected λ=%.2f), p=%.4f\n",
+            results[:birthday].collisions, results[:birthday].expected_λ,
             results[:birthday].p_value)
-    
+
     print("2. Runs Test... ")
     results[:runs] = runs_test(1000, seed)
     println(results[:runs].passed ? "◆ PASS" : "◇ FAIL")
     @printf("   Runs: %d (expected %.1f ± %.1f), p=%.4f\n",
-            results[:runs].n_runs, results[:runs].expected, 
+            results[:runs].n_runs, results[:runs].expected,
             results[:runs].std_dev, results[:runs].p_value)
-    
+
     print("3. Permutation Test... ")
     results[:permutation] = permutation_test(1200, seed)
     println(results[:permutation].passed ? "◆ PASS" : "◇ FAIL")
     @printf("   χ²=%.2f (df=%d), p=%.4f, patterns=%d/120\n",
             results[:permutation].chi_sq, results[:permutation].df,
             results[:permutation].p_value, results[:permutation].observed_patterns)
-    
+
     print("4. Spectral Test... ")
     results[:spectral] = spectral_test(1024, seed)
     println(results[:spectral].passed ? "◆ PASS" : "◇ FAIL")
     @printf("   Peak/Mean ratio: %.2f (threshold: 12.0)\n",
             results[:spectral].ratio)
-    
+
     all_passed = all(r.passed for r in values(results))
     println("───────────────────────────────────────────────────────────────")
     println(all_passed ? "  ALL MARSAGLIA TESTS PASSED ◆" : "  SOME TESTS FAILED ◇")
-    
+
     results
 end
 
@@ -581,36 +581,36 @@ end
 
 Run all Bumpus-style compositional tests.
 """
-function run_bumpus_suite(seed::Integer=GAY_SEED)
+function run_bumpus_suite(seed::Integer=JOY_SEED)
     println("═══════════════════════════════════════════════════════════════")
-    println("  BUMPUS TEST SUITE: Compositional Structure of Gay.jl Splits")
+    println("  BUMPUS TEST SUITE: Compositional Structure of Joy.jl Splits")
     println("═══════════════════════════════════════════════════════════════")
-    
+
     results = Dict{Symbol, Any}()
-    
+
     print("1. Adhesion Width Test... ")
     results[:adhesion] = adhesion_width_test(UInt64(seed), 4)
     println(results[:adhesion].passed ? "◆ PASS" : "◇ FAIL")
     @printf("   Max width: %d (bound: %d)\n",
             results[:adhesion].max_width, results[:adhesion].bound)
-    
+
     print("2. Sheaf Gluing Test... ")
     results[:sheaf] = sheaf_gluing_test(UInt64(seed), 4)
     println(results[:sheaf].passed ? "◆ PASS" : "◇ FAIL")
     @printf("   Gluing error: %d bits, sections: %d\n",
             results[:sheaf].gluing_error, results[:sheaf].n_sections)
-    
+
     print("3. Tree Decomposition Test... ")
     results[:treewidth] = tree_decomposition_test(UInt64(seed), 100)
     println(results[:treewidth].passed ? "◆ PASS" : "◇ FAIL")
     @printf("   Width: %d (bound: %d), bags: %d\n",
             results[:treewidth].width, results[:treewidth].bound,
             results[:treewidth].n_bags)
-    
+
     all_passed = all(r.passed for r in values(results))
     println("───────────────────────────────────────────────────────────────")
     println(all_passed ? "  ALL BUMPUS TESTS PASSED ◆" : "  SOME TESTS FAILED ◇")
-    
+
     results
 end
 
@@ -619,25 +619,25 @@ end
 
 Complete Strong Parallelism Invariance audit combining both perspectives.
 """
-function full_spi_audit(seed::Integer=GAY_SEED)
+function full_spi_audit(seed::Integer=JOY_SEED)
     println("\n")
     println("╔═══════════════════════════════════════════════════════════════╗")
-    println("║     FULL SPI AUDIT: Marsaglia + Bumpus on Gay.jl             ║")
+    println("║     FULL SPI AUDIT: Marsaglia + Bumpus on Joy.jl             ║")
     println("║     Seed: $(lpad(seed, 20))                      ║")
     println("╚═══════════════════════════════════════════════════════════════╝")
     println()
-    
+
     marsaglia = run_marsaglia_suite(seed)
     println()
     bumpus = run_bumpus_suite(seed)
-    
+
     m_pass = all(r.passed for r in values(marsaglia))
     b_pass = all(r.passed for r in values(bumpus))
-    
+
     println()
     println("╔═══════════════════════════════════════════════════════════════╗")
     if m_pass && b_pass
-        println("║  VERDICT: Gay.jl PASSES FULL SPI AUDIT ◆                     ║")
+        println("║  VERDICT: Joy.jl PASSES FULL SPI AUDIT ◆                     ║")
         println("║                                                               ║")
         println("║  • Statistical quality: Marsaglia-approved                    ║")
         println("║  • Compositional structure: Bumpus-certified                  ║")
@@ -648,8 +648,8 @@ function full_spi_audit(seed::Integer=GAY_SEED)
         !b_pass && println("║  • Compositional tests: NEEDS ATTENTION                      ║")
     end
     println("╚═══════════════════════════════════════════════════════════════╝")
-    
-    (marsaglia=marsaglia, bumpus=bumpus, 
+
+    (marsaglia=marsaglia, bumpus=bumpus,
      verdict=m_pass && b_pass ? :PASS : :FAIL)
 end
 
@@ -665,7 +665,7 @@ export genesis_handoff_test, split_correlation_test, run_genesis_suite
 Test statistical independence of Left vs Right split streams.
 Correlation should be ≈ 0 for truly independent streams.
 """
-function split_correlation_test(seed::UInt64=GAY_SEED, n_samples::Int=10000)
+function split_correlation_test(seed::UInt64=JOY_SEED, n_samples::Int=10000)
     rng = SplittableRandom(seed)
 
     left_values = Float64[]
@@ -702,7 +702,7 @@ Test that parent state does not leak to children:
 - Sibling Independence: L ≠ R at each node
 - Collision Freedom: All nodes produce unique fingerprints
 """
-function genesis_handoff_test(seed::UInt64=GAY_SEED, depth::Int=5)
+function genesis_handoff_test(seed::UInt64=JOY_SEED, depth::Int=5)
     fingerprints = Dict{String, UInt64}()
 
     function traverse!(rng, path::String, d::Int)
@@ -763,7 +763,7 @@ end
 
 Run all genesis handoff tests for split independence verification.
 """
-function run_genesis_suite(seed::Integer=GAY_SEED)
+function run_genesis_suite(seed::Integer=JOY_SEED)
     println("═══════════════════════════════════════════════════════════════")
     println("  GENESIS HANDOFF SUITE: Left/Right Split Independence")
     println("═══════════════════════════════════════════════════════════════")
@@ -798,7 +798,7 @@ function erf(x::Float64)
     a4 = -1.453152027
     a5 =  1.061405429
     p  =  0.3275911
-    
+
     sign = x < 0 ? -1 : 1
     x = abs(x)
     t = 1.0 / (1.0 + p * x)

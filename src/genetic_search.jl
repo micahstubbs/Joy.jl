@@ -84,7 +84,7 @@ Tournament selection: pick k random individuals, return best.
     n = length(pop)
     best_idx = rand(1:n)
     best_fit = fit[best_idx]
-    
+
     for _ in 2:k
         idx = rand(1:n)
         if fit[idx] > best_fit
@@ -92,7 +92,7 @@ Tournament selection: pick k random individuals, return best.
             best_fit = fit[idx]
         end
     end
-    
+
     pop[best_idx]
 end
 
@@ -104,10 +104,10 @@ Two-point crossover on 64-bit seeds.
 @inline function crossover(a::UInt64, b::UInt64)::Tuple{UInt64, UInt64}
     p1, p2 = minmax(rand(1:63), rand(1:63))
     mask = ((UInt64(1) << p2) - 1) ⊻ ((UInt64(1) << p1) - 1)
-    
+
     child1 = (a & ~mask) | (b & mask)
     child2 = (b & ~mask) | (a & mask)
-    
+
     (child1, child2)
 end
 
@@ -145,17 +145,17 @@ function island_evolution(
 )
     pop_size = config.population_size ÷ config.n_islands
     n_elite = max(1, round(Int, pop_size * config.elite_fraction))
-    
+
     # Initialize population with deterministic golden ratio spacing
     φ = UInt64(0x9e3779b97f4a7c15)
     population = [UInt64(island_id * 100000 + i) * φ for i in 1:pop_size]
     new_pop = similar(population)
     fit = zeros(Float64, pop_size)
-    
+
     best_seed = population[1]
     best_score = 0.0
     best_gen = 0
-    
+
     # Evaluate initial population
     for i in 1:pop_size
         fit[i] = fitness(population[i], targets)
@@ -165,24 +165,24 @@ function island_evolution(
             best_gen = 0
         end
     end
-    
+
     # Evolution loop
     for gen in 1:config.generations
         # Sort by fitness for elitism
         perm = sortperm(fit, rev=true)
-        
+
         # Preserve elites
         for i in 1:n_elite
             new_pop[i] = population[perm[i]]
         end
-        
+
         # Generate rest via selection + crossover + mutation
         idx = n_elite + 1
         while idx <= pop_size
             # Tournament selection
             parent1 = tournament_select(population, fit, config.tournament_size)
             parent2 = tournament_select(population, fit, config.tournament_size)
-            
+
             # Crossover
             if rand() < config.crossover_rate && idx < pop_size
                 child1, child2 = crossover(parent1, parent2)
@@ -194,10 +194,10 @@ function island_evolution(
                 idx += 1
             end
         end
-        
+
         # Swap populations
         population, new_pop = new_pop, population
-        
+
         # Evaluate new population
         for i in 1:pop_size
             fit[i] = fitness(population[i], targets)
@@ -207,13 +207,13 @@ function island_evolution(
                 best_gen = gen
             end
         end
-        
+
         # Early exit if threshold reached
         if best_score >= config.threshold
             break
         end
     end
-    
+
     (best_seed, best_score, best_gen)
 end
 
@@ -239,21 +239,21 @@ function genetic_search_parallel(
 )
     # Convert targets to tuples for performance
     target_tuples = [(Float64(red(c)), Float64(green(c)), Float64(blue(c))) for c in targets]
-    
+
     n_islands = config.n_islands
-    
+
     # Pre-allocate result slots (each island writes to own slot - no contention)
     island_results = [Ref{Tuple{UInt64, Float64, Int}}((UInt64(0), 0.0, 0)) for _ in 1:n_islands]
-    
+
     # SYNCPOINT 1: Spawn all islands
     tasks = [@spawn begin
         result = island_evolution(i, target_tuples, config)
         island_results[i][] = result
     end for i in 1:n_islands]
-    
+
     # SYNCPOINT 2: Wait for all islands
     foreach(wait, tasks)
-    
+
     # Merge results (pure read)
     results = GeneticSearchResult[]
     for i in 1:n_islands
@@ -261,7 +261,7 @@ function genetic_search_parallel(
         colors = [color_at(j; seed=seed) for j in 1:length(targets)]
         push!(results, GeneticSearchResult(seed, score, gen, i, colors))
     end
-    
+
     sort!(results, by=r -> -r.score)
     results
 end
@@ -316,13 +316,13 @@ function world_genetic_search(;
     )
 )::GeneticSearchWorld
     @debug "Starting genetic search" n_islands=config.n_islands generations=config.generations
-    
+
     elapsed = @elapsed results = genetic_search_parallel(targets; config=config)
-    
+
     target_rgbs = [RGB{Float64}(red(c), green(c), blue(c)) for c in targets]
-    
+
     @debug "Genetic search complete" elapsed=elapsed best_score=results[1].score
-    
+
     GeneticSearchWorld(results, config, target_rgbs, elapsed)
 end
 

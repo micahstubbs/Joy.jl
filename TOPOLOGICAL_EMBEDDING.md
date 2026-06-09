@@ -1,4 +1,4 @@
-# Gay.jl Topological Issue Embedding
+# Joy.jl Topological Issue Embedding
 
 ## Self-Learning Structure
 
@@ -249,13 +249,13 @@ Each issue resolution either:
 ```sql
 -- DuckDB: Find spectral obstructions
 SELECT issue_number, title, labels
-FROM gay_issues
+FROM joy_issues
 WHERE 'sheaf:obstruction' = ANY(labels)
   AND 'spectral:periodicity' = ANY(labels);
 
 -- Find integration opportunities
 SELECT DISTINCT a.issue_number, b.issue_number
-FROM gay_issues a, gay_issues b
+FROM joy_issues a, joy_issues b
 WHERE a.issue_number < b.issue_number
   AND 'integration:sciml' = ANY(a.labels)
   AND 'chromatic:spi' = ANY(b.labels);
@@ -263,7 +263,7 @@ WHERE a.issue_number < b.issue_number
 
 ## Chromatic Identity of Labels
 
-All label colors are generated deterministically using Gay.jl's SplitMix64:
+All label colors are generated deterministically using Joy.jl's SplitMix64:
 
 ```julia
 function color_hex(label::String; seed=1069)
@@ -276,7 +276,7 @@ function color_hex(label::String; seed=1069)
 end
 ```
 
-This ensures **Strong Parallelism Invariance**: any fork of Gay.jl generates identical label colors for identical label names.
+This ensures **Strong Parallelism Invariance**: any fork of Joy.jl generates identical label colors for identical label names.
 
 ---
 

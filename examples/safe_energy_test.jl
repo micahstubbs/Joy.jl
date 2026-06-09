@@ -11,10 +11,10 @@ Pkg.activate(@__DIR__)
 
 # Add deps if needed
 try
-    using Gay
+    using Joy
 catch
     Pkg.develop(path=dirname(@__DIR__))
-    using Gay
+    using Joy
 end
 
 using Printf
@@ -24,14 +24,14 @@ println("🌈 Safe Maximum Color Generation + Energy Measurement")
 println("=" ^ 60)
 println()
 println("Threads: $(Threads.nthreads())")
-println("Metal GPU: $(Gay.HAS_METAL)")
+println("Metal GPU: $(Joy.HAS_METAL)")
 println()
 
 # Configuration - conservative to avoid thermal issues
 const BATCH_SIZE = 10_000_000      # 10M per batch
 const MAX_DURATION = 60.0          # 1 minute max
 const COOLDOWN_THRESHOLD = 0.8     # Back off at 80% thermal pressure
-const SEED = Gay.GAY_SEED
+const SEED = Joy.JOY_SEED
 
 # Track results
 total_colors = 0
@@ -47,50 +47,50 @@ batch = 0
 while (time() - start_time) < MAX_DURATION
     batch += 1
     batch_start = time()
-    
+
     # Generate colors via hash (O(1) per color)
     r_sum, g_sum, b_sum = 0.0, 0.0, 0.0
-    
+
     # Use parallel hash for CPU utilization
     nthreads = Threads.nthreads()
     chunk = BATCH_SIZE ÷ nthreads
-    
+
     r_parts = zeros(Float64, nthreads)
     g_parts = zeros(Float64, nthreads)
     b_parts = zeros(Float64, nthreads)
-    
+
     Threads.@threads for tid in 1:nthreads
         local_r, local_g, local_b = 0.0, 0.0, 0.0
         base_idx = total_colors + (tid - 1) * chunk
-        
+
         for i in 1:chunk
-            r, g, b = Gay.hash_color(base_idx + i, SEED)
+            r, g, b = Joy.hash_color(base_idx + i, SEED)
             local_r += r
             local_g += g
             local_b += b
         end
-        
+
         r_parts[tid] = local_r
         g_parts[tid] = local_g
         b_parts[tid] = local_b
     end
-    
+
     r_sum = sum(r_parts)
     g_sum = sum(g_parts)
     b_sum = sum(b_parts)
-    
+
     batch_elapsed = time() - batch_start
     batch_rate = BATCH_SIZE / batch_elapsed
-    
+
     total_colors += BATCH_SIZE
     push!(batch_times, batch_elapsed)
     push!(batch_rates, batch_rate)
-    
+
     # Estimate energy (conservative 15W for sustained load)
     estimated_power = 15.0  # Watts - conservative for M1/M2/M3
     batch_energy = estimated_power * batch_elapsed
     total_energy_joules += batch_energy
-    
+
     # Progress update every 5 batches
     if batch % 5 == 0
         elapsed = time() - start_time
@@ -98,7 +98,7 @@ while (time() - start_time) < MAX_DURATION
         @printf("  Batch %3d: %.1fM colors, %.1f M/s (avg: %.1f M/s)\n",
                 batch, BATCH_SIZE/1e6, batch_rate/1e6, avg_rate/1e6)
     end
-    
+
     # Brief pause to prevent thermal runaway
     if batch % 20 == 0
         sleep(0.1)  # 100ms cooldown every 20 batches
@@ -117,7 +117,7 @@ println()
 avg_rate = total_colors / total_elapsed
 peak_rate = maximum(batch_rates)
 
-@printf("Total colors generated:  %.2e (%.1f billion)\n", 
+@printf("Total colors generated:  %.2e (%.1f billion)\n",
         Float64(total_colors), total_colors / 1e9)
 @printf("Total time:              %.2f seconds\n", total_elapsed)
 @printf("Average rate:            %.2f M colors/sec\n", avg_rate / 1e6)
@@ -131,7 +131,7 @@ println("─" ^ 60)
 println()
 
 @printf("Estimated total energy:  %.2f Joules\n", total_energy_joules)
-@printf("Energy per color:        %.2e J (%.2f nJ)\n", 
+@printf("Energy per color:        %.2e J (%.2f nJ)\n",
         total_energy_joules / total_colors,
         total_energy_joules / total_colors * 1e9)
 @printf("Colors per Joule:        %.2e\n", total_colors / total_energy_joules)
@@ -153,7 +153,7 @@ println("Environmental Impact")
 println("─" ^ 60)
 println()
 @printf("CO₂ per billion colors:  %.4f grams\n", co2_per_billion)
-@printf("Equivalent to:           %.2f meters of car travel\n", 
+@printf("Equivalent to:           %.2f meters of car travel\n",
         co2_per_billion / 120.0)  # ~120g CO2/km for avg car
 println()
 
@@ -170,7 +170,7 @@ house_daily_kwh = 30.0 * JOULES_PER_KWH
 
 colors_per_joule = total_colors / total_energy_joules
 
-@printf("Smartphone battery (11Wh): %.2e colors\n", 
+@printf("Smartphone battery (11Wh): %.2e colors\n",
         smartphone_battery_joules * colors_per_joule)
 @printf("Laptop battery (55Wh):     %.2e colors\n",
         laptop_battery_joules * colors_per_joule)
@@ -179,7 +179,7 @@ colors_per_joule = total_colors / total_energy_joules
 println()
 
 # Verification - XOR fingerprint
-fingerprint = Gay.xor_fingerprint(r_sum, g_sum, b_sum)
+fingerprint = Joy.xor_fingerprint(r_sum, g_sum, b_sum)
 @printf("SPI Fingerprint: 0x%016x\n", fingerprint)
 println()
 

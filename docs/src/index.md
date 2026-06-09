@@ -1,8 +1,8 @@
-# Gay.jl ◈
+# Joy.jl ◈
 
 **Wide-gamut color sampling with splittable determinism**
 
-Gay.jl provides reproducible color generation using the **Strong Parallelism Invariance (SPI)** pattern from [Pigeons.jl](https://pigeons.run) and [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl).
+Joy.jl provides reproducible color generation using the **Strong Parallelism Invariance (SPI)** pattern from [Pigeons.jl](https://pigeons.run) and [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl).
 
 ## Features
 
@@ -10,13 +10,13 @@ Gay.jl provides reproducible color generation using the **Strong Parallelism Inv
 Same seed = same colors, always — regardless of execution order or parallelism.
 
 ```julia
-using Gay
+using Joy
 
-gay_seed!(42)
+joy_seed!(42)
 c1 = next_color()
 c2 = next_color()
 
-gay_seed!(42)  # Reset
+joy_seed!(42)  # Reset
 @assert next_color() == c1  # Identical!
 ```
 
@@ -51,7 +51,7 @@ pride_flag(:progress)
 Colored S-expressions for VLBI imaging models:
 
 ```julia
-gay_seed!(2017)
+joy_seed!(2017)
 model = sky_add(
     comrade_ring(1.0, 0.3),
     comrade_gaussian(0.5)
@@ -63,10 +63,10 @@ comrade_show(model)
 Reason backwards from observed colors to infer their sources:
 
 ```julia
-using Gay: abduce_invader, simulate_teleportation
+using Joy: abduce_invader, simulate_teleportation
 
 # Simulate an invader's world color
-sim = simulate_teleportation(42, Gay.GAY_SEED)
+sim = simulate_teleportation(42, Joy.JOY_SEED)
 
 # Abduce: given a color, find which invader produced it
 hypotheses = abduce_invader(sim.world; top_k=5)
@@ -79,7 +79,7 @@ See [Abductive Testing](abductive_testing.md) for REPL commands and full API.
 Verify tensor-parallel inference across multiple devices:
 
 ```julia
-using Gay: verify_allgather, verify_pipeline_handoff, ExoCluster
+using Joy: verify_allgather, verify_pipeline_handoff, ExoCluster
 
 # Exo cluster: two MacBooks running OLMo
 cluster = ExoCluster([
@@ -100,11 +100,11 @@ See [Distributed SPI](distributed_spi.md) and [Fault Tolerance](fault_tolerance.
 Constraint propagation with chromatic debugging:
 
 ```julia
-using Gay.PropagatorLisp: @prop_str, cell_value
+using Joy.PropagatorLisp: @prop_str, cell_value
 
 prop"""
 (define-cell x)
-(define-cell y) 
+(define-cell y)
 (define-cell sum)
 
 (constraint-add x y sum)
@@ -122,16 +122,16 @@ See [Propagators](propagators.md) for bidirectional constraints and Lisp DSL.
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/bmorphism/Gay.jl")
+Pkg.add(url="https://github.com/micahstubbs/Joy.jl")
 ```
 
 ## Quick Start
 
 ```julia
-using Gay
+using Joy
 
 # Set seed for reproducibility
-gay_seed!(42)
+joy_seed!(42)
 
 # Generate colors
 c = next_color()           # Single color
@@ -143,7 +143,7 @@ show_palette(palette)
 
 ## Why "Splittable Determinism"?
 
-Traditional RNGs maintain global state that causes race conditions in parallel code. Gay.jl uses **splittable RNGs** where each operation creates an independent child stream:
+Traditional RNGs maintain global state that causes race conditions in parallel code. Joy.jl uses **splittable RNGs** where each operation creates an independent child stream:
 
 ```
 seed(42) → rng₀

@@ -1,7 +1,7 @@
 # Para(Derangeable) × Para(Colorable) × Para(TropicalRing)
 # ═══════════════════════════════════════════════════════════════════════════════
 #
-# The most difficult edge cases for Gay.jl verification:
+# The most difficult edge cases for Joy.jl verification:
 # Computational complexity boundaries as categorical gadgets
 #
 # Reference: "Classic Nintendo Games are (Computationally) Hard"
@@ -41,12 +41,12 @@
 export ParaDerangeable, ParaColorable, ParaTropicalRing
 export ChoiceGadget, MarioLevel, reduce_3sat_to_mario
 export ComplexityClass, verify_spi_at_boundary
-export GayComplexityWitness, hardest_edge_cases
+export JoyComplexityWitness, hardest_edge_cases
 
 using Random
 
-# Import from Gay.jl core
-# using ..Gay: mix64, GAY_SEED, hash_color, xor_fingerprint
+# Import from Joy.jl core
+# using ..Joy: mix64, JOY_SEED, hash_color, xor_fingerprint
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Para(X): Parameterized Category of X-structures
@@ -88,7 +88,7 @@ Generate a derangement respecting the parameter
 """
 function sample_derangement(pd::ParaDerangeable, index::UInt64)
     rng_state = mix64(pd.seed ⊻ index ⊻ UInt64(pd.parity))
-    
+
     # Sattolo's algorithm: guarantees derangement via single cycle
     perm = collect(1:pd.n)
     for i in pd.n:-1:2
@@ -96,10 +96,10 @@ function sample_derangement(pd::ParaDerangeable, index::UInt64)
         j = 1 + Int(rng_state % UInt64(i - 1))  # j ∈ [1, i-1], never i
         perm[i], perm[j] = perm[j], perm[i]
     end
-    
+
     # Verify no fixed points
     @assert all(i != perm[i] for i in 1:pd.n) "Fixed point in derangement!"
-    
+
     return perm
 end
 
@@ -151,7 +151,7 @@ Returns (coloring, success).
 function greedy_coloring(pc::ParaColorable, index::UInt64)
     n = pc.vertices
     colors = zeros(Int, n)
-    
+
     # Deterministic vertex ordering from seed
     rng_state = mix64(pc.seed ⊻ index)
     order = collect(1:n)
@@ -160,7 +160,7 @@ function greedy_coloring(pc::ParaColorable, index::UInt64)
         j = 1 + Int(rng_state % UInt64(i))
         order[i], order[j] = order[j], order[i]
     end
-    
+
     # Greedy coloring
     for v in order
         used = Set{Int}()
@@ -169,20 +169,20 @@ function greedy_coloring(pc::ParaColorable, index::UInt64)
                 push!(used, colors[u])
             end
         end
-        
+
         # Find smallest available color
         c = 1
         while c in used && c <= pc.k
             c += 1
         end
-        
+
         if c > pc.k
             return (colors, false)  # Failed: no valid coloring
         end
-        
+
         colors[v] = c
     end
-    
+
     return (colors, true)
 end
 
@@ -266,13 +266,13 @@ Tropical matrix multiplication
 function trop_matmul(ptr::ParaTropicalRing, A::Matrix{Float64}, B::Matrix{Float64})
     n = size(A, 1)
     C = fill(ptr.use_min ? Inf : -Inf, n, n)
-    
+
     for i in 1:n, j in 1:n
         for k in 1:n
             C[i, j] = trop_add(ptr, C[i, j], trop_mul(A[i, k], B[k, j]))
         end
     end
-    
+
     return C
 end
 
@@ -282,7 +282,7 @@ Tropical closure (Kleene star): all-pairs shortest/longest paths
 function trop_closure(ptr::ParaTropicalRing)
     W = copy(ptr.weights)
     n = ptr.dim
-    
+
     # Floyd-Warshall style iteration
     for k in 1:n
         for i in 1:n, j in 1:n
@@ -290,7 +290,7 @@ function trop_closure(ptr::ParaTropicalRing)
             W[i, j] = trop_add(ptr, W[i, j], via_k)
         end
     end
-    
+
     return W
 end
 
@@ -339,42 +339,42 @@ Each variable x_i creates a choice gadget:
 Each clause creates a "check" gadget that's only traversable if clause is satisfied.
 """
 function reduce_3sat_to_mario(
-    clauses::Vector{Tuple{Int,Int,Int}}, 
-    n_vars::Int; 
+    clauses::Vector{Tuple{Int,Int,Int}},
+    n_vars::Int;
     seed::UInt64=UInt64(0x6761795f636f6c6f)
 )
     gadgets = ChoiceGadget[]
     rng_state = seed
-    
+
     # Variable gadgets (1 to n_vars)
     for i in 1:n_vars
         rng_state = mix64(rng_state)
         color = Int(rng_state % 3) + 1
-        
+
         # Left = true, Right = false
         # Target: next variable or first clause gadget
         left_target = i < n_vars ? i + 1 : n_vars + 1
         right_target = i < n_vars ? i + 1 : n_vars + 1
-        
+
         push!(gadgets, ChoiceGadget(i, left_target, right_target, color))
     end
-    
+
     # Clause gadgets (n_vars + 1 to n_vars + n_clauses)
     for (c_idx, clause) in enumerate(clauses)
         g_id = n_vars + c_idx
         rng_state = mix64(rng_state)
         color = Int(rng_state % 3) + 1
-        
+
         # Next clause or goal
         next_target = c_idx < length(clauses) ? g_id + 1 : n_vars + length(clauses) + 1
-        
+
         push!(gadgets, ChoiceGadget(g_id, next_target, next_target, color))
     end
-    
+
     # Goal gadget
     goal_id = n_vars + length(clauses) + 1
     push!(gadgets, ChoiceGadget(goal_id, goal_id, goal_id, 1))
-    
+
     MarioLevel(gadgets, 1, goal_id, seed)
 end
 
@@ -384,23 +384,23 @@ end
 Check if Mario can reach goal with given variable assignment.
 """
 function is_level_traversable(
-    level::MarioLevel, 
-    assignment::Vector{Bool}, 
+    level::MarioLevel,
+    assignment::Vector{Bool},
     clauses::Vector{Tuple{Int,Int,Int}}
 )
     n_vars = length(assignment)
-    
+
     # Check each clause
     for (l1, l2, l3) in clauses
         v1 = l1 > 0 ? assignment[abs(l1)] : !assignment[abs(l1)]
         v2 = l2 > 0 ? assignment[abs(l2)] : !assignment[abs(l2)]
         v3 = l3 > 0 ? assignment[abs(l3)] : !assignment[abs(l3)]
-        
+
         if !(v1 || v2 || v3)
             return false  # Clause not satisfied → level not traversable
         end
     end
-    
+
     return true
 end
 
@@ -418,12 +418,12 @@ end
 end
 
 """
-    GayComplexityWitness
+    JoyComplexityWitness
 
 A witness for SPI verification at complexity boundaries.
 Contains test cases that stress the determinism guarantees.
 """
-struct GayComplexityWitness
+struct JoyComplexityWitness
     class::ComplexityClass
     seed::UInt64
     iterations::Int
@@ -433,22 +433,22 @@ struct GayComplexityWitness
 end
 
 """
-    verify_spi_at_boundary(class::ComplexityClass, seed::UInt64, n::Int) -> GayComplexityWitness
+    verify_spi_at_boundary(class::ComplexityClass, seed::UInt64, n::Int) -> JoyComplexityWitness
 
 Verify SPI (Strong Parallelism Invariance) at the given complexity boundary.
 
-These are the "hardest edge cases" for Gay.jl:
+These are the "hardest edge cases" for Joy.jl:
 - Same seed must produce same fingerprint
 - Regardless of execution order
 - Even when the underlying problem is NP-complete
 """
 function verify_spi_at_boundary(
-    class::ComplexityClass, 
-    seed::UInt64, 
+    class::ComplexityClass,
+    seed::UInt64,
     n::Int
 )
     fingerprints = UInt32[]
-    
+
     description = if class == P_CLASS
         "Polynomial verification: greedy 2-coloring on bipartite graph"
     elseif class == NP_CLASS
@@ -462,11 +462,11 @@ function verify_spi_at_boundary(
     else
         "PSPACE-complete: QSAT"
     end
-    
+
     # Run multiple times with same seed
     for iter in 1:5
         rng_state = mix64(seed ⊻ UInt64(iter * 0x9e3779b97f4a7c15))
-        
+
         if class == NP_COMPLETE || class == NP_HARD
             # Generate hard instance
             g = SimpleGraph(n)
@@ -478,33 +478,33 @@ function verify_spi_at_boundary(
                     end
                 end
             end
-            
+
             pc = ParaColorable(g, 3; seed=seed)
             colors, success = greedy_coloring(pc, UInt64(iter))
-            
+
             # Compute fingerprint from coloring attempt
             fp = UInt32(0)
             for (i, c) in enumerate(colors)
                 fp = fp ⊻ UInt32(mix64(UInt64(c) ⊻ UInt64(i)) % (1 << 32))
             end
             push!(fingerprints, fp)
-            
+
         elseif class == P_CLASS
             # Easy case: derangement (always solvable)
             pd = ParaDerangeable(:parity, n; seed=seed)
             perm = sample_derangement(pd, UInt64(iter))
-            
+
             fp = UInt32(0)
             for (i, p) in enumerate(perm)
                 fp = fp ⊻ UInt32(mix64(UInt64(p) ⊻ UInt64(i)) % (1 << 32))
             end
             push!(fingerprints, fp)
-            
+
         else
             # Tropical computation (polynomial)
             ptr = ParaTropicalRing(n; seed=seed)
             closure = trop_closure(ptr)
-            
+
             fp = UInt32(0)
             for i in 1:n, j in 1:n
                 if !isinf(closure[i, j])
@@ -514,51 +514,51 @@ function verify_spi_at_boundary(
             push!(fingerprints, fp)
         end
     end
-    
+
     # SPI check: all fingerprints should be identical
     all_same = all(fp == fingerprints[1] for fp in fingerprints)
-    
-    GayComplexityWitness(class, seed, 5, fingerprints, all_same, description)
+
+    JoyComplexityWitness(class, seed, 5, fingerprints, all_same, description)
 end
 
 """
-    hardest_edge_cases(seed::UInt64) -> Vector{GayComplexityWitness}
+    hardest_edge_cases(seed::UInt64) -> Vector{JoyComplexityWitness}
 
-Generate the hardest edge cases for Gay.jl SPI verification.
+Generate the hardest edge cases for Joy.jl SPI verification.
 Tests at every complexity boundary: P, NP, NP-complete, NP-hard, PSPACE.
 """
 function hardest_edge_cases(seed::UInt64=UInt64(0x6761795f636f6c6f))
-    witnesses = GayComplexityWitness[]
-    
+    witnesses = JoyComplexityWitness[]
+
     for class in [P_CLASS, NP_CLASS, NP_COMPLETE, NP_HARD, PSPACE_CLASS, PSPACE_COMPLETE]
         # Small instance for fast verification
         n = class in [P_CLASS, NP_CLASS] ? 20 : 10
-        
+
         witness = verify_spi_at_boundary(class, seed, n)
         push!(witnesses, witness)
-        
+
         println("$(class): $(witness.success ? "◆" : "◇") SPI - $(witness.description)")
     end
-    
+
     # Summary
     all_passed = all(w.success for w in witnesses)
     println()
     println("═" ^ 60)
-    println(all_passed ? "◆ ALL SPI TESTS PASSED AT COMPLEXITY BOUNDARIES" : 
+    println(all_passed ? "◆ ALL SPI TESTS PASSED AT COMPLEXITY BOUNDARIES" :
                          "◇ SPI VIOLATION DETECTED")
     println("═" ^ 60)
-    
+
     return witnesses
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Self-Learning GayACSet: Accumulates examples and metatheory
+# Self-Learning JoyACSet: Accumulates examples and metatheory
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    GayACSet
+    JoyACSet
 
-Attributed C-Set accumulating Gay.jl examples with metatheoretic analysis.
+Attributed C-Set accumulating Joy.jl examples with metatheoretic analysis.
 
 Objects:
 - Examples: specific use cases with seed, fingerprint, complexity class
@@ -569,28 +569,28 @@ Morphisms:
 - Reductions: 3-SAT → Mario, Graph → Coloring, etc.
 - SPI proofs: same seed → same fingerprint witnesses
 """
-mutable struct GayACSet
+mutable struct JoyACSet
     examples::Dict{Symbol, Any}           # name → example data
     metatheories::Dict{Symbol, Function}  # name → metatheory functor
     moments::Vector{Tuple{Symbol, Symbol, String}}  # (ex1, ex2, difference)
     seed::UInt64
-    complexity_witnesses::Vector{GayComplexityWitness}
+    complexity_witnesses::Vector{JoyComplexityWitness}
 end
 
-function GayACSet(; seed::UInt64=UInt64(0x6761795f636f6c6f))
-    GayACSet(
+function JoyACSet(; seed::UInt64=UInt64(0x6761795f636f6c6f))
+    JoyACSet(
         Dict{Symbol, Any}(),
         Dict{Symbol, Function}(),
         Tuple{Symbol, Symbol, String}[],
         seed,
-        GayComplexityWitness[]
+        JoyComplexityWitness[]
     )
 end
 
 """
 Add an example to the ACSet
 """
-function add_example!(acset::GayACSet, name::Symbol, data)
+function add_example!(acset::JoyACSet, name::Symbol, data)
     acset.examples[name] = data
     return acset
 end
@@ -598,7 +598,7 @@ end
 """
 Add a metatheory functor
 """
-function add_metatheory!(acset::GayACSet, name::Symbol, f::Function)
+function add_metatheory!(acset::JoyACSet, name::Symbol, f::Function)
     acset.metatheories[name] = f
     return acset
 end
@@ -606,7 +606,7 @@ end
 """
 Record a moment of difference between examples
 """
-function add_moment!(acset::GayACSet, ex1::Symbol, ex2::Symbol, difference::String)
+function add_moment!(acset::JoyACSet, ex1::Symbol, ex2::Symbol, difference::String)
     push!(acset.moments, (ex1, ex2, difference))
     return acset
 end
@@ -614,35 +614,35 @@ end
 """
 Self-learn: analyze all examples and compute complexity witnesses
 """
-function self_learn!(acset::GayACSet)
-    println("GayACSet Self-Learning...")
+function self_learn!(acset::JoyACSet)
+    println("JoyACSet Self-Learning...")
     println("═" ^ 40)
-    
+
     # Compute complexity witnesses
     acset.complexity_witnesses = hardest_edge_cases(acset.seed)
-    
+
     # Analyze moments of difference
     example_names = collect(keys(acset.examples))
     for i in 1:length(example_names)
         for j in i+1:length(example_names)
             n1, n2 = example_names[i], example_names[j]
             e1, e2 = acset.examples[n1], acset.examples[n2]
-            
+
             # Check for metatheoretic differences
             if haskey(e1, :complexity) && haskey(e2, :complexity)
                 if e1[:complexity] != e2[:complexity]
-                    add_moment!(acset, n1, n2, 
+                    add_moment!(acset, n1, n2,
                         "Complexity class: $(e1[:complexity]) vs $(e2[:complexity])")
                 end
             end
         end
     end
-    
+
     println("\nDiscovered $(length(acset.moments)) moments of difference")
     for (ex1, ex2, diff) in acset.moments
         println("  $ex1 ↔ $ex2: $diff")
     end
-    
+
     return acset
 end
 
@@ -657,74 +657,74 @@ function main()
     println("║  NP-complete / NP-hard / PSPACE Boundary Edge Cases        ║")
     println("╚" * "═" ^ 58 * "╝")
     println()
-    
-    seed = UInt64(0x6761795f636f6c6f)  # GAY_SEED
-    
+
+    seed = UInt64(0x6761795f636f6c6f)  # JOY_SEED
+
     # Create self-learning ACSet
-    acset = GayACSet(; seed=seed)
-    
-    # Add examples from Gay.jl universe
+    acset = JoyACSet(; seed=seed)
+
+    # Add examples from Joy.jl universe
     add_example!(acset, :bisimulation_petri, Dict(
         :description => "Petri net bisimulation colors",
         :complexity => NP_CLASS,
         :file => "examples/bisimulation_petri_colors.jl"
     ))
-    
-    add_example!(acset, :gay_metropolis, Dict(
+
+    add_example!(acset, :joy_metropolis, Dict(
         :description => "Monte Carlo with SPI colors",
         :complexity => P_CLASS,
-        :file => "examples/gay_metropolis.jl"
+        :file => "examples/joy_metropolis.jl"
     ))
-    
+
     add_example!(acset, :derangeable, Dict(
         :description => "Fixed-point-free permutations",
         :complexity => P_CLASS,
         :file => "src/derangeable.jl"
     ))
-    
+
     add_example!(acset, :mario_choice, Dict(
         :description => "Nintendo choice gadget reduction",
         :complexity => NP_COMPLETE,
         :file => "src/para_complexity.jl"
     ))
-    
+
     # Add metatheories
     add_metatheory!(acset, :Para, x -> "Para($x)")
     add_metatheory!(acset, :Galois, x -> "α: $x → ColorSignature")
-    
+
     # Self-learn
     self_learn!(acset)
-    
+
     println()
-    println("GayACSet Summary:")
+    println("JoyACSet Summary:")
     println("  Examples: $(length(acset.examples))")
     println("  Metatheories: $(length(acset.metatheories))")
     println("  Moments of difference: $(length(acset.moments))")
     println("  Complexity witnesses: $(length(acset.complexity_witnesses))")
-    
+
     # Verify Para structures
     println()
     println("Para Structure Verification:")
-    
+
     # Para(Derangeable)
     pd = ParaDerangeable(:even_parity, 6; seed=seed)
     perm = sample_derangement(pd, UInt64(1))
     println("  Para(Derangeable): σ = $perm (no fixed points: $(all(i != perm[i] for i in 1:6) ? "◆" : "◇"))")
-    
+
     # Para(Colorable)
     g = SimpleGraph(5)
     add_edge!(g, 1, 2); add_edge!(g, 2, 3); add_edge!(g, 3, 4); add_edge!(g, 4, 5)
     pc = ParaColorable(g, 3; seed=seed)
     colors, success = greedy_coloring(pc, UInt64(1))
     println("  Para(Colorable): colors = $colors (valid: $(success ? "◆" : "◇"))")
-    
+
     # Para(TropicalRing)
     ptr = ParaTropicalRing(4; seed=seed)
     closure = trop_closure(ptr)
     println("  Para(TropicalRing): closure computed (dim=$(ptr.dim))")
-    
+
     println()
-    println("◈ Gay.jl Complexity Boundary Verification Complete")
+    println("◈ Joy.jl Complexity Boundary Verification Complete")
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

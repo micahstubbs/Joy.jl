@@ -1,4 +1,4 @@
-# Chromatic Propagator: Gay Color-Conserving Constraint Propagation
+# Chromatic Propagator: Joy Color-Conserving Constraint Propagation
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 #   ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -17,9 +17,9 @@
 #   │  RUNTIME SUPPORT:                                                          │
 #   │    Julia   → Native (this file)                                            │
 #   │    Python  → color_logic_py bridge                                         │
-#   │    Rust    → gay-chromatic crate                                           │
-#   │    Clojure → gay.chromatic namespace                                       │
-#   │    Babashka → gay-bb.clj                                                   │
+#   │    Rust    → joy-chromatic crate                                           │
+#   │    Clojure → joy.chromatic namespace                                       │
+#   │    Babashka → joy-bb.clj                                                   │
 #   │                                                                             │
 #   └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -31,9 +31,9 @@ using ..Propagator: p_add, p_mul, p_sub, p_div, c_add, c_mul
 using ..Propagator: Scheduler, run!, initialize_scheduler!, alert_propagator!
 using ..Propagator: TheNothing, TheContradiction, isnothing_prop, is_contradiction
 using ..Propagator: Supported, support_set, SupportSet
-using ..GayEIntegration: GAY_E_SEED, GAY_IGOR_SEED, mix64, gay_seed, gay_color
-using ..GayEIntegration: conserved_combine, DialectColors, lisp_dialect, julia_dialect
-using ..GayEIntegration: ansi_color, ansi_bg, ANSI_RESET, OperatorClass
+using ..JoyEIntegration: JOY_E_SEED, JOY_IGOR_SEED, mix64, joy_seed, joy_color
+using ..JoyEIntegration: conserved_combine, DialectColors, lisp_dialect, julia_dialect
+using ..JoyEIntegration: ansi_color, ansi_bg, ANSI_RESET, OperatorClass
 
 export ChromaticCell, ChromaticEnv, ChromaticCurriculum
 export @cprop_str, chromatic_cell_value, chromatic_tell
@@ -60,8 +60,8 @@ mutable struct ChromaticCell
 end
 
 function ChromaticCell(name::Symbol)
-    seed = gay_seed(name)
-    color = gay_color(seed)
+    seed = joy_seed(name)
+    color = joy_color(seed)
     cell = make_cell(name)
     ChromaticCell(cell, name, color, seed, [])
 end
@@ -90,8 +90,8 @@ struct ChromaticOperator
 end
 
 function ChromaticOperator(name::Symbol, op_class::OperatorClass)
-    seed = mix64(GAY_E_SEED ⊻ gay_seed(name) ⊻ UInt64(Int(op_class)))
-    color = gay_color(seed)
+    seed = mix64(JOY_E_SEED ⊻ joy_seed(name) ⊻ UInt64(Int(op_class)))
+    color = joy_color(seed)
     ChromaticOperator(name, op_class, seed, color)
 end
 
@@ -142,7 +142,7 @@ mutable struct ChromaticEnv
     seed::UInt64
 end
 
-function ChromaticEnv(; dialect=julia_dialect(), seed=GAY_IGOR_SEED)
+function ChromaticEnv(; dialect=julia_dialect(), seed=JOY_IGOR_SEED)
     ChromaticEnv(Dict(), [], dialect, nothing, [], seed)
 end
 
@@ -155,7 +155,7 @@ function get_chromatic_env()
     GLOBAL_CHROMATIC_ENV[]
 end
 
-function reset_chromatic_env!(; dialect=julia_dialect(), seed=GAY_IGOR_SEED)
+function reset_chromatic_env!(; dialect=julia_dialect(), seed=JOY_IGOR_SEED)
     GLOBAL_CHROMATIC_ENV[] = ChromaticEnv(; dialect, seed)
     initialize_scheduler!()
 end
@@ -187,7 +187,7 @@ function chromatic_tell(name::Symbol, value)
     cc = env.cells[name]
     add_content!(cc.cell, value)
     # Log conservation event
-    push!(cc.conservation_history, (:tell, gay_seed(value)))
+    push!(cc.conservation_history, (:tell, joy_seed(value)))
     push!(env.conservation_log, (:tell, true))
 end
 
@@ -204,19 +204,19 @@ function constraint_add_chromatic(a::Symbol, b::Symbol, sum::Symbol)
     cc_a = env.cells[a]
     cc_b = env.cells[b]
     cc_sum = env.cells[sum]
-    
+
     # Check color conservation
     result_color, conserved = color_conserve(cc_a, cc_b, CHROM_ADD)
     push!(env.conservation_log, (:constraint_add, conserved))
-    
+
     # Update sum cell's color based on conservation
     if conserved
         cc_sum.color = result_color
     end
-    
+
     # Create the bidirectional constraint
     c_add(cc_a.cell, cc_b.cell, cc_sum.cell)
-    
+
     conserved
 end
 
@@ -230,16 +230,16 @@ function constraint_mul_chromatic(a::Symbol, b::Symbol, product::Symbol)
     cc_a = env.cells[a]
     cc_b = env.cells[b]
     cc_product = env.cells[product]
-    
+
     result_color, conserved = color_conserve(cc_a, cc_b, CHROM_MUL)
     push!(env.conservation_log, (:constraint_mul, conserved))
-    
+
     if conserved
         cc_product.color = result_color
     end
-    
+
     c_mul(cc_a.cell, cc_b.cell, cc_product.cell)
-    
+
     conserved
 end
 
@@ -261,7 +261,7 @@ struct ColorLogicIO
     color_mappings::Dict{Symbol, Tuple{Float32, Float32, Float32}}
 end
 
-function ColorLogicIO(curriculum_id::String="gay-conservation-69")
+function ColorLogicIO(curriculum_id::String="joy-conservation-69")
     # Default 69-level curriculum matching vibecoding_matrix
     levels = [
         # Foundational (1-23)
@@ -271,7 +271,7 @@ function ColorLogicIO(curriculum_id::String="gay-conservation-69")
         :premise_color, :contradiction_color, :nothing_color, :scheduler_color,
         :cell_network, :propagator_graph, :constraint_web, :bidirectional,
         :interval_color, :amb_choice,
-        
+
         # Intermediate (24-46)
         :stellar_distance, :pythagorean, :ohms_law, :temperature_convert,
         :compound_interest, :pendulum, :spring_mass, :wave_equation,
@@ -279,7 +279,7 @@ function ColorLogicIO(curriculum_id::String="gay-conservation-69")
         :partial_derivative, :gradient_color, :hessian_color, :jacobian_color,
         :tensor_color, :metric_color, :curvature_color, :geodesic_color,
         :parallel_transport, :holonomy_color, :connection_color,
-        
+
         # Advanced (47-69)
         :fiber_bundle, :sheaf_color, :cohomology_color, :homology_color,
         :exact_sequence, :spectral_sequence, :derived_functor, :adjunction_color,
@@ -288,18 +288,18 @@ function ColorLogicIO(curriculum_id::String="gay-conservation-69")
         :graded_monad, :lhott_modality, :linear_color, :affine_color,
         :relevant_color, :unrestricted_color, :conservation_complete
     ]
-    
+
     # Generate color mappings from curriculum levels
     color_mappings = Dict{Symbol, Tuple{Float32, Float32, Float32}}()
     for (i, level) in enumerate(levels)
-        seed = mix64(GAY_E_SEED ⊻ UInt64(i * 1069))
-        color_mappings[level] = gay_color(seed)
+        seed = mix64(JOY_E_SEED ⊻ UInt64(i * 1069))
+        color_mappings[level] = joy_color(seed)
     end
-    
+
     ColorLogicIO("https://color-logic.io", curriculum_id, levels, 1, color_mappings)
 end
 
-function color_logic_curriculum(name::String="gay-conservation-69")
+function color_logic_curriculum(name::String="joy-conservation-69")
     cli = ColorLogicIO(name)
     env = get_chromatic_env()
     env.curriculum = cli
@@ -323,7 +323,7 @@ end
 function verify_curriculum_colors(cli::ColorLogicIO, env::ChromaticEnv)
     # Check that all operations in conservation_log are conserved
     all_conserved = all(x -> x[2], env.conservation_log)
-    
+
     # Return verification result
     (
         level = cli.levels[cli.current_level],
@@ -348,12 +348,12 @@ macro cprop_str(str)
     # Parse and transform like @prop_str but with chromatic operations
     lines = split(str, '\n')
     exprs = []
-    
+
     for line in lines
         line = strip(line)
         isempty(line) && continue
         startswith(line, ';') && continue  # Skip comments
-        
+
         # Parse S-expression-like syntax
         if startswith(line, "(define-cell")
             m = match(r"\(define-cell\s+(\w+)(?:\s+(.+))?\)", line)
@@ -391,7 +391,7 @@ macro cprop_str(str)
             push!(exprs, :(reset_chromatic_env!()))
         end
     end
-    
+
     esc(Expr(:block, exprs...))
 end
 
@@ -406,11 +406,11 @@ Render the propagator network with chromatic colors in ANSI.
 """
 function render_network_chromatic(env::ChromaticEnv=get_chromatic_env())
     lines = String[]
-    
+
     push!(lines, "╔" * "═" ^ 60 * "╗")
     push!(lines, "║  CHROMATIC PROPAGATOR NETWORK                              ║")
     push!(lines, "╠" * "═" ^ 60 * "╣")
-    
+
     # Cells with colors
     push!(lines, "║  CELLS:                                                     ║")
     for (name, cc) in sort(collect(env.cells), by=x->string(x[1]))
@@ -419,14 +419,14 @@ function render_network_chromatic(env::ChromaticEnv=get_chromatic_env())
         color_block = ansi_bg(cc.color) * "  " * ANSI_RESET
         push!(lines, "║    $(rpad(string(name), 12)) = $(rpad(val_str, 10)) $color_block  ║")
     end
-    
+
     # Conservation log
     push!(lines, "╠" * "═" ^ 60 * "╣")
     push!(lines, "║  CONSERVATION LOG:                                          ║")
     conserved_count = count(x -> x[2], env.conservation_log)
     total_count = length(env.conservation_log)
     push!(lines, "║    $conserved_count / $total_count operations conserved" * " " ^ 30 * "║")
-    
+
     # Curriculum status
     if env.curriculum !== nothing
         cli = env.curriculum
@@ -436,9 +436,9 @@ function render_network_chromatic(env::ChromaticEnv=get_chromatic_env())
         push!(lines, "║  CURRICULUM: $(cli.curriculum_id)" * " " ^ 30 * "║")
         push!(lines, "║    Level $(cli.current_level)/$(length(cli.levels)): $level $color_block ║")
     end
-    
+
     push!(lines, "╚" * "═" ^ 60 * "╝")
-    
+
     join(lines, "\n")
 end
 
@@ -454,31 +454,31 @@ Returns verification result compatible with other runtimes.
 """
 function color_conservation_check(operations::Vector{Tuple{Symbol, Any, Any}})
     results = []
-    
+
     for (op, arg1, arg2) in operations
         # Compute expected color from operation
-        c1 = gay_color(gay_seed(arg1))
-        c2 = gay_color(gay_seed(arg2))
-        op_seed = gay_seed(op)
-        
+        c1 = joy_color(joy_seed(arg1))
+        c2 = joy_color(joy_seed(arg2))
+        op_seed = joy_seed(op)
+
         result_color, conserved = conserved_combine(c1, c2, op_seed)
-        
+
         push!(results, (
             operation = op,
             input_colors = (c1, c2),
             result_color = result_color,
             conserved = conserved,
-            parity = UInt8(round(result_color[1] * 255)) ⊻ 
-                     UInt8(round(result_color[2] * 255)) ⊻ 
+            parity = UInt8(round(result_color[1] * 255)) ⊻
+                     UInt8(round(result_color[2] * 255)) ⊻
                      UInt8(round(result_color[3] * 255))
         ))
     end
-    
+
     (
         operations = results,
         all_conserved = all(r -> r.conserved, results),
         total_parity = reduce(⊻, r.parity for r in results; init=UInt8(0)),
-        verification_seed = GAY_E_SEED
+        verification_seed = JOY_E_SEED
     )
 end
 
@@ -500,7 +500,7 @@ function export_color_schema_json(env::ChromaticEnv=get_chromatic_env())
         }"""
         for (name, cc) in env.cells
     ], ",\n    ")
-    
+
     curriculum_json = if env.curriculum !== nothing
         cli = env.curriculum
         """
@@ -513,12 +513,12 @@ function export_color_schema_json(env::ChromaticEnv=get_chromatic_env())
     else
         "\"curriculum\": null"
     end
-    
+
     """
     {
       "schema_version": "1.0",
-      "base_seed": $(GAY_E_SEED),
-      "igor_seed": $(GAY_IGOR_SEED),
+      "base_seed": $(JOY_E_SEED),
+      "igor_seed": $(JOY_IGOR_SEED),
       "cells": [
         $cells_json
       ],
@@ -534,35 +534,35 @@ end
 
 function world_chromatic_propagator()
     reset_chromatic_env!()
-    
+
     # Initialize curriculum
-    cli = color_logic_curriculum("gay-conservation-69")
-    
+    cli = color_logic_curriculum("joy-conservation-69")
+
     # Create chromatic cells
     cprop"""
     (define-cell x)
     (define-cell y)
     (define-cell sum)
-    
+
     (constraint-add x y sum)
-    
+
     (tell x 5)
     (tell sum 12)
     """
-    
+
     run!()
-    
+
     # Verify
     y_val = chromatic_cell_value(:y)
     @assert y_val == 7 "Inferred y should be 7, got $y_val"
-    
+
     # Show network
     println(render_network_chromatic())
-    
+
     # Verify curriculum
     result = verify_curriculum_colors(cli, get_chromatic_env())
     println("\n◈ Curriculum verification: $result")
-    
+
     # Export for cross-runtime
     println("\n📤 Cross-runtime schema:")
     println(export_color_schema_json())

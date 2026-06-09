@@ -31,26 +31,26 @@ export
     # Core types
     DuckLakeConfig, SnapshotConfig, HadamardConstraint,
     TimeTravelWalk, WalkSnapshot,
-    
+
     # Calculation
     max_walks_per_duckdb, total_parallel_walks,
     memory_per_walk_with_snapshots, hadamard_orthogonality_check,
-    
+
     # Execution
     execute_timetravel_walk, parallel_timetravel_walks,
     snapshot_at_checkpoint!, restore_from_snapshot,
-    
+
     # Acausal preservation
     acausal_fingerprint, verify_hadamartyrdom_preserved,
-    
+
     # Demo
-    demo_ducklake_walks
+    world_ducklake_walks
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const DUCKDB_SEED = UInt64(0xDC4DB)
 const MAX_WALK_STEPS = 1069
 
@@ -112,7 +112,7 @@ function SnapshotConfig(max_steps::Int = MAX_WALK_STEPS)
     interval = max_steps ÷ MIN_TIMETRAVEL_POINTS
     # Each snapshot adds ~1.2x overhead (metadata + copy-on-write)
     overhead = 1.2
-    
+
     SnapshotConfig(num, interval, overhead)
 end
 
@@ -141,17 +141,17 @@ function memory_per_walk_with_snapshots(
 )::Int
     # Base walk: steps × 8 bytes (UInt64)
     base_bytes = max_steps * 8
-    
+
     # Each snapshot stores: step data + fingerprint + metadata
     # Snapshot data: checkpoint_interval × 8 bytes
     snapshot_data = snapshot_cfg.checkpoint_interval * 8
-    
+
     # Metadata per snapshot: ~64 bytes (timestamp, version, fingerprint)
     snapshot_meta = 64
-    
+
     # Total per snapshot
     per_snapshot = floor(Int, (snapshot_data + snapshot_meta) * snapshot_cfg.snapshot_overhead_factor)
-    
+
     # Total: base + all snapshots
     base_bytes + (snapshot_cfg.num_snapshots * per_snapshot)
 end
@@ -167,25 +167,25 @@ function max_walks_per_duckdb(
 )
     # Available memory after safety margin
     available_bytes = floor(Int, config.memory_bytes * config.memory_safety_margin)
-    
+
     # Memory per walk with snapshots
     bytes_per_walk = memory_per_walk_with_snapshots(MAX_WALK_STEPS, snapshot_cfg)
-    
+
     # Maximum by memory
     max_by_memory = available_bytes ÷ bytes_per_walk
-    
+
     # Maximum by threads (walks can be parallelized across threads)
     # Each thread can handle multiple walks, but with diminishing returns
     # Optimal: ~100 walks per thread for memory-bound operations
     max_by_threads = config.threads * 100
-    
+
     # Hadamard constraint: walks must be divisible by 4 for H_4 orthogonality
     raw_max = min(max_by_memory, max_by_threads)
     hadamard_aligned = (raw_max ÷ 4) * 4
-    
+
     # Ensure at least 4 walks (minimum for Hadamard H_4)
     final_max = max(4, hadamard_aligned)
-    
+
     (
         max_walks = final_max,
         max_by_memory = max_by_memory,
@@ -210,7 +210,7 @@ Uses H_4 rows to weight each snapshot's contribution.
 """
 function acausal_fingerprint(snapshots::Vector{UInt64})::UInt64
     @assert length(snapshots) == 4 "Need exactly 4 snapshots for H_4"
-    
+
     # Weight each snapshot by corresponding Hadamard row
     result = UInt64(0)
     for row in 1:4
@@ -224,7 +224,7 @@ function acausal_fingerprint(snapshots::Vector{UInt64})::UInt64
         end
         result ⊻= rotl(weighted, (row - 1) * 16)
     end
-    
+
     splitmix64(result)
 end
 
@@ -241,25 +241,25 @@ Matrix should be (4, num_walk_groups) where each column is 4 snapshot fingerprin
 """
 function verify_hadamartyrdom_preserved(fingerprints::Matrix{UInt64})::Bool
     n_groups = size(fingerprints, 2)
-    
+
     for g in 1:n_groups
         snapshots = fingerprints[:, g]
-        
+
         # Check pairwise XOR orthogonality
         # For H_4: (S0 ⊻ S1) should be "orthogonal" to (S2 ⊻ S3)
         # Orthogonality in XOR space: popcount should be ~32 bits (half)
         xor_01 = snapshots[1] ⊻ snapshots[2]
         xor_23 = snapshots[3] ⊻ snapshots[4]
         cross_xor = xor_01 ⊻ xor_23
-        
+
         popcount = count_ones(cross_xor)
-        
+
         # Should be near 32 (±10 for tolerance)
         if popcount < 22 || popcount > 42
             return false  # Hadamartyrdom occurred!
         end
     end
-    
+
     true
 end
 
@@ -296,14 +296,14 @@ function execute_timetravel_walk(
 )::TimeTravelWalk
     steps = Vector{UInt64}(undef, max_steps)
     snapshots = WalkSnapshot[]
-    
+
     state = seed
     checkpoint_interval = snapshot_cfg.checkpoint_interval
-    
+
     for i in 1:max_steps
         state = splitmix64(state)
         steps[i] = state
-        
+
         # Create snapshot at checkpoints
         if i % checkpoint_interval == 0 && length(snapshots) < snapshot_cfg.num_snapshots
             version = length(snapshots) + 1
@@ -311,21 +311,21 @@ function execute_timetravel_walk(
             push!(snapshots, WalkSnapshot(version, i, fp, max(1, i - checkpoint_interval + 1), i))
         end
     end
-    
+
     # Ensure we have exactly 4 snapshots (pad if needed)
     while length(snapshots) < 4
         fp = splitmix64(seed ⊻ UInt64(length(snapshots)))
         push!(snapshots, WalkSnapshot(length(snapshots) + 1, max_steps, fp, 1, max_steps))
     end
-    
+
     # Compute fingerprints
     final_fp = reduce(⊻, steps; init=seed)
     snapshot_fps = [s.fingerprint for s in snapshots[1:4]]
     acausal_fp = acausal_fingerprint(snapshot_fps)
-    
+
     # Verify Hadamard preservation
     hadamard_ok = verify_hadamartyrdom_preserved(reshape(snapshot_fps, 4, 1))
-    
+
     TimeTravelWalk(seed, steps, snapshots, final_fp, acausal_fp, hadamard_ok)
 end
 
@@ -336,17 +336,17 @@ Execute n walks in parallel with time travel support.
 """
 function parallel_timetravel_walks(
     n_walks::Int;
-    base_seed::UInt64 = GAY_SEED,
+    base_seed::UInt64 = JOY_SEED,
     max_steps::Int = MAX_WALK_STEPS
 )::Vector{TimeTravelWalk}
     snapshot_cfg = SnapshotConfig(max_steps)
     walks = Vector{TimeTravelWalk}(undef, n_walks)
-    
+
     Threads.@threads for i in 1:n_walks
         seed = splitmix64(base_seed ⊻ UInt64(i))
         walks[i] = execute_timetravel_walk(seed, max_steps, snapshot_cfg)
     end
-    
+
     walks
 end
 
@@ -357,7 +357,7 @@ Calculate total walks across multiple DuckDB instances.
 """
 function total_parallel_walks(n_duckdb_instances::Int = 1)
     per_db = max_walks_per_duckdb()
-    
+
     (
         walks_per_duckdb = per_db.max_walks,
         total_walks = per_db.max_walks * n_duckdb_instances,
@@ -374,29 +374,29 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_ducklake_walks()
+function world_ducklake_walks()
     println("═══ DUCKLAKE TIME TRAVEL WALKS ═══")
     println()
-    
+
     # System config
     config = DuckLakeConfig()
     snapshot_cfg = SnapshotConfig()
-    
+
     println("DuckDB Configuration:")
     println("  Threads: $(config.threads)")
     println("  Memory: $(round(config.memory_bytes / 1024^3, digits=1)) GB")
     println("  Safety margin: $(config.memory_safety_margin * 100)%")
     println()
-    
+
     println("Snapshot Configuration:")
     println("  Time travel points: $(MIN_TIMETRAVEL_POINTS)")
     println("  Total snapshots: $(snapshot_cfg.num_snapshots) (H_4 Hadamard)")
     println("  Checkpoint interval: $(snapshot_cfg.checkpoint_interval) steps")
     println()
-    
+
     # Calculate max walks
     result = max_walks_per_duckdb(config, snapshot_cfg)
-    
+
     println("Maximum Parallel Walks per DuckDB:")
     println("  By memory: $(result.max_by_memory)")
     println("  By threads: $(result.max_by_threads)")
@@ -404,12 +404,12 @@ function demo_ducklake_walks()
     println("  Bytes per walk: $(result.bytes_per_walk)")
     println("  Total memory: $(round(result.total_memory_gb, digits=2)) GB")
     println()
-    
+
     println("═══ WALK CAPACITY ═══")
     println("  $(result.max_walks) walks × $(result.steps_per_walk) steps = $(result.max_walks * result.steps_per_walk) total steps")
     println("  $(result.max_walks) walks × $(result.snapshots_per_walk) snapshots = $(result.max_walks * result.snapshots_per_walk) total snapshots")
     println()
-    
+
     # Multi-DuckDB scaling
     println("═══ MULTI-DUCKDB SCALING ═══")
     for n_db in [1, 2, 4, 8]
@@ -417,7 +417,7 @@ function demo_ducklake_walks()
         println("  $(n_db) DuckDB: $(total.total_walks) walks, $(round(total.total_memory_gb, digits=1)) GB")
     end
     println()
-    
+
     # Demo walk with verification
     println("═══ HADAMARD ORTHOGONALITY VERIFICATION ═══")
     walks = parallel_timetravel_walks(8; max_steps=69)  # Quick demo
@@ -425,7 +425,7 @@ function demo_ducklake_walks()
     println("  Walks executed: $(length(walks))")
     println("  Hadamard preserved: $(preserved_count)/$(length(walks))")
     println("  Acausal consistency: $(preserved_count == length(walks) ? "✓ MAINTAINED" : "✗ MARTYRDOM DETECTED")")
-    
+
     result
 end
 

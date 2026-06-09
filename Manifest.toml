@@ -1,8 +1,8 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.3"
+julia_version = "1.12.6"
 manifest_format = "2.0"
-project_hash = "04b521071a07b62f380ef46846bcb087cb910b55"
+project_hash = "f0b98488e34324e6b1894972669671f48cda4624"
 
 [[deps.ADTypes]]
 git-tree-sha1 = "f7304359109c768cf32dc5fa2d371565bb63b68a"
@@ -340,22 +340,6 @@ deps = ["Random"]
 uuid = "9fa8497b-333b-5362-9e8d-4d0656e87820"
 version = "1.11.0"
 
-[[deps.Gay]]
-deps = ["Chairmarks", "ColorTypes", "Colors", "Dates", "HTTP", "JSON3", "KernelAbstractions", "LinearAlgebra", "LispSyntax", "OhMyThreads", "ParserCombinator", "Pigeons", "Printf", "REPL", "Random", "ReplMaker", "Sockets", "SparseArrays", "SplittableRandoms", "Statistics", "StructTypes", "Test"]
-path = "."
-uuid = "f3dee6b2-1ce2-4cc9-bfb1-25e98f6f315b"
-version = "0.1.0"
-
-    [deps.Gay.extensions]
-    GayEnzymeExt = "Enzyme"
-    GayMetalExt = "Metal"
-
-    [deps.Gay.weakdeps]
-    AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
-    CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
-    Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
-    Metal = "dde4c033-4e86-420c-a63e-0dd931031962"
-
 [[deps.Graphs]]
 deps = ["ArnoldiMethod", "DataStructures", "Inflate", "LinearAlgebra", "Random", "SimpleTraits", "SparseArrays", "Statistics"]
 git-tree-sha1 = "7eb45fe833a5b7c51cf6d89c5a841d5967e44be3"
@@ -472,6 +456,22 @@ version = "1.14.3"
 
     [deps.JSON3.weakdeps]
     ArrowTypes = "31f734f8-188a-4ce0-8406-c8a06bd891cd"
+
+[[deps.Joy]]
+deps = ["Chairmarks", "ColorTypes", "Colors", "Dates", "HTTP", "JSON3", "KernelAbstractions", "LinearAlgebra", "LispSyntax", "OhMyThreads", "ParserCombinator", "Pigeons", "Printf", "REPL", "Random", "ReplMaker", "Sockets", "SparseArrays", "SplittableRandoms", "Statistics", "StructTypes", "Test"]
+path = "."
+uuid = "1e59f5f4-d0b9-4345-ba06-14c17a752123"
+version = "0.1.0"
+
+    [deps.Joy.extensions]
+    JoyEnzymeExt = "Enzyme"
+    JoyMetalExt = "Metal"
+
+    [deps.Joy.weakdeps]
+    AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
+    CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
+    Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
+    Metal = "dde4c033-4e86-420c-a63e-0dd931031962"
 
 [[deps.JuliaSyntaxHighlighting]]
 deps = ["StyledStrings"]
@@ -688,7 +688,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.5.20"
+version = "2025.11.4"
 
 [[deps.NetworkOptions]]
 uuid = "ca575930-c2e3-43a9-ace4-1e988b2c1908"

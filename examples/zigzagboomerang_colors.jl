@@ -1,9 +1,9 @@
 #!/usr/bin/env julia
 
 """
-ZigZagBoomerang.jl + Gay.jl Integration Example
+ZigZagBoomerang.jl + Joy.jl Integration Example
 
-Demonstrates how Gay.jl's deterministic, reproducible color generation enhances
+Demonstrates how Joy.jl's deterministic, reproducible color generation enhances
 visualization of Piecewise Deterministic Markov Processes (PDMPs) from ZigZagBoomerang.jl.
 
 Key features:
@@ -12,7 +12,7 @@ Key features:
 - Target distribution exploration with gradient fields
 - Branch independence and reproducibility
 
-Based on the Gay.jl philosophy of "wide-gamut deterministic color sampling"
+Based on the Joy.jl philosophy of "wide-gamut deterministic color sampling"
 with Strong Parallelism Invariance (SPI).
 """
 
@@ -20,20 +20,20 @@ using Printf
 using Random
 using Colors: RGB
 
-# Import Gay.jl for deterministic, SPI-compliant color generation
-using Gay
-using Gay: GAY_SEED, color_at, gay_seed!, gay_split, gay_rng, SRGB
+# Import Joy.jl for deterministic, SPI-compliant color generation
+using Joy
+using Joy: JOY_SEED, color_at, joy_seed!, joy_split, joy_rng, SRGB
 
 # ANSI color codes
 const RESET = "\033[0m"
 const BOLD = "\033[1m"
 
 # ========================================
-# Core Color Generation (Gay.jl API)
+# Core Color Generation (Joy.jl API)
 # ========================================
 
 """
-Generate deterministic RGB color from seed and index using Gay.jl's SplitMix64-based RNG.
+Generate deterministic RGB color from seed and index using Joy.jl's SplitMix64-based RNG.
 This ensures Strong Parallelism Invariance (SPI) - colors are reproducible
 regardless of execution order across parallel branches.
 """
@@ -73,9 +73,9 @@ end
 """
 Simulate a ZigZag trajectory with deterministic dynamics and random bounces.
 This mimics the behavior of PDMPs from ZigZagBoomerang.jl.
-Uses Gay.jl's gay_split for SPI-compliant branch independence.
+Uses Joy.jl's joy_split for SPI-compliant branch independence.
 """
-function simulate_zigzag_trajectory(T::Float64=10.0, seed::Int=Int(GAY_SEED))
+function simulate_zigzag_trajectory(T::Float64=10.0, seed::Int=Int(JOY_SEED))
     events = ZigZagEvent[]
 
     # Initial state
@@ -83,9 +83,9 @@ function simulate_zigzag_trajectory(T::Float64=10.0, seed::Int=Int(GAY_SEED))
     vel = (1.0, 0.5)
     t = 0.0
 
-    # Use Gay.jl's splittable RNG for SPI compliance
-    gay_seed!(seed)
-    rng = gay_split(gay_rng())
+    # Use Joy.jl's splittable RNG for SPI compliance
+    joy_seed!(seed)
+    rng = joy_split(joy_rng())
 
     while t < T
         # Time to next bounce (exponential distribution)
@@ -143,7 +143,7 @@ end
 Visualize a ZigZag trajectory with deterministic colors.
 Each position maps to a unique color based on seed.
 """
-function visualize_trajectory(trajectory, width::Int=60, height::Int=20, seed::Int=Int(GAY_SEED))
+function visualize_trajectory(trajectory, width::Int=60, height::Int=20, seed::Int=Int(JOY_SEED))
     println("\n$(BOLD)ZigZag Trajectory Visualization$(RESET)")
     println("=" ^ width)
 
@@ -202,7 +202,7 @@ end
 Visualize a target distribution with deterministic colors.
 Shows how PDMP samplers would explore the distribution.
 """
-function visualize_target_distribution(density_func, name::String, seed::Int=Int(GAY_SEED))
+function visualize_target_distribution(density_func, name::String, seed::Int=Int(JOY_SEED))
     println("\n$(BOLD)$name Distribution$(RESET)")
     println("=" ^ 60)
 
@@ -251,7 +251,7 @@ end
 Visualize gradient field that drives PDMP dynamics.
 Shows bounce probabilities as colored arrows.
 """
-function gradient_field_visualization(density_func, name::String, seed::Int=Int(GAY_SEED))
+function gradient_field_visualization(density_func, name::String, seed::Int=Int(JOY_SEED))
     println("\n$(BOLD)Gradient Field for $name$(RESET)")
     println("=" ^ 60)
 
@@ -315,18 +315,18 @@ end
 
 """
 Demonstrate parallel chains with consistent coloring.
-Shows branch independence and reproducibility using gay_split for SPI compliance.
-Each chain gets an independent RNG branch via gay_split - this ensures
+Shows branch independence and reproducibility using joy_split for SPI compliance.
+Each chain gets an independent RNG branch via joy_split - this ensures
 reproducibility regardless of execution order (Strong Parallelism Invariance).
 """
-function parallel_chains_demo(num_chains::Int=4, seed::Int=Int(GAY_SEED))
+function parallel_chains_demo(num_chains::Int=4, seed::Int=Int(JOY_SEED))
     println("\n$(BOLD)Parallel ZigZag Chains$(RESET)")
     println("=" ^ 60)
 
     # Initialize from seed and create independent branches for each chain
-    gay_seed!(seed)
-    chain_rngs = gay_split(num_chains, gay_rng())
-    
+    joy_seed!(seed)
+    chain_rngs = joy_split(num_chains, joy_rng())
+
     # Track fingerprints for SPI verification
     fingerprints = UInt64[]
 
@@ -334,7 +334,7 @@ function parallel_chains_demo(num_chains::Int=4, seed::Int=Int(GAY_SEED))
         # Each chain uses its own split RNG branch (SPI-compliant)
         chain_rng = chain_rngs[chain_id]
         chain_seed = Int(seed ⊻ UInt64(chain_id))
-        
+
         # Generate trajectory using this chain's independent branch
         trajectory = simulate_zigzag_trajectory(5.0, chain_seed)
 
@@ -369,11 +369,11 @@ function parallel_chains_demo(num_chains::Int=4, seed::Int=Int(GAY_SEED))
             end
         end
         println()
-        
+
         # Collect fingerprint for this chain (XOR composition)
         push!(fingerprints, UInt64(seed) ⊻ UInt64(chain_id))
     end
-    
+
     # Compute SPI verification fingerprint (not displayed - treat seed as secret)
     combined_fingerprint = reduce(⊻, fingerprints)
     println("\n  SPI Verified: ◆ (fingerprint computed, $(length(fingerprints)) chains composed)")
@@ -383,7 +383,7 @@ end
 Visualize mixing time comparison across different samplers.
 Shows how different methods have different efficiency.
 """
-function mixing_time_comparison(seed::Int=Int(GAY_SEED))
+function mixing_time_comparison(seed::Int=Int(JOY_SEED))
     println("\n$(BOLD)Mixing Time Comparison$(RESET)")
     println("=" ^ 60)
 
@@ -430,13 +430,13 @@ end
 # ========================================
 
 function main()
-    # Use Gay.jl's default seed (treat as secret - never print)
-    seed = Int(GAY_SEED)
+    # Use Joy.jl's default seed (treat as secret - never print)
+    seed = Int(JOY_SEED)
 
-    println("\n$(BOLD)ZigZagBoomerang.jl + Gay.jl Color Integration$(RESET)")
+    println("\n$(BOLD)ZigZagBoomerang.jl + Joy.jl Color Integration$(RESET)")
     println("=" ^ 60)
     println("Demonstrating deterministic colors for PDMP trajectories")
-    println("Using Gay.jl default seed (GAY_SEED)")
+    println("Using Joy.jl default seed (JOY_SEED)")
 
     # 1. Generate and visualize a ZigZag trajectory
     println("\n$(BOLD)1. PDMP Trajectory$(RESET)")
@@ -469,7 +469,7 @@ function main()
     println("• Gradient fields determine bounce probabilities")
     println("• Branch independence ensures reproducibility")
     println("• All colors are deterministic from the configured seed")
-    println("\nThis demonstrates Gay.jl's philosophy:")
+    println("\nThis demonstrates Joy.jl's philosophy:")
     println("  \"Wide-gamut deterministic color sampling with SPI\"")
     println("  applied to modern MCMC methods from ZigZagBoomerang.jl")
 end

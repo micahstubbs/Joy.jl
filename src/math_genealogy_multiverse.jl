@@ -50,43 +50,43 @@ using Base.Threads: @threads, @spawn, nthreads
 export
     # Core Types
     MathematiciaN, GenealogyNode, GenealogyEdge, GenealogyGraph,
-    
+
     # SPI Random Walks
-    GayGenealogyWalk, WalkEnsemble, launch_parallel_walks!,
-    
+    JoyGenealogyWalk, WalkEnsemble, launch_parallel_walks!,
+
     # 3-MATCH Coloring
     ThreeMatchColor, TripartiteVertex, balanced_ternary_step!,
-    
+
     # Secret Self Color Game
     SecretSelfColor, ColorReveal, play_secret_game!,
-    
+
     # GMI/NGMI Phase Transitions
     PhaseState, GMI, NGMI, LIMINAL, detect_phase, phase_transition!,
-    
+
     # Black/White Hole Physics
     BlackHoleCompressor, WhiteHoleExpander, hawking_radiation,
-    
+
     # Social Integration
     BlueskyProfile, MathstodonProfile, GitHubProfile,
     fetch_social_data!, aggregate_social_colors,
-    
+
     # Edge Rewriting
     EdgeRewriteRule, shortest_unique_description, rewrite_description!,
-    
+
     # Plurigrid Integration
     PlurigridTile, TileablePattern, find_congruent_tiles,
-    
+
     # Maximum Bandwidth Search
     find_optimal_3tuple, bandwidth_tournament, rank_all_3tuples,
-    
+
     # Demo
-    demo_math_genealogy_multiverse
+    world_math_genealogy_multiverse
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const GENEALOGY_SEED = UInt64(0x47454E45)  # "GENE"
 const BMORPHISM_SEED = UInt64(0xB401F15)
 const PLURIGRID_SEED = UInt64(0x504C5552)  # "PLUR"
@@ -176,40 +176,40 @@ struct MathematiciaN
     institution::String
     year::Int
     field::String
-    
+
     # Chromatic identity
     seed::UInt64
     color::NTuple{3, Float64}
-    
+
     # Secret Self Color (hidden until revealed)
     secret_color::NTuple{3, Float64}
-    
+
     # Social handles
     bluesky::Union{String, Nothing}
     mathstodon::Union{String, Nothing}
     github::Union{String, Nothing}
     personal_url::Union{String, Nothing}
-    
+
     # Shortest unique description
     description::String
 end
 
-function MathematiciaN(id::Int, name::String; 
+function MathematiciaN(id::Int, name::String;
                        institution::String="Unknown",
                        year::Int=0,
                        field::String="Mathematics",
-                       bluesky=nothing, mathstodon=nothing, 
+                       bluesky=nothing, mathstodon=nothing,
                        github=nothing, personal_url=nothing)
     seed = name_to_seed(name) ⊻ UInt64(id)
     color = sm64_color(seed)
-    
+
     # Secret color: derived differently (XOR with institution)
     secret_seed = seed ⊻ name_to_seed(institution) ⊻ UInt64(year)
     secret_color = sm64_color(secret_seed)
-    
+
     # Initial description is just name
     description = name
-    
+
     MathematiciaN(id, name, institution, year, field, seed, color, secret_color,
                   bluesky, mathstodon, github, personal_url, description)
 end
@@ -234,15 +234,15 @@ end
 mutable struct GenealogyGraph
     nodes::Dict{Int, MathematiciaN}
     edges::Vector{GenealogyEdge}
-    
+
     # Adjacency
     advisor_to_students::Dict{Int, Vector{Int}}
     student_to_advisors::Dict{Int, Vector{Int}}
-    
+
     # Fingerprint
     fingerprint::UInt64
     color::NTuple{3, Float64}
-    
+
     # Phase state
     phase::PhaseState
     bandwidth::Float64
@@ -270,18 +270,18 @@ end
 
 function add_edge!(g::GenealogyGraph, edge::GenealogyEdge)
     push!(g.edges, edge)
-    
+
     # Update adjacency
     if !haskey(g.advisor_to_students, edge.advisor_id)
         g.advisor_to_students[edge.advisor_id] = Int[]
     end
     push!(g.advisor_to_students[edge.advisor_id], edge.student_id)
-    
+
     if !haskey(g.student_to_advisors, edge.student_id)
         g.student_to_advisors[edge.student_id] = Int[]
     end
     push!(g.student_to_advisors[edge.student_id], edge.advisor_id)
-    
+
     g.fingerprint ⊻= edge.fingerprint
     g.color = sm64_color(g.fingerprint)
     g
@@ -337,11 +337,11 @@ end
 function balanced_ternary_step!(state::BalancedTernaryState, seed::UInt64)::BalancedTernaryState
     # Next direction from seed
     direction = Int(seed % 3) - 1  # -1, 0, or 1
-    
+
     new_position = state.position + 1
     new_accumulator = state.accumulator + direction
     new_fp = state.fingerprint ⊻ sm64(seed ⊻ UInt64(new_position))
-    
+
     BalancedTernaryState(new_position, direction, new_accumulator, new_fp)
 end
 
@@ -377,34 +377,34 @@ function SecretColorGame(mathematicians::Vector{MathematiciaN})
     for m in mathematicians
         players[m.id] = SecretSelfColor(m.id, m.color, m.secret_color, false, 0)
     end
-    SecretColorGame(players, ColorReveal[], 0, 0.0, GAY_SEED)
+    SecretColorGame(players, ColorReveal[], 0, 0.0, JOY_SEED)
 end
 
 function play_secret_game!(game::SecretColorGame, player_id::Int)
     if !haskey(game.players, player_id)
         return nothing
     end
-    
+
     player = game.players[player_id]
     if player.revealed
         return nothing
     end
-    
+
     game.current_step += 1
-    
+
     # Reveal the secret color
     surprise = sqrt(sum((player.public_color[i] - player.secret_color[i])^2 for i in 1:3))
-    
+
     reveal = ColorReveal(player_id, player.secret_color, game.current_step, surprise)
     push!(game.reveals, reveal)
-    
+
     game.players[player_id] = SecretSelfColor(
         player_id, player.public_color, player.secret_color, true, game.current_step
     )
-    
+
     game.total_surprise += surprise
     game.fingerprint ⊻= sm64(UInt64(player_id) ⊻ UInt64(round(surprise * 1e9)))
-    
+
     reveal
 end
 
@@ -425,11 +425,11 @@ end
 
 function compress_to_black_hole(fps::Vector{UInt64})::BlackHoleCompressor
     compressed = xor_fp(fps)
-    
+
     # Entropy approximation
     entropy_before = log2(length(fps) + 1)
     entropy_after = 0.0  # Single value
-    
+
     # Hawking radiation: partial information leaks
     hawking = UInt64[]
     for (i, fp) in enumerate(fps)
@@ -437,7 +437,7 @@ function compress_to_black_hole(fps::Vector{UInt64})::BlackHoleCompressor
             push!(hawking, sm64(fp ⊻ UInt64(i)))
         end
     end
-    
+
     BlackHoleCompressor(fps, compressed, entropy_before, entropy_after, hawking)
 end
 
@@ -458,7 +458,7 @@ function expand_from_white_hole(seed::UInt64, n::Int)::WhiteHoleExpander
         current = sm64(current ⊻ UInt64(i))
         push!(outputs, current)
     end
-    
+
     fp = xor_fp(outputs)
     WhiteHoleExpander(seed, outputs, n, fp)
 end
@@ -474,10 +474,10 @@ function hawking_radiation(bh::BlackHoleCompressor)::NTuple{3, Float64}
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# GAYMC PARALLEL WALKS
+# JOYMC PARALLEL WALKS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-mutable struct GayGenealogyWalk
+mutable struct JoyGenealogyWalk
     id::Int
     seed::UInt64
     current_node::Int
@@ -486,67 +486,67 @@ mutable struct GayGenealogyWalk
     ternary_state::BalancedTernaryState
     phase::PhaseState
     fingerprint::UInt64
-    
+
     # Self-avoiding constraint
     visited::Set{Int}
-    
+
     # Bandwidth tracking
     bandwidth::Float64
 end
 
-function GayGenealogyWalk(id::Int, start_node::Int; seed::UInt64=GAY_SEED)
+function JoyGenealogyWalk(id::Int, start_node::Int; seed::UInt64=JOY_SEED)
     walk_seed = sm64(seed ⊻ UInt64(id))
     color = sm64_color(walk_seed)
-    
-    GayGenealogyWalk(
+
+    JoyGenealogyWalk(
         id, walk_seed, start_node, [start_node], [color],
         BalancedTernaryState(0, 0, 0, walk_seed),
         LIMINAL, walk_seed, Set([start_node]), 0.5
     )
 end
 
-function step_walk!(walk::GayGenealogyWalk, graph::GenealogyGraph)
+function step_walk!(walk::JoyGenealogyWalk, graph::GenealogyGraph)
     # Get neighbors (both advisors and students)
     neighbors = Int[]
-    
+
     if haskey(graph.advisor_to_students, walk.current_node)
         append!(neighbors, graph.advisor_to_students[walk.current_node])
     end
     if haskey(graph.student_to_advisors, walk.current_node)
         append!(neighbors, graph.student_to_advisors[walk.current_node])
     end
-    
+
     # Filter visited (self-avoiding)
     unvisited = [n for n in neighbors if n ∉ walk.visited]
-    
+
     if isempty(unvisited)
         # Stuck - backtrack or teleport
         walk.phase = NGMI
         return walk
     end
-    
+
     # Balanced ternary step
     walk.ternary_state = balanced_ternary_step!(walk.ternary_state, walk.seed)
     walk.seed = sm64(walk.seed)
-    
+
     # Choose next node based on ternary direction
     idx = mod1(abs(walk.ternary_state.direction) + 1, length(unvisited))
     next_node = unvisited[idx]
-    
+
     # Update state
     walk.current_node = next_node
     push!(walk.path, next_node)
     push!(walk.visited, next_node)
-    
+
     # Color
     new_color = sm64_color(walk.seed ⊻ UInt64(next_node))
     push!(walk.colors, new_color)
-    
+
     # Update bandwidth
     walk.bandwidth = compute_path_bandwidth(walk.colors)
     walk.phase = detect_phase(walk.bandwidth)
     walk.fingerprint ⊻= sm64(UInt64(next_node))
-    
+
     walk
 end
 
@@ -554,7 +554,7 @@ function compute_path_bandwidth(colors::Vector{NTuple{3, Float64}})::Float64
     if length(colors) < 2
         return 0.5
     end
-    
+
     # Diversity measure
     diversity = 0.0
     n = length(colors)
@@ -565,7 +565,7 @@ function compute_path_bandwidth(colors::Vector{NTuple{3, Float64}})::Float64
 end
 
 mutable struct WalkEnsemble
-    walks::Vector{GayGenealogyWalk}
+    walks::Vector{JoyGenealogyWalk}
     graph::GenealogyGraph
     total_steps::Int
     combined_fingerprint::UInt64
@@ -573,15 +573,15 @@ mutable struct WalkEnsemble
     phase_distribution::Dict{PhaseState, Int}
 end
 
-function WalkEnsemble(graph::GenealogyGraph, n_walks::Int; seed::UInt64=GAY_SEED)
+function WalkEnsemble(graph::GenealogyGraph, n_walks::Int; seed::UInt64=JOY_SEED)
     start_nodes = collect(keys(graph.nodes))
-    walks = GayGenealogyWalk[]
-    
+    walks = JoyGenealogyWalk[]
+
     for i in 1:n_walks
         start = isempty(start_nodes) ? 1 : start_nodes[mod1(i, length(start_nodes))]
-        push!(walks, GayGenealogyWalk(i, start; seed=sm64(seed ⊻ UInt64(i))))
+        push!(walks, JoyGenealogyWalk(i, start; seed=sm64(seed ⊻ UInt64(i))))
     end
-    
+
     WalkEnsemble(walks, graph, 0, seed, 0.5, Dict(GMI => 0, NGMI => 0, LIMINAL => 0))
 end
 
@@ -591,20 +591,20 @@ function launch_parallel_walks!(ensemble::WalkEnsemble, n_steps::Int)
             step_walk!(walk, ensemble.graph)
         end
     end
-    
+
     ensemble.total_steps += n_steps
     ensemble.combined_fingerprint = xor_fp([w.fingerprint for w in ensemble.walks])
-    
+
     # Aggregate bandwidth
     bandwidths = [w.bandwidth for w in ensemble.walks]
     ensemble.combined_bandwidth = sum(bandwidths) / length(bandwidths)
-    
+
     # Phase distribution
     ensemble.phase_distribution = Dict(GMI => 0, NGMI => 0, LIMINAL => 0)
     for w in ensemble.walks
         ensemble.phase_distribution[w.phase] += 1
     end
-    
+
     ensemble
 end
 
@@ -629,36 +629,36 @@ const DESCRIPTION_RULES = [
 
 function rewrite_description!(m::MathematiciaN, rules::Vector{EdgeRewriteRule})::String
     desc = "$(m.name) ($(m.field), $(m.institution), $(m.year))"
-    
+
     for rule in rules
         if rule.condition(desc) && occursin(rule.pattern, desc)
             desc = replace(desc, rule.pattern => rule.replacement)
         end
     end
-    
+
     desc
 end
 
 function shortest_unique_description(mathematicians::Vector{MathematiciaN})::Dict{Int, String}
     descriptions = Dict{Int, String}()
-    
+
     for m in mathematicians
         desc = rewrite_description!(m, DESCRIPTION_RULES)
         descriptions[m.id] = desc
     end
-    
+
     # Ensure uniqueness (append ID if collision)
     desc_counts = Dict{String, Int}()
     for (_, desc) in descriptions
         desc_counts[desc] = get(desc_counts, desc, 0) + 1
     end
-    
+
     for (id, desc) in descriptions
         if desc_counts[desc] > 1
             descriptions[id] = "$(desc) #$id"
         end
     end
-    
+
     descriptions
 end
 
@@ -679,9 +679,9 @@ function create_tile(m1::MathematiciaN, m2::MathematiciaN, m3::MathematiciaN; id
     colors = (m1.color, m2.color, m3.color)
     fp = m1.seed ⊻ m2.seed ⊻ m3.seed
     combined = sm64_color(fp)
-    
+
     bandwidth = compute_3tuple_bandwidth([m1.color, m2.color, m3.color])
-    
+
     PlurigridTile(id, (m1.id, m2.id, m3.id), colors, combined, bandwidth, fp)
 end
 
@@ -689,7 +689,7 @@ function compute_3tuple_bandwidth(colors::Vector{NTuple{3, Float64}})::Float64
     if length(colors) < 3
         return 0.0
     end
-    
+
     # Diversity
     diversity = 0.0
     n = 3
@@ -708,7 +708,7 @@ end
 
 function find_congruent_tiles(tiles::Vector{PlurigridTile}; threshold::Float64=0.1)::Vector{Tuple{Int, Int}}
     congruent = Tuple{Int, Int}[]
-    
+
     for i in 1:length(tiles), j in i+1:length(tiles)
         # Congruent if colors are similar
         dist = sqrt(sum((tiles[i].combined_color[k] - tiles[j].combined_color[k])^2 for k in 1:3))
@@ -716,7 +716,7 @@ function find_congruent_tiles(tiles::Vector{PlurigridTile}; threshold::Float64=0
             push!(congruent, (tiles[i].id, tiles[j].id))
         end
     end
-    
+
     congruent
 end
 
@@ -733,22 +733,22 @@ end
 function rank_all_3tuples(mathematicians::Vector{MathematiciaN})::Vector{BandwidthRanking}
     n = length(mathematicians)
     tiles = PlurigridTile[]
-    
+
     tile_id = 0
     for i in 1:n, j in i+1:n, k in j+1:n
         tile_id += 1
         push!(tiles, create_tile(mathematicians[i], mathematicians[j], mathematicians[k]; id=tile_id))
     end
-    
+
     # Sort by bandwidth
     sorted = sort(tiles, by=t -> t.bandwidth, rev=true)
-    
+
     rankings = BandwidthRanking[]
     for (rank, tile) in enumerate(sorted)
         percentile = 100.0 * (1.0 - rank / length(sorted))
         push!(rankings, BandwidthRanking(tile, rank, percentile))
     end
-    
+
     rankings
 end
 
@@ -760,7 +760,7 @@ end
 function bandwidth_tournament(mathematicians::Vector{MathematiciaN}; rounds::Int=10)::Vector{PlurigridTile}
     # Tournament: keep top performers each round
     rankings = rank_all_3tuples(mathematicians)
-    
+
     # Return top `rounds` tiles
     [r.tile for r in rankings[1:min(rounds, length(rankings))]]
 end
@@ -816,7 +816,7 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_math_genealogy_multiverse()
+function world_math_genealogy_multiverse()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════════════╗")
     println("║  MATH GENEALOGY MULTIVERSE                                                        ║")
@@ -824,12 +824,12 @@ function demo_math_genealogy_multiverse()
     println("║  Secret Self Color Game × GMI/NGMI Phase Transitions × Black/White Hole Physics  ║")
     println("╚═══════════════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # ─── Create sample genealogy ───
     println("─── Creating Mathematical Genealogy Graph ───")
-    
+
     graph = GenealogyGraph()
-    
+
     # Famous mathematicians with Russian names (from previous work)
     mathematicians = [
         MathematiciaN(1, "Kolmogorov"; institution="Moscow State", year=1931, field="Probability"),
@@ -845,11 +845,11 @@ function demo_math_genealogy_multiverse()
         MathematiciaN(11, "Kontsevich"; institution="Moscow State", year=1992, field="Math Physics"),
         MathematiciaN(12, "Voevodsky"; institution="Moscow State", year=1992, field="Algebraic Geometry"),
     ]
-    
+
     for m in mathematicians
         add_mathematician!(graph, m)
     end
-    
+
     # Add genealogy edges
     add_edge!(graph, GenealogyEdge(mathematicians[3], mathematicians[2]))  # Chebyshev → Markov
     add_edge!(graph, GenealogyEdge(mathematicians[2], mathematicians[4]))  # Markov → Lyapunov
@@ -857,12 +857,12 @@ function demo_math_genealogy_multiverse()
     add_edge!(graph, GenealogyEdge(mathematicians[1], mathematicians[8]))  # Kolmogorov → Sinai
     add_edge!(graph, GenealogyEdge(mathematicians[7], mathematicians[10])) # Arnold → Perelman (indirect)
     add_edge!(graph, GenealogyEdge(mathematicians[5], mathematicians[11])) # Gelfand → Kontsevich (style)
-    
+
     println("  Nodes: $(length(graph.nodes))")
     println("  Edges: $(length(graph.edges))")
     println("  Graph fingerprint: 0x$(string(graph.fingerprint, base=16))")
     println()
-    
+
     # ─── 3-MATCH Coloring ───
     println("─── 3-MATCH Coloring ───")
     for m in mathematicians[1:5]
@@ -870,11 +870,11 @@ function demo_math_genealogy_multiverse()
         println("  $(m.name): $(color)")
     end
     println()
-    
+
     # ─── Secret Self Color Game ───
     println("─── Secret Self Color Game ───")
     game = SecretColorGame(mathematicians)
-    
+
     for m in mathematicians[1:3]
         reveal = play_secret_game!(game, m.id)
         if reveal !== nothing
@@ -886,14 +886,14 @@ function demo_math_genealogy_multiverse()
     end
     println("  Total surprise: $(round(game.total_surprise, digits=3))")
     println()
-    
+
     # ─── Parallel Walks ───
-    println("─── Launching Maximally Parallel GayMC Walks ───")
+    println("─── Launching Maximally Parallel JoyMC Walks ───")
     println("  Threads available: $(nthreads())")
-    
-    ensemble = WalkEnsemble(graph, 16; seed=GAY_SEED)
+
+    ensemble = WalkEnsemble(graph, 16; seed=JOY_SEED)
     launch_parallel_walks!(ensemble, 50)
-    
+
     println("  Total walks: $(length(ensemble.walks))")
     println("  Total steps: $(ensemble.total_steps)")
     println("  Combined bandwidth: $(round(ensemble.combined_bandwidth, digits=4))")
@@ -903,27 +903,27 @@ function demo_math_genealogy_multiverse()
         println("    $(phase): $count walks")
     end
     println()
-    
+
     # ─── Black/White Hole Physics ───
     println("─── Black/White Hole Information Physics ───")
-    
+
     fps = [m.seed for m in mathematicians]
     bh = compress_to_black_hole(fps)
-    
+
     println("  Black Hole compression: $(length(bh.inputs)) → 1")
     println("  Hawking radiation bits: $(length(bh.hawking_bits))")
     println("  Hawking color: RGB$(Int.(round.(hawking_radiation(bh) .* 255)))")
-    
+
     wh = expand_from_white_hole(bh.compressed, 10)
     println("  White Hole expansion: 1 → $(wh.expansion_factor)")
     println("  Expansion fingerprint: 0x$(string(wh.fingerprint, base=16))")
     println()
-    
+
     # ─── Bandwidth Tournament ───
     println("─── 3-Tuple Bandwidth Tournament ───")
-    
+
     top_tiles = bandwidth_tournament(mathematicians; rounds=5)
-    
+
     for (rank, tile) in enumerate(top_tiles)
         m1 = graph.nodes[tile.mathematician_ids[1]]
         m2 = graph.nodes[tile.mathematician_ids[2]]
@@ -932,16 +932,16 @@ function demo_math_genealogy_multiverse()
         println("       Bandwidth: $(round(tile.bandwidth, digits=4))")
     end
     println()
-    
+
     # ─── Shortest Unique Descriptions ───
     println("─── Shortest Unique Descriptions (Edge Rewriting) ───")
-    
+
     descs = shortest_unique_description(mathematicians)
     for (id, desc) in collect(descs)[1:5]
         println("  $id: $desc")
     end
     println()
-    
+
     # ─── Summary ───
     println("═══════════════════════════════════════════════════════════════════════════════════")
     println("  SUMMARY: Maximally Parallel Mathematical Genealogy")
@@ -958,7 +958,7 @@ function demo_math_genealogy_multiverse()
     println()
     println("  \"Every mathematician has a Secret Self Color. The genealogy is the walk.\"")
     println("═══════════════════════════════════════════════════════════════════════════════════")
-    
+
     (graph=graph, ensemble=ensemble, game=game, top_tiles=top_tiles)
 end
 

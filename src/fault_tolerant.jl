@@ -10,7 +10,7 @@
 #   - Property-based testing with deterministic replay
 #
 # USAGE:
-#   using Gay: FaultTolerant
+#   using Joy: FaultTolerant
 #   cluster = FaultTolerant.SimulatedCluster(devices, n_layers)
 #   FaultTolerant.inject!(cluster, :bit_flip, device=0, n_bits=10)
 #   results = FaultTolerant.run_inference!(cluster)
@@ -18,7 +18,7 @@
 
 module FaultTolerant
 
-using ..Gay: GAY_SEED, hash_color, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64, xor_fingerprint
 using ..TensorParallel: TensorPartition, expected_fingerprint, ExoPartition, create_exo_partitions
 using Random
 using Dates
@@ -49,8 +49,8 @@ struct GaloisConnection
     palette_size::Int
     palette::Vector{Tuple{Float32, Float32, Float32}}
     representatives::Dict{Int, Int}  # color_index → token that hashes to it
-    
-    function GaloisConnection(seed::Integer=GAY_SEED; palette_size::Int=226)
+
+    function GaloisConnection(seed::Integer=JOY_SEED; palette_size::Int=226)
         palette = [hash_color(UInt64(seed), UInt64(i)) for i in 0:palette_size-1]
         representatives = _build_representatives(UInt64(seed), palette_size)
         new(UInt64(seed), palette_size, palette, representatives)
@@ -63,7 +63,7 @@ Build a table of tokens that hash to each color index.
 function _build_representatives(seed::UInt64, palette_size::Int)
     representatives = Dict{Int, Int}()
     token = 0
-    
+
     while length(representatives) < palette_size && token < palette_size * 100
         # Hash this event
         h = seed ⊻ (UInt64(token) * 0x9e3779b97f4a7c15) ⊻
@@ -71,14 +71,14 @@ function _build_representatives(seed::UInt64, palette_size::Int)
                    (UInt64(1) * 0xc4ceb9fe1a85ec53)    # dim=1
         h = splitmix64(h)
         color_idx = Int(h % palette_size)
-        
+
         if !haskey(representatives, color_idx)
             representatives[color_idx] = token
         end
-        
+
         token += 1
     end
-    
+
     representatives
 end
 
@@ -100,7 +100,7 @@ struct Color
     r::Float32
     g::Float32
     b::Float32
-    
+
     function Color(index::Int, rgb::Tuple{Float32, Float32, Float32})
         new(index, rgb[1], rgb[2], rgb[3])
     end
@@ -192,7 +192,7 @@ mutable struct FaultInjector
     rng::MersenneTwister
     active_faults::Vector{FaultType}
     fault_history::Vector{Tuple{DateTime, FaultType, Symbol}}  # (time, fault, :injected/:healed)
-    
+
     FaultInjector(seed::Integer=42) = new(MersenneTwister(seed), FaultType[], Tuple{DateTime, FaultType, Symbol}[])
 end
 
@@ -298,9 +298,9 @@ end
 Create a simulated cluster.
 """
 function SimulatedCluster(devices::Vector{Tuple{String, Float64}}, n_layers::Int;
-                          seed::Integer=GAY_SEED, n_tokens::Int=128, hidden_dim::Int=4096)
+                          seed::Integer=JOY_SEED, n_tokens::Int=128, hidden_dim::Int=4096)
     partitions = create_exo_partitions(devices, n_layers)
-    
+
     device_states = Dict{Int, DeviceState}()
     for p in partitions
         expected_fp = UInt32(0)
@@ -308,7 +308,7 @@ function SimulatedCluster(devices::Vector{Tuple{String, Float64}}, n_layers::Int
             layer_fp = expected_fingerprint(seed, n_tokens, hidden_dim; layer=layer)
             expected_fp ⊻= layer_fp
         end
-        
+
         device_states[p.device_id] = DeviceState(
             p.device_id,
             p.device_name,
@@ -320,7 +320,7 @@ function SimulatedCluster(devices::Vector{Tuple{String, Float64}}, n_layers::Int
             false
         )
     end
-    
+
     SimulatedCluster(
         devices, n_layers, UInt64(seed), n_tokens, hidden_dim,
         partitions, device_states, FaultInjector(), GaloisConnection(seed)
@@ -332,7 +332,7 @@ end
 
 Convenience function to inject faults.
 """
-function inject!(cluster::SimulatedCluster, fault_type::Symbol; 
+function inject!(cluster::SimulatedCluster, fault_type::Symbol;
                  device::Int=0, n_bits::Int=1, probability::Float64=1.0,
                  partition_a::Set{Int}=Set{Int}(), partition_b::Set{Int}=Set{Int}(),
                  delay_ms::Float64=100.0)
@@ -366,11 +366,11 @@ Simulate distributed inference with optional fault injection.
 """
 function run_inference!(cluster::SimulatedCluster; with_faults::Bool=false)
     results = Dict{Int, UInt32}()
-    
+
     for (device_id, state) in cluster.device_states
         # Generate synthetic hidden states
         hidden = randn(Float32, cluster.n_tokens, cluster.hidden_dim)
-        
+
         # Apply SPI coloring for each layer
         for layer in state.layer_range
             for t in 1:cluster.n_tokens
@@ -382,7 +382,7 @@ function run_inference!(cluster::SimulatedCluster; with_faults::Bool=false)
                     hidden[t, d] += r * Float32(1e-7)
                 end
             end
-            
+
             # Track colors bidirectionally
             for t in 1:min(10, cluster.n_tokens)
                 event = Event(cluster.seed, t, layer, 1)
@@ -390,18 +390,18 @@ function run_inference!(cluster::SimulatedCluster; with_faults::Bool=false)
                 push!(state.color_history, (layer, t, color))
             end
         end
-        
+
         # Apply faults if enabled
         if with_faults
             apply_to_tensor!(cluster.fault_injector, hidden, device_id)
         end
-        
+
         # Compute fingerprint
         fp = xor_fingerprint(hidden)
         state.current_fingerprint = fp
         results[device_id] = fp
     end
-    
+
     results
 end
 
@@ -413,7 +413,7 @@ Verify all devices and return (all_pass, error_details).
 function verify!(cluster::SimulatedCluster)
     all_pass = true
     errors = Dict{Int, String}()
-    
+
     for (device_id, state) in cluster.device_states
         if state.current_fingerprint != state.expected_fingerprint
             all_pass = false
@@ -422,7 +422,7 @@ function verify!(cluster::SimulatedCluster)
                                "got 0x$(string(state.current_fingerprint, base=16, pad=8))"
         end
     end
-    
+
     (all_pass, errors)
 end
 
@@ -433,12 +433,12 @@ Verify Galois connection invariants at all tracked points.
 """
 function verify_galois_invariants!(cluster::SimulatedCluster)
     errors = String[]
-    
+
     # Verify closure for all colors in palette
     if !verify_all_closures(cluster.galois)
         push!(errors, "Galois closure property violated")
     end
-    
+
     # Verify color tracking history
     for (device_id, state) in cluster.device_states
         for (layer, token, color) in state.color_history
@@ -450,7 +450,7 @@ function verify_galois_invariants!(cluster::SimulatedCluster)
             end
         end
     end
-    
+
     (isempty(errors), errors)
 end
 
@@ -468,7 +468,7 @@ mutable struct BidirectionalTracker
     proof_log::Vector{Dict{Symbol, Any}}
 end
 
-BidirectionalTracker(seed::Integer=GAY_SEED) = BidirectionalTracker(
+BidirectionalTracker(seed::Integer=JOY_SEED) = BidirectionalTracker(
     GaloisConnection(seed),
     Dict{Tuple{Int, Int, Int}, Color}(),
     Dict{Tuple{Int, Int, Int}, Color}(),
@@ -481,13 +481,13 @@ BidirectionalTracker(seed::Integer=GAY_SEED) = BidirectionalTracker(
 Track color in forward pass.
 """
 function track_forward!(tracker::BidirectionalTracker, layer::Int, token::Int, dim::Int;
-                        seed::Integer=GAY_SEED)
+                        seed::Integer=JOY_SEED)
     event = Event(UInt64(seed), token, layer, dim)
     color = alpha(tracker.galois, event)
-    
+
     key = (layer, token, dim)
     tracker.forward_colors[key] = color
-    
+
     push!(tracker.proof_log, Dict(
         :direction => :forward,
         :layer => layer,
@@ -496,7 +496,7 @@ function track_forward!(tracker::BidirectionalTracker, layer::Int, token::Int, d
         :color_idx => color.index,
         :galois_closure => verify_closure(tracker.galois, color)
     ))
-    
+
     color
 end
 
@@ -506,19 +506,19 @@ end
 Track color in backward pass.
 """
 function track_backward!(tracker::BidirectionalTracker, layer::Int, token::Int, dim::Int;
-                         seed::Integer=GAY_SEED)
+                         seed::Integer=JOY_SEED)
     event = Event(UInt64(seed), token, layer, dim)
     color = alpha(tracker.galois, event)
-    
+
     key = (layer, token, dim)
     tracker.backward_colors[key] = color
-    
+
     consistent = if haskey(tracker.forward_colors, key)
         tracker.forward_colors[key].index == color.index
     else
         true
     end
-    
+
     push!(tracker.proof_log, Dict(
         :direction => :backward,
         :layer => layer,
@@ -528,7 +528,7 @@ function track_backward!(tracker::BidirectionalTracker, layer::Int, token::Int, 
         :galois_closure => verify_closure(tracker.galois, color),
         :forward_consistent => consistent
     ))
-    
+
     color
 end
 
@@ -539,7 +539,7 @@ Verify all forward/backward color pairs are consistent.
 """
 function verify_consistency!(tracker::BidirectionalTracker)
     errors = String[]
-    
+
     common_keys = intersect(keys(tracker.forward_colors), keys(tracker.backward_colors))
     for key in common_keys
         fwd = tracker.forward_colors[key]
@@ -550,7 +550,7 @@ function verify_consistency!(tracker::BidirectionalTracker)
                          "forward=$(fwd.index), backward=$(bwd.index)")
         end
     end
-    
+
     (isempty(errors), errors)
 end
 
@@ -559,7 +559,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    verify_with_fault_injection(cluster::SimulatedCluster; 
+    verify_with_fault_injection(cluster::SimulatedCluster;
                                  fault_types::Vector{Symbol}=[:bit_flip],
                                  n_iterations::Int=10) -> Dict
 
@@ -575,14 +575,14 @@ function verify_with_fault_injection(cluster::SimulatedCluster;
         :false_negatives => 0,
         :galois_violations => 0
     )
-    
+
     for i in 1:n_iterations
         # Clear previous state
         heal_all!(cluster)
         for state in values(cluster.device_states)
             empty!(state.color_history)
         end
-        
+
         # Randomly inject faults
         inject_faults = rand() < 0.5
         if inject_faults
@@ -590,14 +590,14 @@ function verify_with_fault_injection(cluster::SimulatedCluster;
             device = rand(0:length(cluster.devices)-1)
             inject!(cluster, fault_type; device=device, n_bits=rand(1:20))
         end
-        
+
         # Run inference
         run_inference!(cluster; with_faults=inject_faults)
-        
+
         # Verify
         pass, errors = verify!(cluster)
         galois_ok, galois_errors = verify_galois_invariants!(cluster)
-        
+
         # Categorize results
         if inject_faults && !pass
             results[:detections] += 1
@@ -606,15 +606,15 @@ function verify_with_fault_injection(cluster::SimulatedCluster;
         elseif inject_faults && pass
             results[:false_negatives] += 1
         end
-        
+
         if !galois_ok
             results[:galois_violations] += 1
         end
     end
-    
+
     results[:detection_rate] = results[:detections] / max(1, results[:detections] + results[:false_negatives])
     results[:false_positive_rate] = results[:false_positives] / n_iterations
-    
+
     results
 end
 
@@ -674,7 +674,7 @@ function world_fault_tolerant(;
     )
 
     # Bidirectional tracking
-    tracker = BidirectionalTracker(GAY_SEED)
+    tracker = BidirectionalTracker(JOY_SEED)
     for layer in 1:4
         for token in 1:10
             track_forward!(tracker, layer, token, 1)

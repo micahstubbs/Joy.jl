@@ -15,8 +15,8 @@
 #
 # Spoiler: Yes. That's the SPI guarantee.
 
-using Gay
-using Gay: ka_colors, ka_colors!, xor_fingerprint, hash_color, set_backend!, get_backend
+using Joy
+using Joy: ka_colors, ka_colors!, xor_fingerprint, hash_color, set_backend!, get_backend
 using KernelAbstractions
 using KernelAbstractions: CPU
 
@@ -112,14 +112,14 @@ function visit_world_c(seed::Integer, n::Int)
     if !HAS_METAL
         return nothing  # World C is inaccessible
     end
-    
+
     backend = Metal.MetalBackend()
     gpu_colors = KernelAbstractions.zeros(backend, Float32, n, 3)
-    
-    kernel! = Gay._ka_colors_kernel!(backend, 256)
+
+    kernel! = Joy._ka_colors_kernel!(backend, 256)
     kernel!(gpu_colors, UInt64(seed), ndrange=n)
     KernelAbstractions.synchronize(backend)
-    
+
     cpu_colors = Array(gpu_colors)
     xor_fingerprint(cpu_colors)
 end
@@ -153,62 +153,62 @@ function teleportation_journey(; seed::Integer=42069, n::Int=100_000, verbose::B
         println("   and return home... are you still you?\"")
         println()
     end
-    
+
     # Step 1: Birth in World A
     if verbose
         println("─" ^ 70)
         println("  STEP 1: Birth in World A (CPU Sequential)")
         println("─" ^ 70)
     end
-    
+
     traveler = create_traveler("Alice", seed, n; world="World A")
     original_identity = traveler.fingerprint
-    
+
     if verbose
         println("  Born: $traveler")
         println("  Identity established: 0x$(string(original_identity, base=16, pad=8))")
         println()
     end
-    
+
     all_same = true
     journey_log = [(world="A (birth)", fingerprint=original_identity, match=true)]
-    
+
     # Step 2: Teleport to World B
     if verbose
         println("─" ^ 70)
         println("  STEP 2: Teleport to World B (CPU Parallel)")
         println("─" ^ 70)
     end
-    
+
     fp_b = visit_world_b(seed, n)
     match_b = fp_b == original_identity
     all_same &= match_b
     push!(journey_log, (world="B (parallel)", fingerprint=fp_b, match=match_b))
-    
+
     if verbose
         status = match_b ? "◆ SAME" : "◇ DIFFERENT"
         println("  Derived identity: 0x$(string(fp_b, base=16, pad=8)) [$status]")
         println()
     end
-    
+
     # Step 3: Return to World A
     if verbose
         println("─" ^ 70)
         println("  STEP 3: Return to World A (verify)")
         println("─" ^ 70)
     end
-    
+
     fp_a2 = visit_world_a(seed, n)
     match_a2 = fp_a2 == original_identity
     all_same &= match_a2
     push!(journey_log, (world="A (return)", fingerprint=fp_a2, match=match_a2))
-    
+
     if verbose
         status = match_a2 ? "◆ SAME" : "◇ DIFFERENT"
         println("  Home identity: 0x$(string(fp_a2, base=16, pad=8)) [$status]")
         println()
     end
-    
+
     # Step 4: Teleport to World C (if accessible)
     if HAS_METAL
         if verbose
@@ -216,25 +216,25 @@ function teleportation_journey(; seed::Integer=42069, n::Int=100_000, verbose::B
             println("  STEP 4: Teleport to World C (Metal GPU)")
             println("─" ^ 70)
         end
-        
+
         fp_c = visit_world_c(seed, n)
         if fp_c !== nothing
             match_c = fp_c == original_identity
             all_same &= match_c
             push!(journey_log, (world="C (Metal)", fingerprint=fp_c, match=match_c))
-            
+
             if verbose
                 status = match_c ? "◆ SAME" : "◇ DIFFERENT"
                 println("  Silicon identity: 0x$(string(fp_c, base=16, pad=8)) [$status]")
                 println()
             end
-            
+
             # Step 5: Return home after GPU
             fp_a3 = visit_world_a(seed, n)
             match_a3 = fp_a3 == original_identity
             all_same &= match_a3
             push!(journey_log, (world="A (post-GPU)", fingerprint=fp_a3, match=match_a3))
-            
+
             if verbose
                 println("─" ^ 70)
                 println("  STEP 5: Return to World A (post-GPU)")
@@ -253,7 +253,7 @@ function teleportation_journey(; seed::Integer=42069, n::Int=100_000, verbose::B
             println()
         end
     end
-    
+
     # Step 6: Random order traversal
     if verbose
         println("─" ^ 70)
@@ -261,18 +261,18 @@ function teleportation_journey(; seed::Integer=42069, n::Int=100_000, verbose::B
         println("─" ^ 70)
         println("  Visiting worlds in different orders...")
     end
-    
+
     orders = [
         ["B", "A", "B"],
         ["A", "B", "A", "B", "A"],
         ["B", "B", "B"],
     ]
-    
+
     if HAS_METAL
         push!(orders, ["C", "A", "C"])
         push!(orders, ["B", "C", "A", "C", "B"])
     end
-    
+
     for order in orders
         fps = UInt32[]
         for w in order
@@ -285,20 +285,20 @@ function teleportation_journey(; seed::Integer=42069, n::Int=100_000, verbose::B
                 fp !== nothing && push!(fps, fp)
             end
         end
-        
+
         path_same = all(fp -> fp == original_identity, fps)
         all_same &= path_same
-        
+
         if verbose
             status = path_same ? "◆" : "◇"
             println("    $(join(order, " → ")): $status")
         end
     end
-    
+
     if verbose
         println()
     end
-    
+
     # Final verdict
     if verbose
         println("═" ^ 70)
@@ -319,7 +319,7 @@ function teleportation_journey(; seed::Integer=42069, n::Int=100_000, verbose::B
         end
         println("═" ^ 70)
     end
-    
+
     return all_same
 end
 
@@ -343,14 +343,14 @@ function multi_traveler_test(; n_travelers::Int=10, n_colors::Int=10_000, verbos
         println("  Each visits all worlds and must return as themselves")
         println()
     end
-    
+
     seeds = [rand(UInt64) for _ in 1:n_travelers]
     all_pass = true
-    
+
     for (i, seed) in enumerate(seeds)
         pass = teleportation_journey(seed=seed, n=n_colors, verbose=false)
         all_pass &= pass
-        
+
         if verbose
             status = pass ? "◆" : "◇"
             fp = visit_world_a(seed, n_colors)
@@ -358,7 +358,7 @@ function multi_traveler_test(; n_travelers::Int=10, n_colors::Int=10_000, verbos
                     "0x$(string(fp, base=16, pad=8)) $status")
         end
     end
-    
+
     if verbose
         println()
         if all_pass
@@ -368,7 +368,7 @@ function multi_traveler_test(; n_travelers::Int=10, n_colors::Int=10_000, verbos
         end
         println("═" ^ 70)
     end
-    
+
     return all_pass
 end
 
@@ -391,7 +391,7 @@ function step_by_step_derivation(; seed::Integer=42, n::Int=10)
     println()
     println("  seed = $seed")
     println()
-    
+
     # Headers
     print("  Index │ ")
     print(rpad("World A (CPU seq)", 28))
@@ -403,7 +403,7 @@ function step_by_step_derivation(; seed::Integer=42, n::Int=10)
     end
     println()
     println("  " * "─" ^ 6 * "┼" * "─" ^ 30 * "┼" * "─" ^ 30 * (HAS_METAL ? "┼" * "─" ^ 30 : ""))
-    
+
     # Generate in each world
     colors_a = zeros(Float32, n, 3)
     for i in 1:n
@@ -412,24 +412,24 @@ function step_by_step_derivation(; seed::Integer=42, n::Int=10)
         colors_a[i, 2] = g
         colors_a[i, 3] = b
     end
-    
+
     colors_b = ka_colors(n, seed)
-    
+
     colors_c = if HAS_METAL
         backend = Metal.MetalBackend()
         gpu = KernelAbstractions.zeros(backend, Float32, n, 3)
-        kernel! = Gay._ka_colors_kernel!(backend, 256)
+        kernel! = Joy._ka_colors_kernel!(backend, 256)
         kernel!(gpu, UInt64(seed), ndrange=n)
         KernelAbstractions.synchronize(backend)
         Array(gpu)
     else
         nothing
     end
-    
+
     for i in 1:n
         ra, ga, ba = colors_a[i, 1], colors_a[i, 2], colors_a[i, 3]
         rb, gb, bb = colors_b[i, 1], colors_b[i, 2], colors_b[i, 3]
-        
+
         # Format as hex RGB
         hex_a = "#" * string(round(Int, ra*255), base=16, pad=2) *
                       string(round(Int, ga*255), base=16, pad=2) *
@@ -437,20 +437,20 @@ function step_by_step_derivation(; seed::Integer=42, n::Int=10)
         hex_b = "#" * string(round(Int, rb*255), base=16, pad=2) *
                       string(round(Int, gb*255), base=16, pad=2) *
                       string(round(Int, bb*255), base=16, pad=2) |> uppercase
-        
+
         # ANSI color block
         block_a = "\e[38;2;$(round(Int, ra*255));$(round(Int, ga*255));$(round(Int, ba*255))m████\e[0m"
         block_b = "\e[38;2;$(round(Int, rb*255));$(round(Int, gb*255));$(round(Int, bb*255))m████\e[0m"
-        
+
         match_ab = (ra, ga, ba) == (rb, gb, bb)
-        
+
         print("  $(lpad(i, 5)) │ ")
         print("$block_a $hex_a ")
         print(match_ab ? "◆" : "◇")
         print(" │ ")
         print("$block_b $hex_b ")
         print(match_ab ? "◆" : "◇")
-        
+
         if colors_c !== nothing
             rc, gc, bc = colors_c[i, 1], colors_c[i, 2], colors_c[i, 3]
             hex_c = "#" * string(round(Int, rc*255), base=16, pad=2) *
@@ -462,10 +462,10 @@ function step_by_step_derivation(; seed::Integer=42, n::Int=10)
             print("$block_c $hex_c ")
             print(match_ac ? "◆" : "◇")
         end
-        
+
         println()
     end
-    
+
     println()
     println("  Every row shows the SAME color in EVERY world.")
     println("  This is the magic of deterministic hash-based generation.")
@@ -484,7 +484,7 @@ function main()
     println("║  \"Are you still you after traveling to another computational world?\" ║")
     println("╚" * "═" ^ 68 * "╝")
     println()
-    
+
     if HAS_METAL
         println("  Metal.jl detected - World C (GPU) is accessible! 🚀")
     else
@@ -492,18 +492,18 @@ function main()
         println("  Run `using Metal` first to enable GPU teleportation")
     end
     println()
-    
+
     # Demo 1: Step-by-step derivation
     step_by_step_derivation(seed=42, n=10)
-    
+
     # Demo 2: Single traveler journey
     println()
     teleportation_journey(seed=42069, n=100_000)
-    
+
     # Demo 3: Multi-traveler test
     println()
     multi_traveler_test(n_travelers=5, n_colors=10_000)
-    
+
     println()
     println("  To run with Metal GPU:")
     println("    julia> using Metal")

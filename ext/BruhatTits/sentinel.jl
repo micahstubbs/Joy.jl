@@ -18,7 +18,7 @@ end
 
 SentinelState() = SentinelState(ColorViolation[], Int[], UInt64(0))
 
-function validate_agent(sentinel::SentinelState, agent_id::Int, 
+function validate_agent(sentinel::SentinelState, agent_id::Int,
                         op::Symbol, color::UInt64, expected::UInt64)
     if color != expected
         violation = ColorViolation(agent_id, op, expected, color, time())

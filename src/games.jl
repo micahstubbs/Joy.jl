@@ -1,9 +1,9 @@
 #=
 GAMES.JL - Coordination Games with Color-Information Theory
 
-Extends Gay.jl with game-theoretic framework:
+Extends Joy.jl with game-theoretic framework:
 - Selfish task allocation (coordination models)
-- Möbius inversion on game boundaries  
+- Möbius inversion on game boundaries
 - Random walk mixing with color observation
 - Markov Blanket verification
 
@@ -168,19 +168,19 @@ function chromatic_state(
     player_id::Int
 )::ChromaticState
     address = game_state_to_address(model, player_id)
-    
+
     # Use SplittableRandoms seeded by address
     rng = SplittableRandom(address)
-    
+
     # Sample RGB from perceptual color space
     r = rand(rng)
     g = rand(rng)
     b = rand(rng)
-    
+
     # Stability: how many players share facility
     fac_id = model.players[player_id].current_facility
     stability = 1.0 / max(length(model.facilities[fac_id].assigned_players), 1)
-    
+
     ChromaticState(address, (r, g, b), stability)
 end
 
@@ -320,7 +320,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-Markov Blanket of a player: minimal set of other players whose 
+Markov Blanket of a player: minimal set of other players whose
 strategies directly affect this player's cost.
 
 Conditional Independence: C_i ⊥⊥ (all others) | MB(i)

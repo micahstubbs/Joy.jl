@@ -26,7 +26,7 @@ Connection to our framework:
 Color traces structure: same connectivity pattern → same color.
 """
 
-using Gay
+using Joy
 using Colors: RGB
 using LinearAlgebra
 using Random
@@ -54,12 +54,12 @@ end
 
 function SpatialNetwork(layer_sizes::Vector{Int}; seed::Integer=42)
     Random.seed!(seed)
-    
+
     layers = Vector{Vector{Neuron}}()
     weights = Vector{Matrix{Float64}}()
-    
+
     n_layers = length(layer_sizes)
-    
+
     for (l, size) in enumerate(layer_sizes)
         neurons = Neuron[]
         for i in 1:size
@@ -69,14 +69,14 @@ function SpatialNetwork(layer_sizes::Vector{Int}; seed::Integer=42)
             push!(neurons, Neuron(i, (x, y), l))
         end
         push!(layers, neurons)
-        
+
         # Initialize weights
         if l < n_layers
             W = randn(layer_sizes[l+1], layer_sizes[l]) * 0.5
             push!(weights, W)
         end
     end
-    
+
     SpatialNetwork(layers, weights)
 end
 
@@ -95,12 +95,12 @@ Penalize non-local connections more than local ones.
 """
 function locality_penalty(net::SpatialNetwork, λ::Float64)
     penalty = 0.0
-    
+
     for l in 1:length(net.weights)
         W = net.weights[l]
         layer_from = net.layers[l]
         layer_to = net.layers[l+1]
-        
+
         for i in axes(W, 1)      # to neuron
             for j in axes(W, 2)  # from neuron
                 ℓ = neuron_distance(layer_from[j], layer_to[i])
@@ -108,7 +108,7 @@ function locality_penalty(net::SpatialNetwork, λ::Float64)
             end
         end
     end
-    
+
     return penalty
 end
 
@@ -119,7 +119,7 @@ Returns a coloring of neurons by module membership.
 function identify_modules(net::SpatialNetwork; threshold::Float64=0.1)
     # For each layer, find which input neurons each hidden neuron depends on
     # by tracing paths with weight above threshold
-    
+
     # Simplified: just identify which weights are "active"
     active = [abs.(W) .> threshold for W in net.weights]
     return active
@@ -144,19 +144,19 @@ const DIM = "\e[2m"
 Render the network structure with colored connections.
 """
 function render_network(net::SpatialNetwork; seed::Integer=42, threshold::Float64=0.1)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     n_layers = length(net.layers)
     max_neurons = maximum(length.(net.layers))
-    
+
     # Assign colors to neurons based on layer
     layer_colors = [next_color(SRGB()) for _ in 1:n_layers]
-    
+
     println()
     println("  $(BOLD)Spatial Network Structure$(R)")
     println("  ════════════════════════════════════════════════════")
     println()
-    
+
     # Render layer by layer, top to bottom
     for row in 1:max_neurons
         print("  ")
@@ -167,7 +167,7 @@ function render_network(net::SpatialNetwork; seed::Integer=42, threshold::Float6
             else
                 print(" ")
             end
-            
+
             # Draw connections to next layer
             if l < n_layers && row <= length(layer)
                 W = net.weights[l]
@@ -184,7 +184,7 @@ function render_network(net::SpatialNetwork; seed::Integer=42, threshold::Float6
         println()
     end
     println()
-    
+
     # Layer labels
     print("  ")
     for (l, layer) in enumerate(net.layers)
@@ -205,18 +205,18 @@ Render three examples of structure from Ziming Liu's blog:
 3. Compositionality (sum of squares, then sqrt)
 """
 function render_structure_examples(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)Three Structures (from Ziming Liu's blog)$(R)")
     println("  ════════════════════════════════════════════════════════════")
     println()
-    
+
     # Colors for each structure type
     c_indep = next_color(SRGB())
     c_share = next_color(SRGB())
     c_comp = next_color(SRGB())
-    
+
     # 1. Independence
     println("  $(ansi(c_indep))1. Independence$(R)")
     println("     y₁ = f(x₁,x₂)    y₂ = g(x₃,x₄)")
@@ -227,7 +227,7 @@ function render_structure_examples(; seed::Integer=42)
     println()
     println("     $(DIM)Two independent modules (no cross-talk)$(R)")
     println()
-    
+
     # 2. Feature sharing
     println("  $(ansi(c_share))2. Feature Sharing$(R)")
     println("     y = f(x₁², x₂², x₃²)")
@@ -238,7 +238,7 @@ function render_structure_examples(; seed::Integer=42)
     println()
     println("     $(DIM)Shared intermediate features (squares)$(R)")
     println()
-    
+
     # 3. Compositionality
     println("  $(ansi(c_comp))3. Compositionality$(R)")
     println("     y = √(x₁² + x₂² + x₃²)")
@@ -256,13 +256,13 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_bimt_as_blanket(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_ext = next_color(SRGB())
     c_bln = next_color(SRGB())
     c_int = next_color(SRGB())
     c_loc = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)BIMT as Markov Blanket Detection$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -303,8 +303,8 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_structure_as_transducer(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)Structure as 2-Transducer$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -334,8 +334,8 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_bimt_as_fokker_planck(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)BIMT Training as Fokker-Planck$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -366,8 +366,8 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_structure_spectre(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)The Spectre of Structure$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -399,20 +399,20 @@ function main(; seed::Integer=42)
     println("  ║          $(BOLD)STRUCTURE REGRESSION$(R) (Ziming Liu, 2023)                 ║")
     println("  ║   Symbolic regression? No — Structure regression!                  ║")
     println("  ╚════════════════════════════════════════════════════════════════════╝")
-    
+
     render_structure_examples(seed=seed)
-    
+
     # Create a sample network
     net = SpatialNetwork([4, 6, 4, 2]; seed=seed)
     render_network(net; seed=seed)
-    
+
     render_bimt_as_blanket(seed=seed)
     render_structure_as_transducer(seed=seed)
     render_bimt_as_fokker_planck(seed=seed)
     render_structure_spectre(seed=seed)
-    
+
     println()
-    gay_seed!(seed + 100)
+    joy_seed!(seed + 100)
     c = next_color(SRGB())
     println("  $(ansi(c))Structure is more universal than symbols.$(R)")
     println("  $(ansi(c))Color traces structure: same pattern → same hue.$(R)")

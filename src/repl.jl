@@ -1,4 +1,4 @@
-# Gay.jl REPL - Rainbow-colored interactive color exploration
+# Joy.jl REPL - Rainbow-colored interactive color exploration
 # Combines Lisp syntax with inline color display
 
 using REPL: REPL, LineEdit
@@ -11,7 +11,7 @@ using Colors: RGB
 
 const RAINBOW_COLORS = [
     (228, 3, 3),     # Red
-    (255, 140, 0),   # Orange  
+    (255, 140, 0),   # Orange
     (255, 237, 0),   # Yellow
     (0, 128, 38),    # Green
     (0, 77, 255),    # Blue
@@ -38,8 +38,8 @@ end
 Get the current invocation count for the prompt.
 """
 function prompt_invocation()
-    if isassigned(GLOBAL_GAY_RNG)
-        return GLOBAL_GAY_RNG[].invocation
+    if isassigned(GLOBAL_JOY_RNG)
+        return GLOBAL_JOY_RNG[].invocation
     else
         return 0
     end
@@ -50,22 +50,22 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-Evaluate input in the Gay REPL.
+Evaluate input in the Joy REPL.
 Supports special commands and auto-displays colors.
 """
-function gay_eval(input::String)
+function joy_eval(input::String)
     input = strip(input)
-    
+
     # Special commands
     if startswith(input, "!")
         return handle_command(input[2:end])
     end
-    
+
     # Check if it's Lisp syntax (starts with paren)
     if startswith(input, "(")
         return eval_lisp(input)
     end
-    
+
     # Otherwise evaluate as Julia
     return eval_julia(input)
 end
@@ -117,10 +117,10 @@ const COMMANDS = Dict{String, Function}()
 function handle_command(cmd::String)
     parts = split(cmd)
     isempty(parts) && return help_command()
-    
+
     name = lowercase(parts[1])
     args = parts[2:end]
-    
+
     if haskey(COMMANDS, name)
         return COMMANDS[name](args...)
     else
@@ -132,7 +132,7 @@ end
 function help_command(args...)
     println("""
   ╔═══════════════════════════════════════════════════════════════════╗
-  ║  Gay.jl REPL - Reproducible Colors via SplittableRandoms         ║
+  ║  Joy.jl REPL - Reproducible Colors via SplittableRandoms         ║
   ╠═══════════════════════════════════════════════════════════════════╣
   ║  COMMANDS (! prefix)                                              ║
   ║    !seed <n>        Set RNG seed for reproducibility              ║
@@ -156,22 +156,22 @@ function help_command(args...)
   ║    !test [n]        Run n abductive roundtrip tests               ║
   ╠═══════════════════════════════════════════════════════════════════╣
   ║  LISP S-EXPRESSIONS (parentheses)                                 ║
-  ║    (gay-seed 42)           Set seed                               ║
-  ║    (gay-next)              Next deterministic color               ║
-  ║    (gay-next 5)            Next 5 colors                          ║
-  ║    (gay-at 1 10 100)       Colors at indices                      ║
-  ║    (gay-palette 6)         6 distinct colors                      ║
-  ║    (gay-space :rec2020)    Set Rec.2020 gamut                     ║
-  ║    (gay-pride :trans)      Trans flag colors                      ║
-  ║    (gay-rng-state)         Show (seed, invocation)                ║
+  ║    (joy-seed 42)           Set seed                               ║
+  ║    (joy-next)              Next deterministic color               ║
+  ║    (joy-next 5)            Next 5 colors                          ║
+  ║    (joy-at 1 10 100)       Colors at indices                      ║
+  ║    (joy-palette 6)         6 distinct colors                      ║
+  ║    (joy-space :rec2020)    Set Rec.2020 gamut                     ║
+  ║    (joy-pride :trans)      Trans flag colors                      ║
+  ║    (joy-rng-state)         Show (seed, invocation)                ║
   ╠═══════════════════════════════════════════════════════════════════╣
   ║  JULIA EXPRESSIONS                                                ║
-  ║    gay_seed!(42)           Same as (gay-seed 42)                  ║
+  ║    joy_seed!(42)           Same as (joy-seed 42)                  ║
   ║    next_color()            Next color (uses current space)        ║
   ║    color_at(42)            Color at index 42                      ║
   ║    rainbow(Rec2020())      Rainbow in Rec.2020                    ║
   ╚═══════════════════════════════════════════════════════════════════╝
-  
+
   Reproducibility: Same seed → same colors, always.
   Fork-safe: Each color = independent RNG split (Pigeons.jl SPI pattern)
 """)
@@ -182,7 +182,7 @@ COMMANDS["?"] = help_command
 
 function seed_command(args...)
     seed = isempty(args) ? 42 : parse(Int, args[1])
-    gay_seed!(seed)
+    joy_seed!(seed)
     println("  Seed set to $seed")
     return seed
 end
@@ -245,7 +245,7 @@ function blackhole_command(args...)
         include(blackhole_file)
         println(render_blackhole(seed=seed, rings=8, resolution=25, colorspace=current_colorspace()))
     else
-        println("  Black hole demo not found. Run from Gay.jl directory.")
+        println("  Black hole demo not found. Run from Joy.jl directory.")
     end
     return nothing
 end
@@ -261,7 +261,7 @@ function space_command(args...)
         println("  Options: srgb, p3, rec2020")
         return current_colorspace()
     end
-    
+
     name = lowercase(args[1])
     cs = if name == "srgb"
         SRGB()
@@ -273,7 +273,7 @@ function space_command(args...)
         println("  Unknown color space: $name")
         return current_colorspace()
     end
-    
+
     CURRENT_COLORSPACE[] = cs
     println("  Color space set to $(typeof(cs))")
     return cs
@@ -282,7 +282,7 @@ COMMANDS["space"] = space_command
 COMMANDS["cs"] = space_command
 
 function state_command(args...)
-    r = gay_rng()
+    r = joy_rng()
     println("  RNG State:")
     println("    seed:       $(r.seed)")
     println("    invocation: $(r.invocation)")
@@ -295,7 +295,7 @@ COMMANDS["rng"] = state_command
 function bench_command(args...)
     println("  Running Chairmarks benchmarks...")
     println()
-    results = gay_benchmark(verbose=true)
+    results = joy_benchmark(verbose=true)
     return results
 end
 COMMANDS["bench"] = bench_command
@@ -306,19 +306,19 @@ function metal_command(args...)
         println("  Metal is not available on this system")
         return nothing
     end
-    
+
     info = metal_info()
     println("  Metal GPU Information:")
     println("    Device:      $(info.name)")
     println("    Max threads: $(info.max_threads)")
     println("    Low power:   $(info.is_low_power)")
     println()
-    
+
     if !isempty(args) && args[1] == "bench"
         println("  Running Metal benchmark...")
         return metal_benchmark()
     end
-    
+
     return info
 end
 COMMANDS["metal"] = metal_command
@@ -368,14 +368,14 @@ function abduce_command(args...)
     end
     r, g, b = parse.(Float64, args[1:3])
     observed = RGB(r, g, b)
-    
+
     println("  🔍 Abducing invader from color...")
     print("  Target: ")
     show_color_inline(observed)
     println()
-    
+
     hypotheses = abduce!(observed; search_range=1:50000, top_k=5)
-    
+
     println("  ─────────────────────────────────────────")
     println("  Top hypotheses (use !jump <n> to explore):")
     for (i, h) in enumerate(hypotheses)
@@ -402,7 +402,7 @@ COMMANDS["j"] = jump_command
 function neighbors_command(args...)
     radius = isempty(args) ? 5 : parse(Int, args[1])
     neighbors = explore_neighbors(; radius=radius)
-    
+
     println("  Neighboring worlds (radius=$radius):")
     for sim in neighbors
         prefix = sim.id == get_navigator().current_id ? "→ " : "  "
@@ -421,11 +421,11 @@ COMMANDS["nb"] = neighbors_command
 function test_command(args...)
     n = isempty(args) ? 20 : parse(Int, args[1])
     println("  Running $n abductive roundtrip tests...")
-    
+
     passed = 0
     failed = 0
     nav = get_navigator()
-    
+
     for i in 1:n
         id = rand(1:100000)
         if abductive_roundtrip_test(id, nav.seed)
@@ -438,16 +438,16 @@ function test_command(args...)
         i % 20 == 0 && println()
     end
     println()
-    
+
     println("  ─────────────────────────────────────────")
     println("  Results: $(passed)/$(n) passed ($(round(100*passed/n, digits=1))%)")
-    
+
     if failed > 0
         println("  ⚠ $(failed) tests failed!")
     else
         println("  ◆ All tests passed!")
     end
-    
+
     return (passed=passed, failed=failed, total=n)
 end
 COMMANDS["test"] = test_command
@@ -458,15 +458,15 @@ function show_world_state(world)
     print("    Source:   ")
     show_color_inline(world.source)
     println(" (SPI hash)")
-    
+
     print("    Deranged: ")
     show_color_inline(world.deranged)
     println(" (perm=$(world.derangement))")
-    
+
     print("    World:    ")
     show_color_inline(world.world)
     println(" (t=$(round(world.tropical_t, digits=2)))")
-    
+
     spin_char = world.spin > 0 ? "↑" : "↓"
     println("    Spin:     $(spin_char) ($(world.spin))")
     println("  ─────────────────────────────────────────")
@@ -477,35 +477,35 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    init_gay_repl(; start_key=' ', sticky=true)
+    init_joy_repl(; start_key=' ', sticky=true)
 
-Initialize the Gay REPL mode. 
-Press SPC (space bar) to enter Gay mode (SpaceInvaders.jl style).
+Initialize the Joy REPL mode.
+Press SPC (space bar) to enter Joy mode (SpaceInvaders.jl style).
 Press backspace to return to Julia mode.
 """
-function init_gay_repl(; start_key::Char = ' ', sticky::Bool = true)
+function init_joy_repl(; start_key::Char = ' ', sticky::Bool = true)
     # Dynamic rainbow prompt based on invocation
-    function gay_prompt()
+    function joy_prompt()
         inv = prompt_invocation()
-        rainbow_text_prompt("gay[$inv]> ")
+        rainbow_text_prompt("joy[$inv]> ")
     end
 
     ReplMaker.initrepl(
-        gay_eval,
+        joy_eval,
         repl = Base.active_repl,
-        prompt_text = gay_prompt,
+        prompt_text = joy_prompt,
         prompt_color = :nothing,  # We handle colors ourselves
         start_key = start_key,
         sticky_mode = sticky,
-        mode_name = "Gay"
+        mode_name = "Joy"
     )
 
     println()
     println(rainbow_text_prompt("  ╔═══════════════════════════════════════╗"))
-    println(rainbow_text_prompt("  ║     Gay.jl REPL Initialized ◈      ║"))
+    println(rainbow_text_prompt("  ║     Joy.jl REPL Initialized ◈      ║"))
     println(rainbow_text_prompt("  ╚═══════════════════════════════════════╝"))
-    println("  Press SPC (space bar) to enter Gay mode. Type !help for commands.")
+    println("  Press SPC (space bar) to enter Joy mode. Type !help for commands.")
     println()
 end
 
-export init_gay_repl, show_color_inline, rainbow_text_prompt
+export init_joy_repl, show_color_inline, rainbow_text_prompt

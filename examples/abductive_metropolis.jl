@@ -17,7 +17,7 @@
 using Pkg
 Pkg.activate(dirname(dirname(@__FILE__)))
 
-using Gay
+using Joy
 using LispSyntax
 using Colors
 using Statistics
@@ -27,17 +27,17 @@ using Statistics
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Define Lisp macros for colored MC operations
-lisp"(defn gay-ctx (seed) (GayMCContext seed))"
+lisp"(defn joy-ctx (seed) (JoyMCContext seed))"
 
-lisp"(defn gay-sweep (ctx) (gay_sweep! ctx))"
+lisp"(defn joy-sweep (ctx) (joy_sweep! ctx))"
 
-lisp"(defn gay-color (ctx) (color_state ctx))"
+lisp"(defn joy-color (ctx) (color_state ctx))"
 
-lisp"(defn fnv (text) (Gay.fnv1a text))"
+lisp"(defn fnv (text) (Joy.fnv1a text))"
 
 # ANSI color output in Lisp
-lisp"(defn ansi-bg (c) 
-  (string \"\\e[48;2;\" 
+lisp"(defn ansi-bg (c)
+  (string \"\\e[48;2;\"
           (round Int (* 255 (red c))) \";\"
           (round Int (* 255 (green c))) \";\"
           (round Int (* 255 (blue c))) \"m\"))"
@@ -64,7 +64,7 @@ lisp"(defn abductive-score (colors)
     (+ (std rs) (std gs) (std bs))))"
 
 lisp"(defn abductive-sweep! (ctx chain beta window)
-  (let [res (gay-sweep ctx)
+  (let [res (joy-sweep ctx)
         rng (getindex res 1)
         color (getindex res 2)
         history (getfield ctx :color_history)
@@ -80,7 +80,7 @@ lisp"(defn abductive-sweep! (ctx chain beta window)
      :hypothesis (/ 1 (+ score 0.01))}))"
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Conservative Logic: Post-Equilibrium Phase  
+# Conservative Logic: Post-Equilibrium Phase
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Conservative (reversible) logic preserves information
@@ -88,12 +88,12 @@ lisp"(defn abductive-sweep! (ctx chain beta window)
 # Every forward transition has an equally probable reverse
 
 lisp"(defn conservative-sweep! (ctx chain beta)
-  (let [res (gay-sweep ctx)
+  (let [res (joy-sweep ctx)
         rng (getindex res 1)
         color (getindex res 2)
-        reversibility-marker (mod (+ (* (red color) 1000) 
+        reversibility-marker (mod (+ (* (red color) 1000)
                                       (* (green color) 100)
-                                      (* (blue color) 10)) 
+                                      (* (blue color) 10))
                                    1)]
     {:color color
      :reversible true
@@ -119,10 +119,10 @@ lisp"(defn find-equilibrium (ctx n-max threshold)
     (if (>= i n-max)
       {:found false :sweeps i}
       (do
-        (gay-sweep ctx)
+        (joy-sweep ctx)
         (let [history (getfield ctx :color_history)
               n (length history)]
-          (if (and (> n 20) 
+          (if (and (> n 20)
                    (ergodic-test (view history (- n 20) n) threshold))
             {:found true :sweeps i :equilibrium-color (color_state ctx)}
             (recur (+ i 1))))))))"
@@ -135,7 +135,7 @@ println("\n◈ Abductive Metropolis with LispSyntax.jl")
 println("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
 # Create context using Lisp
-ctx = lisp"(gay-ctx 42)"
+ctx = lisp"(joy-ctx 42)"
 
 println("\n📊 Phase 1: Abductive Thermalization")
 println("   Learning the equilibrium distribution...")
@@ -146,18 +146,18 @@ print("   Abduction: ")
 abductive_scores = Float64[]
 
 for i in 1:40
-    rng, color = gay_sweep!(ctx)
-    
+    rng, color = joy_sweep!(ctx)
+
     # Compute abductive score (color variance)
     history = ctx.color_history
     if length(history) >= 5
         recent = history[max(1,end-4):end]
-        score = std([red(c) for c in recent]) + 
-                std([green(c) for c in recent]) + 
+        score = std([red(c) for c in recent]) +
+                std([green(c) for c in recent]) +
                 std([blue(c) for c in recent])
         push!(abductive_scores, score)
     end
-    
+
     # Show color
     r = round(Int, red(color) * 255)
     g = round(Int, green(color) * 255)
@@ -205,8 +205,8 @@ println()
 
 print("   Conservative: ")
 for i in 1:40
-    rng, color = gay_sweep!(ctx)
-    
+    rng, color = joy_sweep!(ctx)
+
     r = round(Int, red(color) * 255)
     g = round(Int, green(color) * 255)
     b = round(Int, blue(color) * 255)
@@ -233,9 +233,9 @@ println("━━━━━━━━━━━━━━━━━━━━━━━�
 # Demonstrate pure Lisp operations
 # Pure Julia equivalent for the summary to avoid Lisp parsing issues
 seed = 1337
-ctx = GayMCContext(UInt64(seed))
+ctx = JoyMCContext(UInt64(seed))
 for _ in 1:20
-    gay_sweep!(ctx)
+    joy_sweep!(ctx)
 end
 
 result = Dict(
@@ -245,8 +245,8 @@ result = Dict(
 )
 
 println("   (let [seed 1337")
-println("         ctx (gay-ctx seed)]")
-println("     (dotimes [_ 20] (gay-sweep ctx))")
+println("         ctx (joy-ctx seed)]")
+println("     (dotimes [_ 20] (joy-sweep ctx))")
 println("     {:seed seed :sweeps ... :state-color ...})")
 println()
 println("   Result: $(result)")

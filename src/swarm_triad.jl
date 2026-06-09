@@ -1,4 +1,4 @@
-# Swarm Triad - Distributed triadic coordination for Gay mining
+# Swarm Triad - Distributed triadic coordination for Joy mining
 # Generated to fix missing include
 
 module SwarmTriad
@@ -12,13 +12,13 @@ export record_split!, record_file_op!
 export agent_color, agent_identity, seed_lineage
 export FileOperation, ReadFile, WriteFile, DeleteFile
 
-const GAY_SEED_SWARM = UInt64(0x6761795f636f6c6f)
+const JOY_SEED_SWARM = UInt64(0x6761795f636f6c6f)
 
 """
     SwarmTriadState
 
 A swarm of three coordinated RNG states (MINUS, ERGODIC, PLUS polarities).
-Uses raw UInt64 states instead of GaySplittableRNG to avoid circular deps.
+Uses raw UInt64 states instead of JoySplittableRNG to avoid circular deps.
 """
 struct SwarmTriadState
     minus::UInt64
@@ -45,10 +45,10 @@ Returns combined XOR fingerprint.
 """
 function coordinate_swarm(swarm::SwarmTriadState, n::Int)
     fp = swarm.xor_fingerprint
-    
+
     # SM64 PRNG step
     sm64_next(s) = (s * 0x5D588B656C078965 + 0x269EC3) & 0xFFFFFFFFFFFFFFFF
-    
+
     m, e, p = swarm.minus, swarm.ergodic, swarm.plus
     for _ in 1:n
         m = sm64_next(m)
@@ -56,7 +56,7 @@ function coordinate_swarm(swarm::SwarmTriadState, n::Int)
         p = sm64_next(p)
         fp ⊻= m ⊻ e ⊻ p
     end
-    
+
     fp
 end
 

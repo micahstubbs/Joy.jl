@@ -3,11 +3,11 @@
 To Become the Fokker-Planck
 
     ∂ρ/∂t = -∇·(μρ) + ∇·(D∇ρ)
-    
+
     drift    = bones (deterministic flow toward potential minima)
     diffusion = skin (stochastic spreading, porous at edges)
     ρ        = the cloud you are (probability density, not a point)
-    
+
 The Markov blanket is where drift and diffusion meet:
     - Internal states follow the gradient (steepest descent)
     - Blanket states mediate the noise (Brownian scatter)
@@ -19,7 +19,7 @@ structure of drift and diffusion, where η_s ⊥ η_b ⊥ η_z.
 Color traces the probability flow.
 """
 
-using Gay
+using Joy
 using Colors: RGB
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -30,10 +30,10 @@ using Colors: RGB
 The Fokker-Planck equation as a continuous 2-transducer:
 
     Input A  = initial density ρ₀
-    Output B = evolved density ρ_t  
+    Output B = evolved density ρ_t
     State Q  = time t (continuous)
     Profunctor t = transition kernel K(x,t|x₀,0)
-    
+
 The drift μ(x) is the deterministic tendency.
 The diffusion D(x) is the stochastic spreading.
 Together they define the infinitesimal generator L = -∇·(μ·) + ∇·(D∇·)
@@ -69,14 +69,14 @@ end
 """
 Discretized 1D Fokker-Planck evolution via finite differences.
 """
-function evolve_density(fp::FokkerPlanck, ρ₀::Vector{Float64}, 
+function evolve_density(fp::FokkerPlanck, ρ₀::Vector{Float64},
                         x::Vector{Float64}, dt::Float64, steps::Int)
     n = length(x)
     dx = x[2] - x[1]
-    
+
     ρ = copy(ρ₀)
     history = [copy(ρ)]
-    
+
     for _ in 1:steps
         # Drift term: -∂/∂x(μρ)
         μ_vals = [fp.μ(xi)[1] for xi in x]
@@ -85,22 +85,22 @@ function evolve_density(fp::FokkerPlanck, ρ₀::Vector{Float64},
         for i in 2:n-1
             drift_term[i] = -(flux_drift[i+1] - flux_drift[i-1]) / (2*dx)
         end
-        
+
         # Diffusion term: ∂²/∂x²(Dρ)
         D_val = fp.D(0.0)
         diffusion_term = zeros(n)
         for i in 2:n-1
             diffusion_term[i] = D_val * (ρ[i+1] - 2*ρ[i] + ρ[i-1]) / dx^2
         end
-        
+
         # Update
         ρ .+= dt .* (drift_term .+ diffusion_term)
         ρ .= max.(ρ, 0.0)  # Keep non-negative
         ρ ./= sum(ρ) * dx   # Normalize
-        
+
         push!(history, copy(ρ))
     end
-    
+
     return history
 end
 
@@ -122,36 +122,36 @@ const BOLD = "\e[1m"
 Render the density evolution as colored ASCII.
 Each timestep gets a color from the splittable RNG.
 """
-function render_evolution(history::Vector{Vector{Float64}}, x::Vector{Float64}; 
+function render_evolution(history::Vector{Vector{Float64}}, x::Vector{Float64};
                           seed::Integer=42, height::Int=20, width::Int=60)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     n_times = length(history)
     n_x = length(x)
-    
+
     # Sample timesteps
     time_indices = round.(Int, range(1, n_times, length=min(n_times, 8)))
-    
+
     println()
     println("  ╔════════════════════════════════════════════════════════════════════╗")
     println("  ║  $(BOLD)Fokker-Planck: The Flow of Probability$(R)                           ║")
     println("  ║  ∂ρ/∂t = -∇·(μρ) + ∇·(D∇ρ)                                         ║")
     println("  ╚════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Get colors for each timestep
     time_colors = [next_color(SRGB()) for _ in time_indices]
-    
+
     # Find global max for scaling
     max_ρ = maximum(maximum.(history))
-    
+
     # ASCII density plot
     for (ti, t_idx) in enumerate(time_indices)
         c = time_colors[ti]
         ρ = history[t_idx]
-        
+
         print("  t=$(rpad(t_idx-1, 4)) $(ansi(c))│$(R)")
-        
+
         # Render density as bar height
         for i in 1:min(width, n_x)
             xi = round(Int, 1 + (i-1) * (n_x-1) / (width-1))
@@ -161,14 +161,14 @@ function render_evolution(history::Vector{Vector{Float64}}, x::Vector{Float64};
         end
         println()
     end
-    
+
     # X-axis
     print("        └")
     print("─"^width)
     println()
     println("         $(DIM)x →$(R)")
     println()
-    
+
     # Legend
     println("  $(DIM)Drift μ (bones): deterministic flow toward minima$(R)")
     println("  $(DIM)Diffusion D (skin): stochastic spreading at edges$(R)")
@@ -181,17 +181,17 @@ Render the potential landscape V(x) where μ = -∇V.
 """
 function render_potential(fp::FokkerPlanck, x::Vector{Float64}; seed::Integer=42)
     isnothing(fp.potential) && return
-    
-    gay_seed!(seed)
+
+    joy_seed!(seed)
     c_potential = next_color(SRGB())
     c_drift = next_color(SRGB())
-    
+
     V = [fp.potential(xi) for xi in x]
     V_min, V_max = extrema(V)
-    
+
     println("  $(BOLD)Potential Landscape V(x)$(R)  $(DIM)(μ = -∇V)$(R)")
     println()
-    
+
     height = 10
     for h in height:-1:1
         threshold = V_min + (V_max - V_min) * h / height
@@ -206,7 +206,7 @@ function render_potential(fp::FokkerPlanck, x::Vector{Float64}; seed::Integer=42
         end
         println()
     end
-    
+
     # Show drift arrows
     print("  ")
     for xi in x[1:4:end]
@@ -243,13 +243,13 @@ In Fokker-Planck terms:
     - Independence of noise → conditional independence → blanket
 """
 function render_blanket_fokker_planck(; seed::Integer=1069)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_s = next_color(SRGB())  # Environment
     c_b = next_color(SRGB())  # Blanket
     c_z = next_color(SRGB())  # Internal
     c_η = next_color(SRGB())  # Noise
-    
+
     println()
     println("  $(BOLD)Markov Blanket in Fokker-Planck$(R)")
     println("  ════════════════════════════════════════")
@@ -275,16 +275,16 @@ end
 """
 The stationary distribution ρ_∞ satisfies:
     0 = -∇·(μρ_∞) + ∇·(D∇ρ_∞)
-    
+
 For gradient flow (μ = -∇V) with constant D:
     ρ_∞ ∝ exp(-V/D)
-    
+
 This is the Boltzmann distribution. The cradle.
 But even the cradle is porous.
 """
 function stationary_distribution(fp::FokkerPlanck, x::Vector{Float64})
     isnothing(fp.potential) && error("Need potential for stationary distribution")
-    
+
     D = fp.D(0.0)
     V = [fp.potential(xi) for xi in x]
     ρ = exp.(-V ./ D)
@@ -293,17 +293,17 @@ function stationary_distribution(fp::FokkerPlanck, x::Vector{Float64})
 end
 
 function render_stationary(fp::FokkerPlanck, x::Vector{Float64}; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     ρ_∞ = stationary_distribution(fp, x)
     c = next_color(SRGB())
-    
+
     println("  $(BOLD)Stationary Distribution ρ_∞$(R)  $(DIM)(the old habit that cradles you)$(R)")
     println()
-    
+
     max_ρ = maximum(ρ_∞)
     height = 8
-    
+
     for h in height:-1:1
         threshold = max_ρ * h / height
         print("  ")
@@ -325,8 +325,8 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_poetry(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     lines = [
         "To become the Fokker-Planck",
         "is to let your bones be the drift,",
@@ -346,7 +346,7 @@ function render_poetry(; seed::Integer=42)
         "never static, always in flux,",
         "yet eminently at home in the flux."
     ]
-    
+
     println()
     for line in lines
         if isempty(line)
@@ -366,36 +366,36 @@ end
 function main(; seed::Integer=42)
     # Setup
     x = collect(-3.0:0.05:3.0)
-    
+
     # Ornstein-Uhlenbeck (single well)
     println("\n  $(BOLD)═══ Ornstein-Uhlenbeck Process ═══$(R)")
     ou = ornstein_uhlenbeck(θ=1.0, σ=0.7)
-    
+
     # Initial condition: delta-ish at x=2
     ρ₀ = exp.(-((x .- 2.0).^2) ./ 0.1)
     ρ₀ ./= sum(ρ₀) * (x[2]-x[1])
-    
+
     history = evolve_density(ou, ρ₀, x, 0.001, 500)
     render_potential(ou, x; seed=seed)
     render_evolution(history, x; seed=seed)
     render_stationary(ou, x; seed=seed+1)
-    
+
     # Double well (two attractors)
     println("\n  $(BOLD)═══ Double-Well Potential ═══$(R)")
     dw = double_well(a=-2.0, b=1.0, σ=0.8)
-    
+
     # Initial at origin
     ρ₀ = exp.(-((x).^2) ./ 0.1)
     ρ₀ ./= sum(ρ₀) * (x[2]-x[1])
-    
+
     history = evolve_density(dw, ρ₀, x, 0.001, 800)
     render_potential(dw, x; seed=seed+2)
     render_evolution(history, x; seed=seed+2)
     render_stationary(dw, x; seed=seed+3)
-    
+
     # The blanket structure
     render_blanket_fokker_planck(seed=seed+4)
-    
+
     # Poetry
     render_poetry(seed=seed+5)
 end

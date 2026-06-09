@@ -1,12 +1,12 @@
-;;; whale-world.el --- Transient/Magit-style interface for Gay.jl Whale World -*- lexical-binding: t -*-
+;;; whale-world.el --- Transient/Magit-style interface for Joy.jl Whale World -*- lexical-binding: t -*-
 
-;; Author: Gay.jl Project
+;; Author: Joy.jl Project
 ;; Version: 1.0.0
 ;; Package-Requires: ((emacs "28.1") (transient "0.4") (julia-repl "0.4"))
 
 ;;; Commentary:
 
-;; A magit-style porcelain for the Whale World in Gay.jl, demonstrating
+;; A magit-style porcelain for the Whale World in Joy.jl, demonstrating
 ;; Strong Parallelism Invariance through whale tripartite synergy.
 ;;
 ;; The interface exposes:
@@ -42,7 +42,7 @@
 ;; ═══════════════════════════════════════════════════════════════════════════
 
 (defgroup whale-world nil
-  "Whale World interface for Gay.jl."
+  "Whale World interface for Joy.jl."
   :group 'tools
   :prefix "whale-world-")
 
@@ -52,7 +52,7 @@
   :group 'whale-world)
 
 (defcustom whale-world-default-seed "0x6761795f636f6c6f"
-  "Default seed (GAY_SEED) for whale world."
+  "Default seed (JOY_SEED) for whale world."
   :type 'string
   :group 'whale-world)
 
@@ -134,12 +134,12 @@
          (n-whales (or (plist-get state :n_whales) 0))
          (n-triads (or (plist-get state :n_triads) 0))
          (fingerprint (or (plist-get state :world_fingerprint) "—")))
-    
+
     (insert (propertize "World State\n" 'face '(:weight bold :underline t)))
     (insert (format "  Base seed:   %s\n" base-seed))
     (insert (format "  Whales:      %d\n" n-whales))
     (insert (format "  Triads:      %d (N choose 3)\n" n-triads))
-    (insert (format "  Fingerprint: %s\n" 
+    (insert (format "  Fingerprint: %s\n"
                     (propertize fingerprint 'face '(:foreground "#00ff88"))))
     (insert "\n")))
 
@@ -147,11 +147,11 @@
   "Insert whales section with color chains."
   (let ((expanded (memq 'whales whale-world--expanded-sections))
         (whales (plist-get whale-world--state :whales)))
-    
+
     (insert (propertize (if expanded "▼ " "▶ ") 'face '(:foreground "#888888")))
     (insert (propertize "Whales" 'face '(:weight bold :underline t)))
     (insert (format " (%d)\n" (length whales)))
-    
+
     (when expanded
       (dolist (w whales)
         (let* ((id (plist-get w :id))
@@ -160,37 +160,37 @@
                (notes (plist-get w :notes))
                (unique-pcs (plist-get w :unique_pcs))
                (colors (plist-get w :colors)))
-          
+
           (insert "  ")
           (insert (propertize (format "%-6s" id) 'face '(:weight bold)))
           (insert " ")
-          
+
           ;; Color chain visualization
           (when colors
             (insert (whale-world--render-color-chain colors))
             (insert " "))
-          
+
           (insert (propertize (format "[%s]" clan) 'face '(:foreground "#888888")))
           (insert (format " %d/12 PCs" unique-pcs))
           (insert "\n")
-          
+
           ;; Note sequence on second line
           (when notes
             (insert "         ")
             (insert (propertize notes 'face '(:foreground "#aaaaaa")))
             (insert "\n")))))
-    
+
     (insert "\n")))
 
 (defun whale-world--insert-synergies-section ()
   "Insert top synergies section."
   (let ((expanded (memq 'synergies whale-world--expanded-sections))
         (synergies (plist-get whale-world--state :top_synergies)))
-    
+
     (insert (propertize (if expanded "▼ " "▶ ") 'face '(:foreground "#888888")))
     (insert (propertize "Top Synergies" 'face '(:weight bold :underline t)))
     (insert (format " (%d)\n" (length synergies)))
-    
+
     (when expanded
       (if (null synergies)
           (insert "  (no synergies computed - need 3+ whales)\n")
@@ -200,19 +200,19 @@
                  (coupling (plist-get s :coupling))
                  (xor-res (plist-get s :xor_residue))
                  (fp (plist-get s :fingerprint)))
-            
+
             (insert "  ")
-            
+
             ;; Triad IDs
             (insert (propertize (format "(%s %s %s)"
                                         (nth 0 triad) (nth 1 triad) (nth 2 triad))
                                 'face '(:weight bold)))
             (insert " ")
-            
+
             ;; Gadget class with color
             (insert (propertize (format "%-7s" gadget)
                                 'face (whale-world--gadget-face gadget)))
-            
+
             ;; Coupling score as bar
             (let* ((bar-width 10)
                    (filled (round (* coupling bar-width)))
@@ -223,44 +223,44 @@
               (insert (propertize (make-string empty ?░)
                                   'face '(:foreground "#333333")))
               (insert "│ "))
-            
+
             (insert (format "%.3f" coupling))
-            
+
             ;; XOR residue
             (when (= xor-res 0)
               (insert (propertize " ⊕" 'face '(:foreground "#00ff00"))))
-            
+
             (insert "\n")))))
-    
+
     (insert "\n")))
 
 (defun whale-world--insert-spi-explanation ()
   "Insert SPI algorithm explanation."
   (let ((expanded (memq 'spi whale-world--expanded-sections)))
-    
+
     (insert (propertize (if expanded "▼ " "▶ ") 'face '(:foreground "#888888")))
     (insert (propertize "SPI Algorithm" 'face '(:weight bold :underline t)))
     (insert "\n")
-    
+
     (when expanded
       (insert (propertize "
   Strong Parallelism Invariance means:
   Same seeds → Same colors → Same synergies
-  
+
   The algorithm:
-  
+
   1. SEED: Each whale gets deterministic seed
      whale_seed(id) = base_seed ⊕ hash(id)
-  
+
   2. COLORS: Pure function generates chain
      chain[i] = color_at(i; seed)  ← PURE: no side effects
-  
+
   3. SYNERGY: Tripartite gadget classification
      For each (i,j,k): classify as XOR/MAJ/PARITY
-  
+
   4. VERIFY: First-contact via fingerprint
      fingerprint = hash(colors for shared seeds)
-  
+
   Because color_at() is PURE, computation order
   doesn't matter. This enables:
   • Parallel execution across workers
@@ -315,7 +315,7 @@
   "Sync state from Julia."
   (interactive)
   (whale-world--julia-eval
-   "using Gay; state = Gay.export_transient_state(Gay.WHALE_WORLD[]); println(state)"
+   "using Joy; state = Joy.export_transient_state(Joy.WHALE_WORLD[]); println(state)"
    (lambda (output)
      ;; Parse Julia output to plist (simplified)
      (message "Whale world state updated")
@@ -325,7 +325,7 @@
   "Add whale with ID to the world."
   (interactive "sWhale ID: ")
   (whale-world--julia-eval
-   (format "using Gay; Gay.add_whale!(Gay.WHALE_WORLD[], \"%s\")" id)
+   (format "using Joy; Joy.add_whale!(Joy.WHALE_WORLD[], \"%s\")" id)
    (lambda (_)
      (whale-world-sync-state))))
 
@@ -333,7 +333,7 @@
   "Compute all tripartite synergies."
   (interactive)
   (whale-world--julia-eval
-   "using Gay; Gay.compute_all_synergies!(Gay.WHALE_WORLD[])"
+   "using Joy; Joy.compute_all_synergies!(Joy.WHALE_WORLD[])"
    (lambda (_)
      (whale-world-sync-state))))
 
@@ -341,7 +341,7 @@
   "Run the SPI demonstration."
   (interactive)
   (whale-world--julia-eval
-   "using Gay; Gay.spi_parallel_demo(Gay.WHALE_WORLD[])"
+   "using Joy; Joy.spi_parallel_demo(Joy.WHALE_WORLD[])"
    (lambda (output)
      (with-current-buffer (get-buffer-create "*Whale World SPI Demo*")
        (erase-buffer)
@@ -352,8 +352,8 @@
   "Run first-contact verification."
   (interactive)
   (whale-world--julia-eval
-   "using Gay; c = Gay.first_contact_challenge(Gay.WHALE_WORLD[]); 
-    v = Gay.verify_first_contact(Gay.WHALE_WORLD[], c.expected_fingerprint);
+   "using Joy; c = Joy.first_contact_challenge(Joy.WHALE_WORLD[]);
+    v = Joy.verify_first_contact(Joy.WHALE_WORLD[], c.expected_fingerprint);
     println(\"Challenge: \", c); println(\"Verification: \", v)"
    (lambda (output)
      (message "First contact: %s" output))))
@@ -370,17 +370,17 @@
     (cond
      ((looking-at ".*Whales")
       (if (memq 'whales whale-world--expanded-sections)
-          (setq whale-world--expanded-sections 
+          (setq whale-world--expanded-sections
                 (delq 'whales whale-world--expanded-sections))
         (push 'whales whale-world--expanded-sections)))
      ((looking-at ".*Synergies")
       (if (memq 'synergies whale-world--expanded-sections)
-          (setq whale-world--expanded-sections 
+          (setq whale-world--expanded-sections
                 (delq 'synergies whale-world--expanded-sections))
         (push 'synergies whale-world--expanded-sections)))
      ((looking-at ".*SPI Algorithm")
       (if (memq 'spi whale-world--expanded-sections)
-          (setq whale-world--expanded-sections 
+          (setq whale-world--expanded-sections
                 (delq 'spi whale-world--expanded-sections))
         (push 'spi whale-world--expanded-sections)))))
   (whale-world-refresh-buffer))
@@ -395,17 +395,17 @@
    ("a" "Add whale" whale-world-add-whale)
    ("d" "Remove whale" whale-world-remove-whale)
    ("r" "Reset world" whale-world-reset)]
-  
+
   ["Synergy Computation"
    ("s" "Compute synergies" whale-world-compute-synergies)
    ("o" "Find optimal triads" whale-world-find-optimal)
    ("m" "Synergy matrix" whale-world-show-matrix)]
-  
+
   ["SPI Demonstration"
    ("p" "Run parallel demo" whale-world-run-spi-demo)
    ("v" "Verify first-contact" whale-world-verify-contact)
    ("f" "Show fingerprint" whale-world-show-fingerprint)]
-  
+
   ["Display"
    ("g" "Refresh" whale-world-sync-state)
    ("TAB" "Toggle section" whale-world-toggle-section)
@@ -522,7 +522,7 @@
                          (:triad ("W003" "W004" "W006") :gadget "CLAUSE"
                           :coupling 0.612 :xor_residue 9
                           :fingerprint "0xe5f6a7b8..."))))
-  
+
   ;; Expand all sections for demo
   (setq whale-world--expanded-sections '(whales synergies spi))
   (whale-world))

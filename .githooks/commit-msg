@@ -11,14 +11,14 @@
 
 COMMIT_MSG_FILE=$1
 
-# Check if Gay.jl is available
-if ! julia --project=. -e 'using Gay' 2>/dev/null; then
+# Check if Joy.jl is available
+if ! julia --project=. -e 'using Joy' 2>/dev/null; then
     exit 0
 fi
 
 # Generate fingerprint
 FINGERPRINT=$(julia --project=. -q -e '
-using Gay
+using Joy
 colors = ka_colors(1000, 42)
 fp = UInt32(0)
 for i in 1:size(colors, 1)
@@ -32,8 +32,8 @@ print(string(fp, base=16))
 
 if [ -n "$FINGERPRINT" ]; then
     # Only add if not already present
-    if ! grep -q "Gay-SPI-Fingerprint:" "$COMMIT_MSG_FILE"; then
+    if ! grep -q "Joy-SPI-Fingerprint:" "$COMMIT_MSG_FILE"; then
         echo "" >> "$COMMIT_MSG_FILE"
-        echo "Gay-SPI-Fingerprint: 0x$FINGERPRINT" >> "$COMMIT_MSG_FILE"
+        echo "Joy-SPI-Fingerprint: 0x$FINGERPRINT" >> "$COMMIT_MSG_FILE"
     fi
 fi

@@ -3,7 +3,7 @@ name: Nice
 on:
   push:
     branches:
-      - gay
+      - joy
       - slave
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
-          
+
       - name: Check for 69 in commit hash
         id: nice-check
         run: |
@@ -30,28 +30,28 @@ jobs:
             echo "No 69 found (yet)"
             echo "nice=false" >> $GITHUB_OUTPUT
           fi
-          
+
       - uses: julia-actions/setup-julia@v2
         if: steps.nice-check.outputs.nice == 'true'
         with:
           version: '1.10'
-          
+
       - name: Update README with celebration
         if: steps.nice-check.outputs.nice == 'true'
         run: |
           julia --project=. -e '
             using Pkg
             Pkg.instantiate()
-            using Gay
-            
+            using Joy
+
             # Generate celebratory model
-            gay_seed!(69)
+            joy_seed!(69)
             model = sky_add(
               comrade_ring(0.69, 0.169),
               comrade_gaussian(0.420),
               comrade_ring(1.069, 0.269)
             )
-            
+
             # Append to README
             open("README.md", "a") do io
               println(io, "\n---\n")
@@ -62,12 +62,12 @@ jobs:
               println(io, "```")
             end
           '
-          
+
       - name: Commit README update
         if: steps.nice-check.outputs.nice == 'true'
         run: |
           git config user.name "Nice Bot"
-          git config user.email "nice@gay.jl"
+          git config user.email "nice@joy.jl"
           git add README.md
           git commit -m "🎉 Nice! Commit ${{ github.sha }} contains 69" || echo "No changes"
           git push

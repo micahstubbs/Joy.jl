@@ -85,27 +85,27 @@ function world_descent_tower()
     println("╔══════════════════════════════════════════════════════════════════════╗")
     println("║           WORLD DESCENT TOWER - Sheaf Decomposition                  ║")
     println("╠══════════════════════════════════════════════════════════════════════╣")
-    
+
     for level in TOWER
         freqs = chord_frequencies(level)
         freq_str = join([@sprintf("%.1f", f) for f in freqs[1:min(3, end)]], ", ")
         if length(freqs) > 3
             freq_str *= "..."
         end
-        
+
         bar = "█" ^ min(level.depth + 1, 8)
-        
+
         @printf("║ %d │ %-24s │ 3^%d=%4d │ %7.1f Hz │ [%s]\n",
-                level.depth, level.name, level.depth, level.branches, 
+                level.depth, level.name, level.depth, level.branches,
                 level.frequency, freq_str)
     end
-    
+
     println("╠══════════════════════════════════════════════════════════════════════╣")
     println("║  DEPTH 7 CORRESPONDENCE:                                             ║")
     println("║    Decoherence         ↔  Descent violation (gluing failure)         ║")
     println("║    Charge conservation ↔  Sheaf condition (local→global)             ║")
     println("╚══════════════════════════════════════════════════════════════════════╝")
-    
+
     return TOWER
 end
 
@@ -113,11 +113,11 @@ end
 function tower_to_samples(duration_per_level::Float64=0.5, sample_rate::Int=44100)
     samples = Float64[]
     t_total = 0.0
-    
+
     for level in TOWER
         freqs = chord_frequencies(level)
         n_samples = round(Int, duration_per_level * sample_rate)
-        
+
         for i in 1:n_samples
             t = i / sample_rate
             # Additive synthesis of chord
@@ -127,7 +127,7 @@ function tower_to_samples(duration_per_level::Float64=0.5, sample_rate::Int=4410
             push!(samples, sample * env * 0.3)
         end
     end
-    
+
     return samples
 end
 

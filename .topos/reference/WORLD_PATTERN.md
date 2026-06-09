@@ -42,13 +42,13 @@ function demo_ultrametric()
     println("═══════════════════════════════")
     println("  P-ADIC ULTRAMETRIC COLORS")
     println("═══════════════════════════════")
-    
-    palette = ultrametric_palette(GAY_SEED; p=3, n=7)
-    
+
+    palette = ultrametric_palette(JOY_SEED; p=3, n=7)
+
     for (i, c) in enumerate(palette)
         println("  [$i] H=$(c.hue)° S=$(c.saturation)")
     end
-    
+
     # Returns nothing. State is gone forever.
 end
 ```
@@ -80,7 +80,7 @@ Every World type **MUST** have:
 struct OurWorld
     # 1. Core state (the actual data)
     data::SharedDataStructure
-    
+
     # 2. Fingerprint (identity)
     fingerprint::UInt64
 end
@@ -107,11 +107,11 @@ fingerprint(w::OurWorld) = w.fingerprint
 
 ```julia
 # world_* prefix, returns the World struct
-function world_ultrametric(; seed::UInt64=GAY_SEED, p::Int=3, n::Int=7)
+function world_ultrametric(; seed::UInt64=JOY_SEED, p::Int=3, n::Int=7)
     palette = ultrametric_palette(seed; p=p, n=n)
-    
+
     fp = reduce(⊻, [c.seed for c in palette]; init=seed)
-    
+
     UltrametricWorld(palette, fp)
 end
 ```
@@ -132,19 +132,19 @@ struct ScopedPropagatorWorld
     fingerprint::UInt64          # Identity
 end
 
-function world_scoped_propagators(; seed::UInt64=GAY_SEED)
+function world_scoped_propagators(; seed::UInt64=JOY_SEED)
     acs = AncestryACSet()
-    
+
     # Build the structure...
     add_node!(acs, "T-d9adf812"; seed=seed)
     # ... more construction ...
-    
+
     # Run computations
     bu_result = materialize_ancestry!(acs, BottomUpPropagator(acs))
     td_result = materialize_ancestry!(acs, TopDownPropagator(acs))
     hz_result = materialize_ancestry!(acs, HorizontalPropagator(acs))
     um = materialize_universal!(acs)
-    
+
     # Compute world fingerprint
     world_fp = splitmix64(
         bu_result.universal_fingerprint ⊻
@@ -152,7 +152,7 @@ function world_scoped_propagators(; seed::UInt64=GAY_SEED)
         hz_result.universal_fingerprint ⊻
         seed
     )
-    
+
     # RETURN THE WORLD — don't print it!
     ScopedPropagatorWorld(acs, bu_result, td_result, hz_result, um, world_fp)
 end
@@ -192,7 +192,7 @@ struct ColorGameWorld
     fingerprint::UInt64
 end
 
-function world_color_game(; seed::UInt64=GAY_SEED)
+function world_color_game(; seed::UInt64=JOY_SEED)
     result = run_simulation(seed)
     fp = splitmix64(hash(result.trajectory) ⊻ seed)
     ColorGameWorld(result, result.score, result.trajectory, fp)
@@ -249,16 +249,16 @@ Worlds are trivially testable because they return values:
 ```julia
 @testset "ColorGameWorld" begin
     w = world_color_game(seed=0x42)
-    
+
     @test w.fingerprint != 0
     @test length(w) > 0
     @test w.score >= 0
-    
+
     # Merge is associative
     w1 = world_color_game(seed=0x1)
     w2 = world_color_game(seed=0x2)
     w3 = world_color_game(seed=0x3)
-    
+
     @test merge(merge(w1, w2), w3).fingerprint == merge(w1, merge(w2, w3)).fingerprint
 end
 ```

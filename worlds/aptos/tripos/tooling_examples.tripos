@@ -17,7 +17,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-rust-sdk"
 ]
 updated = ["2025-11-16", "2025-11-13", "2025-11-10"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 11)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 11)"
 descriptions = [
     "Move on Aptos tree-sitter grammar",
     "Specialized fuzzer for Move compilers and VM",
@@ -33,7 +33,7 @@ urls = [
     "https://github.com/aptos-labs/art-nyc"
 ]
 updated = ["2025-11-05", "2025-10-28", "2025-10-19"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 12)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 12)"
 descriptions = [
     "Algebra library",
     "Example of how to build a webpage using Keyless accounts",
@@ -49,7 +49,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-move-lint-github-action"
 ]
 updated = ["2025-10-16", "2025-10-12", "2025-09-26"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 13)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 13)"
 descriptions = [
     "Dice example dApp",
     "Script composer package",
@@ -65,7 +65,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-move-lint-action"
 ]
 updated = ["2025-09-23", "2025-09-19", "2025-09-18"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 14)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 14)"
 descriptions = [
     "CLI to quickly scaffold a full stack app on Aptos",
     "Example indexing for decibel events",
@@ -81,7 +81,7 @@ urls = [
     "https://github.com/aptos-labs/hack-and-hang-june-2025"
 ]
 updated = ["2025-09-16", "2025-09-15", "2025-09-10"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 15)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 15)"
 descriptions = [
     "Public issue tracker for Petra Wallet on Aptos",
     "Wallet standard",
@@ -97,7 +97,7 @@ urls = [
     "https://github.com/aptos-labs/jemalloc-sys-shim"
 ]
 updated = ["2025-09-10", "2025-09-04", "2025-08-30"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 16)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 16)"
 descriptions = [
     "Two Player Game demo",
     "Daily Move Snippets",
@@ -114,7 +114,7 @@ urls = [
     "https://github.com/aptos-labs/hong-bao"
 ]
 updated = ["2025-08-19", "2025-08-12", "2025-08-01"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 17)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 17)"
 descriptions = [
     "Aptos NFT aggregator",
     "Github Actions reusable actions",

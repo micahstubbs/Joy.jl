@@ -1,4 +1,4 @@
-# Gay.jl Benchmarking with Chairmarks
+# Joy.jl Benchmarking with Chairmarks
 # ====================================
 # Integrated microbenchmarking for color generation performance
 # Uses Chairmarks.jl for accurate, low-overhead measurements
@@ -7,7 +7,7 @@ using Chairmarks: @b, @be, Benchmark, median, minimum
 using Printf
 using Colors: RGB
 
-export @gay_bench, gay_benchmark, benchmark_colors, benchmark_ka
+export @joy_bench, joy_benchmark, benchmark_colors, benchmark_ka
 export benchmark_abductive, benchmark_teleportation
 export BenchmarkResult, format_benchmark
 
@@ -18,7 +18,7 @@ export BenchmarkResult, format_benchmark
 """
     BenchmarkResult
 
-Structured result from Gay.jl benchmarks with Chairmarks.
+Structured result from Joy.jl benchmarks with Chairmarks.
 """
 struct BenchmarkResult
     name::String
@@ -38,7 +38,7 @@ function format_benchmark(r::BenchmarkResult)
     else
         time_str = @sprintf("%.2f ms", r.median_ns / 1_000_000)
     end
-    
+
     if r.rate > 1_000_000_000
         rate_str = @sprintf("%.2f G/s", r.rate / 1_000_000_000)
     elseif r.rate > 1_000_000
@@ -48,7 +48,7 @@ function format_benchmark(r::BenchmarkResult)
     else
         rate_str = @sprintf("%.2f /s", r.rate)
     end
-    
+
     return "$(r.name): $(time_str) ($(rate_str), $(r.allocs) allocs, $(r.bytes) bytes)"
 end
 
@@ -65,7 +65,7 @@ Benchmark core color generation functions.
 """
 function benchmark_colors(; n::Int=1000, seed::Int=42)
     results = BenchmarkResult[]
-    
+
     # hash_color (raw performance)
     b = @be hash_color(UInt64(42), UInt64($seed))
     push!(results, BenchmarkResult(
@@ -77,7 +77,7 @@ function benchmark_colors(; n::Int=1000, seed::Int=42)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # splitmix64
     b = @be splitmix64(UInt64(42))
     push!(results, BenchmarkResult(
@@ -89,9 +89,9 @@ function benchmark_colors(; n::Int=1000, seed::Int=42)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # color_at
-    gay_seed!(seed)
+    joy_seed!(seed)
     b = @be color_at(42)
     push!(results, BenchmarkResult(
         "color_at",
@@ -102,9 +102,9 @@ function benchmark_colors(; n::Int=1000, seed::Int=42)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # next_color
-    gay_seed!(seed)
+    joy_seed!(seed)
     b = @be next_color()
     push!(results, BenchmarkResult(
         "next_color",
@@ -115,9 +115,9 @@ function benchmark_colors(; n::Int=1000, seed::Int=42)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # next_palette(6)
-    gay_seed!(seed)
+    joy_seed!(seed)
     b = @be next_palette(6)
     push!(results, BenchmarkResult(
         "next_palette(6)",
@@ -128,7 +128,7 @@ function benchmark_colors(; n::Int=1000, seed::Int=42)
         Int(median(b).bytes),
         6e9 / (median(b).time * 1e9)  # 6 colors per call
     ))
-    
+
     return results
 end
 
@@ -144,7 +144,7 @@ Benchmark KernelAbstractions color generation at various sizes.
 function benchmark_ka(; sizes::Vector{Int}=[1000, 10000, 100000], seed::Int=42)
     results = BenchmarkResult[]
     backend = get_backend()
-    
+
     for n in sizes
         # ka_colors
         b = @be ka_colors($n, $seed)
@@ -157,7 +157,7 @@ function benchmark_ka(; sizes::Vector{Int}=[1000, 10000, 100000], seed::Int=42)
             Int(median(b).bytes),
             n * 1e9 / (median(b).time * 1e9)
         ))
-        
+
         # ka_colors! (in-place)
         buf = zeros(Float32, n, 3)
         b = @be ka_colors!($buf, $seed)
@@ -171,7 +171,7 @@ function benchmark_ka(; sizes::Vector{Int}=[1000, 10000, 100000], seed::Int=42)
             n * 1e9 / (median(b).time * 1e9)
         ))
     end
-    
+
     # ka_color_sums (reduction)
     b = @be ka_color_sums(1_000_000, $seed)
     push!(results, BenchmarkResult(
@@ -183,7 +183,7 @@ function benchmark_ka(; sizes::Vector{Int}=[1000, 10000, 100000], seed::Int=42)
         Int(median(b).bytes),
         1_000_000 * 1e9 / (median(b).time * 1e9)
     ))
-    
+
     return results
 end
 
@@ -196,9 +196,9 @@ end
 
 Benchmark abductive testing operations.
 """
-function benchmark_abductive(; n_invaders::Int=100, seed::UInt64=GAY_SEED)
+function benchmark_abductive(; n_invaders::Int=100, seed::UInt64=JOY_SEED)
     results = BenchmarkResult[]
-    
+
     # simulate_teleportation
     b = @be simulate_teleportation(42, $seed)
     push!(results, BenchmarkResult(
@@ -210,7 +210,7 @@ function benchmark_abductive(; n_invaders::Int=100, seed::UInt64=GAY_SEED)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # apply_derangement
     c = RGB(0.5, 0.3, 0.7)
     b = @be apply_derangement($c, 1)
@@ -223,7 +223,7 @@ function benchmark_abductive(; n_invaders::Int=100, seed::UInt64=GAY_SEED)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # tropical_blend
     c1 = RGB(0.2, 0.4, 0.6)
     c2 = RGB(0.8, 0.6, 0.4)
@@ -237,7 +237,7 @@ function benchmark_abductive(; n_invaders::Int=100, seed::UInt64=GAY_SEED)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # color_distance
     b = @be color_distance($c1, $c2)
     push!(results, BenchmarkResult(
@@ -249,7 +249,7 @@ function benchmark_abductive(; n_invaders::Int=100, seed::UInt64=GAY_SEED)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     # test_all_properties
     b = @be test_all_properties(42, $seed)
     push!(results, BenchmarkResult(
@@ -261,7 +261,7 @@ function benchmark_abductive(; n_invaders::Int=100, seed::UInt64=GAY_SEED)
         Int(median(b).bytes),
         1e9 / (median(b).time * 1e9)
     ))
-    
+
     return results
 end
 
@@ -270,9 +270,9 @@ end
 
 Benchmark batch teleportation for fleet generation.
 """
-function benchmark_teleportation(; n::Int=1000, seed::UInt64=GAY_SEED)
+function benchmark_teleportation(; n::Int=1000, seed::UInt64=JOY_SEED)
     b = @be [simulate_teleportation(i, $seed) for i in 1:$n]
-    
+
     return BenchmarkResult(
         "fleet_teleport($n)",
         median(b).time * 1e9,
@@ -289,18 +289,18 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    gay_benchmark(; verbose=true) -> Dict{String, Vector{BenchmarkResult}}
+    joy_benchmark(; verbose=true) -> Dict{String, Vector{BenchmarkResult}}
 
-Run the full Gay.jl benchmark suite.
+Run the full Joy.jl benchmark suite.
 """
-function gay_benchmark(; verbose::Bool=true)
+function joy_benchmark(; verbose::Bool=true)
     results = Dict{String, Vector{BenchmarkResult}}()
-    
+
     verbose && println("╔═══════════════════════════════════════════════════════════════╗")
-    verbose && println("║           Gay.jl Benchmark Suite (Chairmarks)                 ║")
+    verbose && println("║           Joy.jl Benchmark Suite (Chairmarks)                 ║")
     verbose && println("╚═══════════════════════════════════════════════════════════════╝")
     verbose && println()
-    
+
     # Core colors
     verbose && println("▶ Core Color Generation")
     results["colors"] = benchmark_colors()
@@ -310,7 +310,7 @@ function gay_benchmark(; verbose::Bool=true)
         end
         println()
     end
-    
+
     # KernelAbstractions
     verbose && println("▶ KernelAbstractions (Backend: $(typeof(get_backend())))")
     results["ka"] = benchmark_ka()
@@ -320,7 +320,7 @@ function gay_benchmark(; verbose::Bool=true)
         end
         println()
     end
-    
+
     # Abductive testing
     verbose && println("▶ Abductive Testing")
     results["abductive"] = benchmark_abductive()
@@ -330,7 +330,7 @@ function gay_benchmark(; verbose::Bool=true)
         end
         println()
     end
-    
+
     # Fleet teleportation
     verbose && println("▶ Fleet Teleportation")
     results["teleportation"] = [benchmark_teleportation()]
@@ -338,19 +338,19 @@ function gay_benchmark(; verbose::Bool=true)
         println("  ", results["teleportation"][1])
         println()
     end
-    
+
     verbose && println("═══════════════════════════════════════════════════════════════")
-    
+
     return results
 end
 
 """
-    @gay_bench expr
+    @joy_bench expr
 
 Quick benchmark macro for REPL use.
 Returns median time in nanoseconds.
 """
-macro gay_bench(expr)
+macro joy_bench(expr)
     quote
         b = @be $(esc(expr))
         median_ns = median(b).time * 1e9

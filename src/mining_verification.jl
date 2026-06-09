@@ -31,7 +31,7 @@ export fingerprint_chain, chain_from_seed, verify_mining_claim
 export RuntimeAttestation, attest_runtime, verify_attestation
 export GENESIS_SEED, GENESIS_CHAIN
 
-const GENESIS_SEED = UInt64(0x6761795f636f6c6f)  # "gay_colo"
+const GENESIS_SEED = UInt64(0x6761795f636f6c6f)  # "joy_colo"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CHAIN TYPES
@@ -60,7 +60,7 @@ struct MiningChain
     seed_name::String
     colors::Vector{ChainColor}
     fingerprint::UInt64
-    
+
     # Mining metadata
     start_time::Float64
     end_time::Float64
@@ -77,14 +77,14 @@ struct MiningClaim
     seed::UInt64
     claimed_length::Int
     claimed_fingerprint::UInt64
-    
+
     # Spot check samples (positions + colors)
     samples::Vector{Tuple{Int, ChainColor}}
-    
+
     # Boundary colors
     first_color::ChainColor
     last_color::ChainColor
-    
+
     # Timestamp
     submitted_at::Float64
 end
@@ -103,7 +103,7 @@ struct VerificationResult
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SPLITMIX64 COLOR GENERATION (must match Gay.jl exactly)
+# SPLITMIX64 COLOR GENERATION (must match Joy.jl exactly)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 @inline function splitmix64_next(state::UInt64)
@@ -116,14 +116,14 @@ end
 """
     lch_from_state(state) -> (L, C, H)
 
-Extract LCH values from RNG state (must match Gay.jl implementation).
+Extract LCH values from RNG state (must match Joy.jl implementation).
 """
 function lch_from_state(state::UInt64)
     # Extract bytes for L, C, H
     L = Float64((state >> 56) & 0xFF) / 2.55  # 0-100
     C = Float64((state >> 48) & 0xFF) / 2.0    # 0-127.5
     H = Float64((state >> 40) & 0xFF) * 1.41   # 0-360
-    
+
     (L, C, H)
 end
 
@@ -137,25 +137,25 @@ function lch_to_xyz(L::Float64, C::Float64, H::Float64)
     H_rad = H * π / 180.0
     a = C * cos(H_rad)
     b = C * sin(H_rad)
-    
+
     # Lab → XYZ (D65)
     fy = (L + 16.0) / 116.0
     fx = a / 500.0 + fy
     fz = fy - b / 200.0
-    
+
     # Inverse f function
     ϵ = 216.0 / 24389.0
     κ = 24389.0 / 27.0
-    
+
     xr = fx^3 > ϵ ? fx^3 : (116.0 * fx - 16.0) / κ
     yr = L > κ * ϵ ? ((L + 16.0) / 116.0)^3 : L / κ
     zr = fz^3 > ϵ ? fz^3 : (116.0 * fz - 16.0) / κ
-    
+
     # D65 white point
     X = xr * 0.95047
     Y = yr * 1.0
     Z = zr * 1.08883
-    
+
     (X, Y, Z)
 end
 
@@ -169,14 +169,14 @@ function xyz_to_srgb(X::Float64, Y::Float64, Z::Float64)
     r_lin = 3.2406 * X - 1.5372 * Y - 0.4986 * Z
     g_lin = -0.9689 * X + 1.8758 * Y + 0.0415 * Z
     b_lin = 0.0557 * X - 0.2040 * Y + 1.0570 * Z
-    
+
     # Gamma correction
     gamma_correct(c) = c <= 0.0031308 ? 12.92 * c : 1.055 * c^(1/2.4) - 0.055
-    
+
     R = clamp(gamma_correct(r_lin), 0.0, 1.0)
     G = clamp(gamma_correct(g_lin), 0.0, 1.0)
     B = clamp(gamma_correct(b_lin), 0.0, 1.0)
-    
+
     (R, G, B)
 end
 
@@ -202,12 +202,12 @@ function color_at_position(seed::UInt64, position::Int)
     for _ in 0:position
         state = splitmix64_next(state)
     end
-    
+
     L, C, H = lch_from_state(state)
     X, Y, Z = lch_to_xyz(L, C, H)
     R, G, B = xyz_to_srgb(X, Y, Z)
     hex = rgb_to_hex(R, G, B)
-    
+
     ChainColor(position, hex, L, C, H)
 end
 
@@ -219,7 +219,7 @@ Generate a complete mining chain from seed.
 function chain_from_seed(seed::UInt64, length::Int; seed_name::String="")
     start_time = time()
     colors = ChainColor[]
-    
+
     state = seed
     for i in 0:length-1
         state = splitmix64_next(state)
@@ -229,10 +229,10 @@ function chain_from_seed(seed::UInt64, length::Int; seed_name::String="")
         hex = rgb_to_hex(R, G, B)
         push!(colors, ChainColor(i, hex, L, C, H))
     end
-    
+
     end_time = time()
     fp = fingerprint_colors(colors)
-    
+
     MiningChain(seed, seed_name, colors, fp, start_time, end_time, length)
 end
 
@@ -251,7 +251,7 @@ function fingerprint_color(c::ChainColor)
     h = h ⊻ (reinterpret(UInt64, c.L) >> 12)
     h = h ⊻ (reinterpret(UInt64, c.C) >> 24)
     h = h ⊻ (reinterpret(UInt64, c.H) >> 36)
-    
+
     # Mix
     h = ((h ⊻ (h >> 30)) * 0xBF58476D1CE4E5B9) % UInt64
     h = ((h ⊻ (h >> 27)) * 0x94D049BB133111EB) % UInt64
@@ -291,18 +291,18 @@ Verify a single color at a specific position.
 function verify_spot(seed::UInt64, position::Int, claimed::ChainColor;
                      tolerance::Float64=1e-10)
     expected = color_at_position(seed, position)
-    
+
     # Check position matches
     position != claimed.cycle && return false
-    
+
     # Check LCH values within tolerance
     abs(expected.L - claimed.L) > tolerance && return false
     abs(expected.C - claimed.C) > tolerance && return false
     abs(expected.H - claimed.H) > tolerance && return false
-    
+
     # Hex should match exactly
     expected.hex != claimed.hex && return false
-    
+
     true
 end
 
@@ -311,14 +311,14 @@ end
 
 Verify first and last colors of chain.
 """
-function verify_boundary(seed::UInt64, length::Int, 
+function verify_boundary(seed::UInt64, length::Int,
                          first_color::ChainColor, last_color::ChainColor)
     # Verify first color (position 0)
     verify_spot(seed, 0, first_color) || return false
-    
+
     # Verify last color (position length-1)
     verify_spot(seed, length - 1, last_color) || return false
-    
+
     true
 end
 
@@ -330,11 +330,11 @@ Verify two consecutive colors follow SplitMix64 transition.
 function verify_transition(seed::UInt64, color1::ChainColor, color2::ChainColor)
     # Must be consecutive
     color2.cycle != color1.cycle + 1 && return false
-    
+
     # Verify both colors are correct
     verify_spot(seed, color1.cycle, color1) || return false
     verify_spot(seed, color2.cycle, color2) || return false
-    
+
     true
 end
 
@@ -347,7 +347,7 @@ function verify_gamut(c::ChainColor)
     # Parse hex
     length(c.hex) != 7 && return false
     c.hex[1] != '#' && return false
-    
+
     try
         r = parse(UInt8, c.hex[2:3], base=16)
         g = parse(UInt8, c.hex[4:5], base=16)
@@ -375,12 +375,12 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
     checks_passed = Symbol[]
     checks_failed = Symbol[]
     details = Dict{Symbol, Any}()
-    
+
     # 1. Boundary check
     if !isempty(chain.colors)
         first_ok = verify_spot(chain.seed, 0, chain.colors[1])
         last_ok = verify_spot(chain.seed, length(chain.colors) - 1, chain.colors[end])
-        
+
         if first_ok && last_ok
             push!(checks_passed, :boundary)
         else
@@ -391,7 +391,7 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
     else
         push!(checks_failed, :empty_chain)
     end
-    
+
     # 2. Fingerprint check
     computed_fp = fingerprint_colors(chain.colors)
     if computed_fp == chain.fingerprint
@@ -401,7 +401,7 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
         details[:expected_fp] = chain.fingerprint
         details[:computed_fp] = computed_fp
     end
-    
+
     # 3. Gamut check (all colors must be valid sRGB)
     gamut_ok = all(verify_gamut, chain.colors)
     if gamut_ok
@@ -411,11 +411,11 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
         invalid_count = count(!verify_gamut, chain.colors)
         details[:invalid_gamut_count] = invalid_count
     end
-    
+
     # 4. Spot checks or full verification
     spots_checked = 0
     spots_passed = 0
-    
+
     if full_verify
         for c in chain.colors
             spots_checked += 1
@@ -427,7 +427,7 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
         # Random spot checks
         n = min(n_spots, length(chain.colors))
         positions = sort(unique(rand(0:length(chain.colors)-1, n)))
-        
+
         for pos in positions
             spots_checked += 1
             if verify_spot(chain.seed, pos, chain.colors[pos + 1])
@@ -435,7 +435,7 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
             end
         end
     end
-    
+
     spot_ratio = spots_checked > 0 ? spots_passed / spots_checked : 0.0
     if spot_ratio == 1.0
         push!(checks_passed, :spot_checks)
@@ -444,7 +444,7 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
     end
     details[:spots_checked] = spots_checked
     details[:spots_passed] = spots_passed
-    
+
     # 5. Transition check (verify some consecutive pairs)
     if length(chain.colors) >= 2
         n_transitions = min(5, length(chain.colors) - 1)
@@ -454,7 +454,7 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
                 trans_ok += 1
             end
         end
-        
+
         if trans_ok == n_transitions
             push!(checks_passed, :transitions)
         else
@@ -463,11 +463,11 @@ function verify_chain(chain::MiningChain; full_verify::Bool=false, n_spots::Int=
         details[:transitions_checked] = n_transitions
         details[:transitions_passed] = trans_ok
     end
-    
+
     # Compute overall validity and confidence
     valid = isempty(checks_failed)
     confidence = length(checks_passed) / (length(checks_passed) + length(checks_failed))
-    
+
     VerificationResult(valid, checks_passed, checks_failed, confidence, details)
 end
 
@@ -480,7 +480,7 @@ function verify_mining_claim(claim::MiningClaim)
     checks_passed = Symbol[]
     checks_failed = Symbol[]
     details = Dict{Symbol, Any}()
-    
+
     # 1. Verify boundary colors
     boundary_ok = verify_boundary(claim.seed, claim.claimed_length,
                                   claim.first_color, claim.last_color)
@@ -489,7 +489,7 @@ function verify_mining_claim(claim::MiningClaim)
     else
         push!(checks_failed, :boundary)
     end
-    
+
     # 2. Verify spot check samples
     spots_ok = 0
     for (pos, color) in claim.samples
@@ -497,7 +497,7 @@ function verify_mining_claim(claim::MiningClaim)
             spots_ok += 1
         end
     end
-    
+
     if spots_ok == length(claim.samples)
         push!(checks_passed, :samples)
     else
@@ -505,14 +505,14 @@ function verify_mining_claim(claim::MiningClaim)
     end
     details[:samples_verified] = spots_ok
     details[:samples_total] = length(claim.samples)
-    
+
     # 3. Verify fingerprint by recomputing from samples
     # (Can't verify full fingerprint without full chain)
     push!(checks_passed, :fingerprint_partial)
-    
+
     valid = isempty(checks_failed)
     confidence = spots_ok / max(1, length(claim.samples))
-    
+
     VerificationResult(valid, checks_passed, checks_failed, confidence, details)
 end
 
@@ -528,22 +528,22 @@ Proof that computation ran for a certain duration.
 struct RuntimeAttestation
     miner_id::UInt64
     seed::UInt64
-    
+
     # What was computed
     chain_length::Int
     start_cycle::Int
     end_cycle::Int
-    
+
     # Checkpoints (position → color hash)
     checkpoints::Dict{Int, UInt64}
-    
+
     # Timing
     elapsed_ns::UInt64
     colors_per_second::Float64
-    
+
     # Final fingerprint
     fingerprint::UInt64
-    
+
     # Battery state (from genesis example)
     battery_cycles::Int
     battery_percent::Int
@@ -559,30 +559,30 @@ function attest_runtime(seed::UInt64, length::Int;
                         miner_id::UInt64=UInt64(0))
     start_ns = time_ns()
     checkpoints = Dict{Int, UInt64}()
-    
+
     state = seed
     fp = UInt64(0)
-    
+
     for i in 0:length-1
         state = splitmix64_next(state)
-        
+
         # Checkpoint at intervals
         if i % checkpoint_interval == 0
             L, C, H = lch_from_state(state)
-            checkpoint_hash = UInt64(round(L * 1e6)) ⊻ 
-                             UInt64(round(C * 1e6)) ⊻ 
+            checkpoint_hash = UInt64(round(L * 1e6)) ⊻
+                             UInt64(round(C * 1e6)) ⊻
                              UInt64(round(H * 1e6))
             checkpoints[i] = checkpoint_hash
         end
-        
+
         # Update fingerprint
         fp = fp ⊻ state
         fp = splitmix64_next(fp)
     end
-    
+
     elapsed_ns = time_ns() - start_ns
     colors_per_sec = length / (elapsed_ns / 1e9)
-    
+
     RuntimeAttestation(
         miner_id, seed,
         length, 0, length - 1,
@@ -602,12 +602,12 @@ function verify_attestation(attestation::RuntimeAttestation; n_checkpoints::Int=
     checks_passed = Symbol[]
     checks_failed = Symbol[]
     details = Dict{Symbol, Any}()
-    
+
     # Select checkpoints to verify
     checkpoint_positions = collect(keys(attestation.checkpoints))
     n_verify = min(n_checkpoints, length(checkpoint_positions))
     verify_positions = sort(checkpoint_positions)[1:n_verify]
-    
+
     verified = 0
     for pos in verify_positions
         # Recompute to this position
@@ -615,17 +615,17 @@ function verify_attestation(attestation::RuntimeAttestation; n_checkpoints::Int=
         for _ in 0:pos
             state = splitmix64_next(state)
         end
-        
+
         L, C, H = lch_from_state(state)
-        expected_hash = UInt64(round(L * 1e6)) ⊻ 
-                       UInt64(round(C * 1e6)) ⊻ 
+        expected_hash = UInt64(round(L * 1e6)) ⊻
+                       UInt64(round(C * 1e6)) ⊻
                        UInt64(round(H * 1e6))
-        
+
         if expected_hash == attestation.checkpoints[pos]
             verified += 1
         end
     end
-    
+
     if verified == n_verify
         push!(checks_passed, :checkpoints)
     else
@@ -633,7 +633,7 @@ function verify_attestation(attestation::RuntimeAttestation; n_checkpoints::Int=
     end
     details[:checkpoints_verified] = verified
     details[:checkpoints_checked] = n_verify
-    
+
     # Verify rate is plausible (not impossibly fast)
     # SplitMix64 should produce ~100M-1B colors/sec on modern hardware
     if 1e6 < attestation.colors_per_second < 1e10
@@ -642,10 +642,10 @@ function verify_attestation(attestation::RuntimeAttestation; n_checkpoints::Int=
         push!(checks_failed, :rate_plausible)
     end
     details[:colors_per_second] = attestation.colors_per_second
-    
+
     valid = isempty(checks_failed)
     confidence = verified / max(1, n_verify)
-    
+
     VerificationResult(valid, checks_passed, checks_failed, confidence, details)
 end
 
@@ -688,7 +688,7 @@ Verify the hardcoded genesis chain matches the seed.
 """
 function verify_genesis()
     chain = MiningChain(
-        GENESIS_SEED, "gay_colo", GENESIS_CHAIN,
+        GENESIS_SEED, "joy_colo", GENESIS_CHAIN,
         fingerprint_colors(GENESIS_CHAIN),
         0.0, 0.0, 25
     )
@@ -699,16 +699,16 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_mining_verification()
+function world_mining_verification()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║  MINING VERIFICATION: Deterministic Color Chains as Runtime Proofs       ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Verify genesis chain
     println("═══ GENESIS CHAIN VERIFICATION ═══")
     genesis_result = verify_genesis()
-    println("  Seed: 0x$(string(GENESIS_SEED, base=16)) (\"gay_colo\")")
+    println("  Seed: 0x$(string(GENESIS_SEED, base=16)) (\"joy_colo\")")
     println("  Length: $(length(GENESIS_CHAIN)) colors")
     println("  Valid: $(genesis_result.valid ? "✓ YES" : "✗ NO")")
     println("  Confidence: $(round(genesis_result.confidence * 100, digits=1))%")
@@ -717,7 +717,7 @@ function demo_mining_verification()
         println("  Checks failed: $(genesis_result.checks_failed)")
     end
     println()
-    
+
     # Show some colors
     println("═══ GENESIS COLORS (first 5) ═══")
     for c in GENESIS_CHAIN[1:5]
@@ -725,7 +725,7 @@ function demo_mining_verification()
     end
     println("  ...")
     println()
-    
+
     # Generate and verify a new chain
     println("═══ RUNTIME ATTESTATION ═══")
     attestation = attest_runtime(GENESIS_SEED, 10000; checkpoint_interval=1000)
@@ -734,7 +734,7 @@ function demo_mining_verification()
     println("  Checkpoints: $(length(attestation.checkpoints))")
     println("  Elapsed: $(round(attestation.elapsed_ns / 1e6, digits=2))ms")
     println()
-    
+
     # Verify attestation
     println("═══ ATTESTATION VERIFICATION ═══")
     att_result = verify_attestation(attestation; n_checkpoints=5)
@@ -742,13 +742,13 @@ function demo_mining_verification()
     println("  Checkpoints verified: $(att_result.details[:checkpoints_verified])/$(att_result.details[:checkpoints_checked])")
     println("  Rate plausible: $(:rate_plausible in att_result.checks_passed ? "✓" : "✗")")
     println()
-    
+
     (genesis_result, attestation, att_result)
 end
 
 # Register as world
 function world_mining_verification(; seed::UInt64=GENESIS_SEED, kwargs...)
-    demo_mining_verification()
+    world_mining_verification()
 end
 
 end # module MiningVerification

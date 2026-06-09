@@ -1,12 +1,12 @@
-# Hatchery: Bumpus-Gay-Geb Random Walks
+# Hatchery: Bumpus-Joy-Geb Random Walks
 
 ## Refinement Triad
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  BUMPUS-GAY-GEB REFINEMENT                                                  │
+│  BUMPUS-JOY-GEB REFINEMENT                                                  │
 │                                                                             │
-│  BUMPUS (Obstruction)     GAY (Chromatic)      GEB (Self-Reference)         │
+│  BUMPUS (Obstruction)     JOY (Chromatic)      GEB (Self-Reference)         │
 │  ┌─────────────────┐      ┌─────────────────┐  ┌─────────────────┐          │
 │  │ Tree-depth      │      │ Seed bundles    │  │ Categorical     │          │
 │  │ Left-recursion  │  ⊕   │ SPI guarantees  │  ⊕  │ Gödel encoding  │          │
@@ -24,7 +24,7 @@
 ## Random Walk Parameters
 
 - **Max steps**: 1069 (configurable)
-- **Origin seeds**: Gay seed bundle per repo
+- **Origin seeds**: Joy seed bundle per repo
 - **Clustering**: StUMAP for spectral gap optimization
 - **Guardrails**: FM-specific temperature bounds
 
@@ -55,7 +55,7 @@ invert_from_runtime(embedding) → inverted rules
 ## Usage
 
 ```julia
-using Gay: GayPEGStrategy
+using Joy: JoyPEGStrategy
 
 # Parallel retrieve all orgs
 repos = parallel_retrieve_orgs()

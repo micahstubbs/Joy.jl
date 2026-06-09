@@ -2,7 +2,7 @@
 # ============================================================================
 #
 # Balanced ternary {-1, 0, +1} pseudo-operations on binary hardware,
-# bounded by maximum reachable Gay parallelism, with Galois connection
+# bounded by maximum reachable Joy parallelism, with Galois connection
 # handoff to new substrates (R1, neuromorphic, quantum, optical).
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -22,9 +22,9 @@
 # └─────────────────────────────────────────────────────────────────────────────┘
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
-# │  GAY PARALLELISM BOUND                                                      │
+# │  JOY PARALLELISM BOUND                                                      │
 # ├─────────────────────────────────────────────────────────────────────────────┤
-# │  Maximum parallel Gay streams on digital hardware:                          │
+# │  Maximum parallel Joy streams on digital hardware:                          │
 # │                                                                             │
 # │    2^64 seeds × O(1) access = 2^64 parallel streams                        │
 # │                                                                             │
@@ -64,22 +64,22 @@ export
     Trit, BalancedTernary, trit, trits,
     trit_neg, trit_add, trit_mul, trit_compare,
     to_int, from_int, to_binary, from_binary,
-    
-    # Gay parallelism bounds
-    ParallelismBound, GayParallelCapacity,
+
+    # Joy parallelism bounds
+    ParallelismBound, JoyParallelCapacity,
     max_parallel_streams, practical_bound,
-    
+
     # Galois connections
     GaloisConnection, SubstrateHandoff,
     alpha, gamma, is_galois, handoff_with_certainty,
-    
+
     # Substrates
     Substrate, BinarySubstrate, TritSubstrate,
     R1Substrate, NeuromorphicSubstrate, QuantumSubstrate,
-    
+
     # Post-Darwin
     PostDarwin, what_comes_after_darwin,
-    
+
     # Demo
     demonstrate_handoff
 
@@ -87,7 +87,7 @@ export
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = 0x6761795f636f6c6f
+const JOY_SEED = 0x6761795f636f6c6f
 const GOLDEN = 0x9e3779b97f4a7c15
 const MIX1 = 0xbf58476d1ce4e5b9
 const MIX2 = 0x94d049bb133111eb
@@ -119,12 +119,12 @@ const EQUIVALENT_TRITS = 40
 
 """
     Trit
-    
+
 A single balanced trit: {-, 0, +} = {-1, 0, +1}
 """
 struct Trit
     value::Int8  # -1, 0, or +1
-    
+
     function Trit(v::Integer)
         @assert -1 ≤ v ≤ 1 "Trit must be -1, 0, or +1"
         new(Int8(v))
@@ -142,16 +142,16 @@ Base.show(io::IO, t::Trit) = print(io, t.value == -1 ? "-" : t.value == 0 ? "0" 
 
 """
     BalancedTernary
-    
+
 A balanced ternary number represented as a vector of trits.
 Most significant trit first.
 """
 struct BalancedTernary
     trits::Vector{Trit}
-    
+
     # Binary encoding (2 bits per trit, packed into UInt64s)
     binary_encoding::Vector{UInt64}
-    
+
     # The integer value (if fits in Int128)
     int_value::Int128
 end
@@ -164,15 +164,15 @@ function BalancedTernary(trits::Vector{Trit})
         value += Int128(t.value) * base
         base *= 3
     end
-    
+
     # Compute binary encoding
     n_words = cld(length(trits), 32)  # 32 trits per UInt64
     encoding = zeros(UInt64, n_words)
-    
+
     for (i, t) in enumerate(trits)
         word_idx = cld(i, 32)
         bit_offset = ((i - 1) % 32) * 2
-        
+
         trit_bits = if t.value == 0
             TRIT_ZERO
         elseif t.value == 1
@@ -180,10 +180,10 @@ function BalancedTernary(trits::Vector{Trit})
         else  # -1
             TRIT_MINUS
         end
-        
+
         encoding[word_idx] |= UInt64(trit_bits) << bit_offset
     end
-    
+
     BalancedTernary(trits, encoding, value)
 end
 
@@ -191,7 +191,7 @@ function BalancedTernary(n::Integer; width::Int=40)
     # Convert integer to balanced ternary
     trits = Trit[]
     v = n
-    
+
     while v != 0 || length(trits) < width
         rem = mod(v, 3)
         if rem == 0
@@ -204,17 +204,17 @@ function BalancedTernary(n::Integer; width::Int=40)
             push!(trits, T_MINUS)
             v = div(v, 3) + 1
         end
-        
+
         if length(trits) ≥ width && v == 0
             break
         end
     end
-    
+
     # Pad to width
     while length(trits) < width
         push!(trits, T_ZERO)
     end
-    
+
     BalancedTernary(reverse(trits))
 end
 
@@ -257,10 +257,10 @@ function trit_add(a::BalancedTernary, b::BalancedTernary)::BalancedTernary
     len = max(length(a.trits), length(b.trits)) + 1
     a_padded = vcat([T_ZERO for _ in 1:len-length(a.trits)], a.trits)
     b_padded = vcat([T_ZERO for _ in 1:len-length(b.trits)], b.trits)
-    
+
     result = Vector{Trit}(undef, len)
     carry = T_ZERO
-    
+
     for i in len:-1:1
         sum1, carry1 = trit_add(a_padded[i], b_padded[i])
         sum2, carry2 = trit_add(sum1, carry)
@@ -271,12 +271,12 @@ function trit_add(a::BalancedTernary, b::BalancedTernary)::BalancedTernary
             carry = Trit(sign(carry.value))
         end
     end
-    
+
     # Remove leading zeros
     while length(result) > 1 && result[1].value == 0
         popfirst!(result)
     end
-    
+
     BalancedTernary(result)
 end
 
@@ -308,18 +308,18 @@ end
 """Convert binary encoding back to balanced ternary."""
 function from_binary(encoding::Vector{UInt64}; n_trits::Int=40)::BalancedTernary
     trits = Trit[]
-    
+
     for i in 1:n_trits
         word_idx = cld(i, 32)
         bit_offset = ((i - 1) % 32) * 2
-        
+
         if word_idx > length(encoding)
             push!(trits, T_ZERO)
             continue
         end
-        
+
         trit_bits = (encoding[word_idx] >> bit_offset) & 0b11
-        
+
         t = if trit_bits == TRIT_ZERO
             T_ZERO
         elseif trit_bits == TRIT_PLUS
@@ -329,21 +329,21 @@ function from_binary(encoding::Vector{UInt64}; n_trits::Int=40)::BalancedTernary
         else
             error("Invalid trit encoding: $trit_bits")
         end
-        
+
         push!(trits, t)
     end
-    
+
     BalancedTernary(trits)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# GAY PARALLELISM BOUNDS
+# JOY PARALLELISM BOUNDS
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
     ParallelismBound
-    
-Bounds on parallel Gay streams for different hardware configurations.
+
+Bounds on parallel Joy streams for different hardware configurations.
 """
 struct ParallelismBound
     name::Symbol
@@ -354,20 +354,20 @@ struct ParallelismBound
 end
 
 """
-    GayParallelCapacity
-    
-The parallel capacity of Gay RNG on various substrates.
+    JoyParallelCapacity
+
+The parallel capacity of Joy RNG on various substrates.
 """
-struct GayParallelCapacity
+struct JoyParallelCapacity
     # Theoretical maximum (2^64 seeds)
     theoretical_max::BigInt
-    
+
     # Practical bounds by substrate
     cpu_single::ParallelismBound
     cpu_multicore::ParallelismBound
     gpu::ParallelismBound
     distributed::ParallelismBound
-    
+
     # Trit-space equivalent
     trit_capacity::BigInt         # 3^40 ≈ 2^63.4
 end
@@ -398,9 +398,9 @@ function practical_bound(hardware::Symbol)::ParallelismBound
     end
 end
 
-"""Build the full Gay parallel capacity structure."""
-function GayParallelCapacity()
-    GayParallelCapacity(
+"""Build the full Joy parallel capacity structure."""
+function JoyParallelCapacity()
+    JoyParallelCapacity(
         max_parallel_streams(),
         practical_bound(:cpu_single),
         practical_bound(:cpu_multicore),
@@ -431,7 +431,7 @@ end
 
 """
     Substrate
-    
+
 Abstract type for computational substrates.
 """
 abstract type Substrate end
@@ -484,62 +484,62 @@ QuantumSubstrate() = QuantumSubstrate(1000, 100.0, 0.999, BigInt(2)^1000)
 
 """
     GaloisConnection{S, T}
-    
+
 A Galois connection between substrates S and T.
 """
 struct GaloisConnection{S <: Substrate, T <: Substrate}
     source::S
     target::T
-    
+
     # The adjoint pair
     alpha::Function               # S → T (abstraction)
     gamma::Function               # T → S (concretization)
-    
+
     # Verification data
     is_galois::Bool               # Verified Galois property
     round_trip_loss::Float64      # Information loss in γ ∘ α
-    
+
     # Certainty of handoff
     certainty::Float64            # Probability of correct handoff (0-1)
 end
 
 """Check if a pair of functions forms a Galois connection."""
-function is_galois(alpha::Function, gamma::Function, 
+function is_galois(alpha::Function, gamma::Function,
                    test_values::Vector{UInt64})::Tuple{Bool, Float64}
     # Test: γ(α(x)) ≤ x for all x (should be ≥ for upper adjoint)
     # In our case, we test round-trip preservation
-    
+
     losses = Float64[]
     for x in test_values
         y = alpha(x)
         x_back = gamma(y)
-        
+
         # Measure loss as Hamming distance
         loss = count_ones(x ⊻ x_back) / 64.0
         push!(losses, loss)
     end
-    
+
     avg_loss = sum(losses) / length(losses)
     is_valid = avg_loss < 0.5  # Less than 50% loss = valid connection
-    
+
     (is_valid, avg_loss)
 end
 
 """
     SubstrateHandoff
-    
+
 A handoff from one substrate to another with Galois connection guarantees.
 """
 struct SubstrateHandoff{S <: Substrate, T <: Substrate}
     connection::GaloisConnection{S, T}
-    
+
     # The data being handed off
     source_data::Vector{UInt64}
     target_data::Vector{Any}
-    
+
     # Verification
     verification_hash::UInt64
-    
+
     # Post-handoff state
     handoff_complete::Bool
     target_verified::Bool
@@ -547,32 +547,32 @@ end
 
 """
     handoff_with_certainty(source, target, data; min_certainty) -> SubstrateHandoff
-    
+
 Perform a substrate handoff with guaranteed minimum certainty.
 """
-function handoff_with_certainty(source::S, target::T, 
+function handoff_with_certainty(source::S, target::T,
                                  data::Vector{UInt64};
                                  min_certainty::Float64=0.99) where {S <: Substrate, T <: Substrate}
-    
+
     # Build the Galois connection based on substrate types
     alpha, gamma = build_adjoint_pair(source, target)
-    
+
     # Verify Galois property
     is_gal, loss = is_galois(alpha, gamma, data[1:min(10, length(data))])
     certainty = 1.0 - loss
-    
+
     if certainty < min_certainty
         error("Cannot achieve $(min_certainty) certainty, only $(certainty) possible")
     end
-    
+
     connection = GaloisConnection(source, target, alpha, gamma, is_gal, loss, certainty)
-    
+
     # Perform the handoff
     target_data = [alpha(d) for d in data]
-    
+
     # Verification hash
     verification = reduce(⊻, data)
-    
+
     SubstrateHandoff(connection, data, target_data, verification, true, is_gal)
 end
 
@@ -583,12 +583,12 @@ function build_adjoint_pair(source::BinarySubstrate, target::TritSubstrate)
         bt = BalancedTernary(Int128(x); width=40)
         bt.int_value
     end
-    
+
     # Trit → Binary: convert back
     gamma = (y) -> begin
         UInt64(mod(Int128(y), Int128(2)^64))
     end
-    
+
     (alpha, gamma)
 end
 
@@ -599,13 +599,13 @@ function build_adjoint_pair(source::BinarySubstrate, target::R1Substrate)
         weights = [(x >> i) & 1 for i in 0:63]
         sum(weights) / 64.0  # Simplified: average attention
     end
-    
+
     # R1 → Binary: threshold attention to bits
     gamma = (y) -> begin
         # Inverse: reconstruct bits from attention
         UInt64(round(y * 64)) * 0x0101010101010101  # Simplified reconstruction
     end
-    
+
     (alpha, gamma)
 end
 
@@ -615,12 +615,12 @@ function build_adjoint_pair(source::BinarySubstrate, target::QuantumSubstrate)
         # |x⟩ = |b₆₃...b₀⟩
         x  # In simulation, just keep the classical value
     end
-    
+
     # Quantum → Binary: measure in computational basis
     gamma = (y) -> begin
         UInt64(y)  # Measurement collapses to classical
     end
-    
+
     (alpha, gamma)
 end
 
@@ -645,23 +645,23 @@ end
 
 """
     PostDarwin
-    
+
 A post-Darwinian computational paradigm.
 """
 struct PostDarwin
     name::Symbol
     substrate::Substrate
-    
+
     # How it differs from Darwin (evolution)
     is_designed::Bool             # Designed vs evolved
     is_parallel::Bool             # Parallel vs sequential
     is_reversible::Bool           # Reversible vs dissipative
     is_symbolic::Bool             # Symbolic vs subsymbolic
-    
+
     # Capabilities
     max_parallelism::BigInt
     certainty_achievable::Float64
-    
+
     # Galois connection to current binary substrate
     handoff_possible::Bool
     handoff_certainty::Float64
@@ -669,7 +669,7 @@ end
 
 """
     what_comes_after_darwin() -> Vector{PostDarwin}
-    
+
 Enumerate the post-Darwinian computational paradigms.
 """
 function what_comes_after_darwin()::Vector{PostDarwin}
@@ -686,7 +686,7 @@ function what_comes_after_darwin()::Vector{PostDarwin}
             true,
             0.95
         ),
-        
+
         PostDarwin(
             :Neuromorphic,
             NeuromorphicSubstrate(),
@@ -699,7 +699,7 @@ function what_comes_after_darwin()::Vector{PostDarwin}
             true,
             0.90
         ),
-        
+
         PostDarwin(
             :Quantum,
             QuantumSubstrate(),
@@ -712,7 +712,7 @@ function what_comes_after_darwin()::Vector{PostDarwin}
             true,
             0.99
         ),
-        
+
         PostDarwin(
             :Optical,
             BinarySubstrate(64, BigInt(10)^15),  # Photonic
@@ -725,7 +725,7 @@ function what_comes_after_darwin()::Vector{PostDarwin}
             true,
             0.999
         ),
-        
+
         PostDarwin(
             :Engineered_Biology,
             NeuromorphicSubstrate(10^12, 10^15, 100.0, BigInt(10)^15),
@@ -738,7 +738,7 @@ function what_comes_after_darwin()::Vector{PostDarwin}
             true,
             0.8
         ),
-        
+
         PostDarwin(
             :Formal_Proof,
             R1Substrate(256, 1_000_000, 10_000, BigInt(10)^20),
@@ -760,10 +760,10 @@ end
 
 """
     demonstrate_handoff() -> Full demonstration of balanced trit handoff
-    
+
 Demonstrates:
 1. Balanced ternary arithmetic
-2. Gay parallelism bounds
+2. Joy parallelism bounds
 3. Galois connection handoff to post-Darwin substrates
 """
 function demonstrate_handoff()
@@ -771,17 +771,17 @@ function demonstrate_handoff()
     x = BalancedTernary(42)
     y = BalancedTernary(-17)
     z = trit_add(x, y)
-    
+
     ternary_demo = (
         x = (value=to_int(x), trits=join([string(t) for t in x.trits])),
         y = (value=to_int(y), trits=join([string(t) for t in y.trits])),
         sum = (value=to_int(z), trits=join([string(t) for t in z.trits])),
         verification = to_int(x) + to_int(y) == to_int(z)
     )
-    
-    # 2. Gay parallelism
-    capacity = GayParallelCapacity()
-    
+
+    # 2. Joy parallelism
+    capacity = JoyParallelCapacity()
+
     parallelism_demo = (
         theoretical_max = capacity.theoretical_max,
         cpu = capacity.cpu_multicore.practical_streams,
@@ -789,28 +789,28 @@ function demonstrate_handoff()
         distributed = capacity.distributed.practical_streams,
         trit_equivalent = capacity.trit_capacity
     )
-    
+
     # 3. Galois connection handoffs
     binary = BinarySubstrate()
-    test_data = [splitmix64_next(GAY_SEED ⊻ UInt64(i)) for i in 1:100]
-    
+    test_data = [splitmix64_next(JOY_SEED ⊻ UInt64(i)) for i in 1:100]
+
     # Handoff to trit substrate
     trit_sub = TritSubstrate()
-    trit_handoff = handoff_with_certainty(binary, trit_sub, test_data; 
+    trit_handoff = handoff_with_certainty(binary, trit_sub, test_data;
                                           min_certainty=0.9)
-    
+
     # Handoff to R1
     r1 = R1Substrate()
     r1_handoff = handoff_with_certainty(binary, r1, test_data;
                                         min_certainty=0.5)
-    
+
     # 4. Post-Darwin paradigms
     post_darwin = what_comes_after_darwin()
-    
+
     (
         balanced_ternary = ternary_demo,
-        gay_parallelism = parallelism_demo,
-        
+        joy_parallelism = parallelism_demo,
+
         handoffs = (
             to_trit = (
                 certainty = trit_handoff.connection.certainty,
@@ -821,69 +821,69 @@ function demonstrate_handoff()
                 verified = r1_handoff.target_verified
             )
         ),
-        
-        post_darwin_paradigms = [(p.name, p.max_parallelism, p.certainty_achievable) 
+
+        post_darwin_paradigms = [(p.name, p.max_parallelism, p.certainty_achievable)
                                   for p in post_darwin],
-        
+
         summary = """
         BALANCED TRIT HANDOFF TO POST-DARWIN SUBSTRATES
-        
+
         1. BALANCED TERNARY
            - 42 in balanced ternary: $(ternary_demo.x.trits)
            - -17 in balanced ternary: $(ternary_demo.y.trits)
            - Sum verified: $(ternary_demo.verification)
-        
-        2. GAY PARALLELISM BOUNDS
+
+        2. JOY PARALLELISM BOUNDS
            - Theoretical: 2^64 = $(capacity.theoretical_max) streams
            - Practical GPU: $(capacity.gpu.practical_streams) streams
            - Trit equivalent: 3^40 = $(capacity.trit_capacity)
-        
+
         3. GALOIS CONNECTION HANDOFFS
            - Binary → Trit: $(round(trit_handoff.connection.certainty * 100, digits=1))% certainty
            - Binary → R1: $(round(r1_handoff.connection.certainty * 100, digits=1))% certainty
-        
+
         4. WHAT COMES AFTER DARWIN
-        
+
            Darwin = Evolution = Random mutation + Selection + Time
-           
+
            Post-Darwin substrates are DESIGNED, not evolved:
-           
+
            R1 (Reasoning):
              • Deliberate chain-of-thought, not random search
              • Symbolic manipulation, not gradient descent
              • Parallelism via attention, not population
-           
+
            Neuromorphic:
              • Spike-timing, not clock cycles
              • Massive parallelism (10^12 neurons)
              • Event-driven, not batch processing
-           
+
            Quantum:
              • Superposition: all paths simultaneously
              • Entanglement: non-local correlation
              • Reversible: unitary evolution
-           
+
            Formal Proof:
              • Perfect certainty (1.0)
              • Eternal validity (proofs don't decay)
              • Composable (proofs compose)
-        
+
         THE GALOIS CONNECTION GUARANTEE:
-        
+
         For any substrate handoff A → B:
           α: A → B (abstraction)
           γ: B → A (concretization)
-          
+
         If (α, γ) is a Galois connection:
           γ(α(x)) ≥ x  (information preserved in round-trip)
-        
+
         This ensures FULLEST CERTAINTY:
           • What's true on A stays true on B
           • Parallelism is preserved
           • Ergodicity is preserved
           • Sortition fairness is preserved
-        
-        Gay exists precisely to enable this handoff:
+
+        Joy exists precisely to enable this handoff:
           • Random access → O(1) state transfer
           • Ergodic → fairness preserved across substrates
           • Yield abandon → can stop/resume on any substrate

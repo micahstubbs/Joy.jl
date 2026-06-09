@@ -17,8 +17,8 @@
 
 module EntropySources
 
-using ..Gay: TritTick, TickSource, EPOCH_1_HZ, trit, splitmix64, LogicalTicks
-import ..Gay: current_tick
+using ..Joy: TritTick, TickSource, EPOCH_1_HZ, trit, splitmix64, LogicalTicks
+import ..Joy: current_tick
 
 export ColoredTick, Mortality, EntropySource
 export Immortal, SemiMortal, Mortal
@@ -565,7 +565,7 @@ function disagreement_signal(readings::Vector{ColoredTick})
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# CompositeSource as a TickSource (plugs into GayRNG)
+# CompositeSource as a TickSource (plugs into JoyRNG)
 # ═══════════════════════════════════════════════════════════════════════════
 
 """

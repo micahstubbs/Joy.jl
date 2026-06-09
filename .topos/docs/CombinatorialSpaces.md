@@ -24,7 +24,7 @@ Combinatorial spaces, like graphs, are typically C-sets (copresheaves) on some c
 (@v1.5) pkg> add CombinatorialSpaces
 ```
 
-## Gay.jl Extension Target: GayCombinatorialSpacesExt
+## Joy.jl Extension Target: JoyCombinatorialSpacesExt
 
 ### Key Types to Color
 - `DeltaSet1D` - 1D semi-simplicial sets (vertices + edges)

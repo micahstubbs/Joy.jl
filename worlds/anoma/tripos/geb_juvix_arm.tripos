@@ -19,13 +19,13 @@ urls = [
     "https://github.com/anoma/evm-protocol-adapter"
 ]
 updated = ["2025-12-12", "2025-12-10", "2025-12-08"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 1)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 1)"
 descriptions = [
     "GEB: Gödel-Escher-Bach categorical framework",
     "ARM on RISC-0 zkVM",
     "EVM protocol adapter for Anoma"
 ]
-bumpus_gay_geb_core = true
+bumpus_joy_geb_core = true
 
 [[triads]]
 index = 2
@@ -36,7 +36,7 @@ urls = [
     "https://github.com/anoma/anoma"
 ]
 updated = ["2025-12-08", "2025-12-07", "2025-12-07"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 2)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 2)"
 descriptions = [
     "Juvix standard library",
     "Anoma local domain runtime",
@@ -52,7 +52,7 @@ urls = [
     "https://github.com/anoma/nspec"
 ]
 updated = ["2025-11-26", "2025-11-18", "2025-11-18"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 3)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 3)"
 descriptions = [
     "Scheme on RISC-0",
     "Anoma specifications",
@@ -68,7 +68,7 @@ urls = [
     "https://github.com/anoma/lisp-resource-machine"
 ]
 updated = ["2025-11-05", "2025-06-20", "2025-01-01"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 4)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 4)"
 descriptions = [
     "Juvix dependently-typed language",
     "Semitopology checker for compositional verification",

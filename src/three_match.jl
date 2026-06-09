@@ -26,7 +26,7 @@ module ThreeMatch
 const GOLDEN = 0x9e3779b97f4a7c15
 const MIX1 = 0xbf58476d1ce4e5b9
 const MIX2 = 0x94d049bb133111eb
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 
 """SplitMix64 bijection for deterministic hashing."""
 function splitmix64(x::UInt64)::UInt64
@@ -89,7 +89,7 @@ function trit_from_hue(hue::Float64)::Trit
     if h < 60 || h >= 300
         return PLUS      # Warm colors: orange/red/magenta
     elseif h < 180
-        return ERGODIC   # Cool colors: yellow/green/cyan  
+        return ERGODIC   # Cool colors: yellow/green/cyan
     else
         return MINUS     # Cold colors: blue/purple
     end
@@ -107,17 +107,17 @@ Returns RGB values (0-1), hue (0-360), and GF(3) trit.
 """
 function seed_to_color(seed::UInt64, index::Integer)
     h = splitmix64(seed ⊻ UInt64(index))
-    
+
     # Extract RGB
     r = Float64((h >> 16) & 0xFF) / 255.0
     g = Float64((h >> 8) & 0xFF) / 255.0
     b = Float64(h & 0xFF) / 255.0
-    
+
     # Compute hue from RGB
     cmax = max(r, g, b)
     cmin = min(r, g, b)
     delta = cmax - cmin
-    
+
     hue = if delta < 1e-10
         0.0
     elseif cmax == r
@@ -127,10 +127,10 @@ function seed_to_color(seed::UInt64, index::Integer)
     else
         60.0 * ((r - g) / delta + 4.0)
     end
-    
+
     hue = mod(hue, 360.0)
     trit = trit_from_hue(hue)
-    
+
     (r=r, g=g, b=b, hue=hue, trit=trit)
 end
 
@@ -142,8 +142,8 @@ XOR-combine colors into a single fingerprint (order-independent).
 function color_to_fingerprint(colors::Vector)::UInt64
     fp = UInt64(0)
     for c in colors
-        h = splitmix64(reinterpret(UInt64, c.r) ⊻ 
-                       (reinterpret(UInt64, c.g) << 21) ⊻ 
+        h = splitmix64(reinterpret(UInt64, c.r) ⊻
+                       (reinterpret(UInt64, c.g) << 21) ⊻
                        (reinterpret(UInt64, c.b) << 42))
         fp ⊻= h
     end
@@ -343,33 +343,33 @@ function fingerprint(w::ThreeMatchWorld)::UInt64
 end
 
 """
-    world_three_match(items; seed=GAY_SEED) -> ThreeMatchWorld
+    world_three_match(items; seed=JOY_SEED) -> ThreeMatchWorld
 
 Build a ThreeMatchWorld from items with (name, trit) pairs.
 """
-function world_three_match(items::Vector{Tuple{String, Trit}}; seed::UInt64=GAY_SEED)::ThreeMatchWorld
+function world_three_match(items::Vector{Tuple{String, Trit}}; seed::UInt64=JOY_SEED)::ThreeMatchWorld
     legs = Dict{String, MatchLeg}()
     for (name, trit) in items
         legs[name] = MatchLeg(name, trit)
     end
-    
+
     triangles = ThreeMatchTriangle[]
     fp = UInt64(0)
-    
+
     # Generate all valid triplets (MINUS, ERGODIC, PLUS)
     minus_legs = [l for l in values(legs) if l.trit == MINUS]
     ergodic_legs = [l for l in values(legs) if l.trit == ERGODIC]
     plus_legs = [l for l in values(legs) if l.trit == PLUS]
-    
+
     for m in minus_legs, e in ergodic_legs, p in plus_legs
         t = ThreeMatchTriangle(m, e, p)
         push!(triangles, t)
         fp ⊻= t.fingerprint
     end
-    
+
     valid = count(t.conserved for t in triangles)
     obstructed = length(triangles) - valid
-    
+
     ThreeMatchWorld(triangles, legs, valid, obstructed, fp)
 end
 
@@ -393,7 +393,7 @@ function world_three_match_demo()
     println("THREE-MATCH: GF(3) Colored Subgraph Isomorphism")
     println("═" ^ 70)
     println()
-    
+
     # Example skills
     skills = [
         ("sheaf-cohomology", -1),
@@ -403,27 +403,27 @@ function world_three_match_demo()
         ("acsets", 0),
         ("gh-cli", 0),
         ("world-hopping", 1),
-        ("julia-gay", 1),
+        ("julia-joy", 1),
         ("triad-interleave", 1),
     ]
-    
+
     println("Input skills:")
     for (name, t) in skills
         trit_str = t == -1 ? "MINUS" : t == 0 ? "ERGODIC" : "PLUS"
         println("  $(name): $(trit_str) ($(t))")
     end
     println()
-    
+
     # Build world
     world = world_skill_triplets(skills)
-    
+
     println("ThreeMatchWorld:")
     println("  Triangles: $(length(world.triangles))")
     println("  Valid: $(world.valid_count)")
     println("  Obstructed: $(world.obstructed_count)")
     println("  Fingerprint: 0x$(string(world.fingerprint, base=16, pad=16))")
     println()
-    
+
     # Show some valid triplets
     println("Valid triplets (first 5):")
     for t in world.triangles[1:min(5, length(world.triangles))]
@@ -431,11 +431,11 @@ function world_three_match_demo()
         println("  $(names[1]) ⊗ $(names[2]) ⊗ $(names[3]) = 0 ✓")
     end
     println()
-    
+
     # Obstruction density
     density = obstruction_density(world.triangles)
     println("Obstruction density: $(round(density * 100, digits=2))%")
-    
+
     println()
     println("═" ^ 70)
 end

@@ -8,7 +8,7 @@ module Tuning
 export SPIConfig, default_config, with_config
 export @tuned
 
-using ..Gay: GAY_SEED
+using ..Joy: JOY_SEED
 
 """
 Configuration for SPI verification system.
@@ -16,29 +16,29 @@ Configuration for SPI verification system.
 Base.@kwdef mutable struct SPIConfig
     # Layer 0: Concept Tensor
     tensor_size::Int = 69
-    
+
     # Layer 1: Exponential X^X
     rotation_bits::Int = 64
     max_morphisms::Int = 1000
-    
+
     # Layer 2: Higher (X^X)^(X^X)
     max_iteration_power::Int = 8
     orbit_sample_size::Int = 10
-    
+
     # Layer 3: Traced Monoidal
     feedback_depth::Int = 20
     trace_iterations::Int = 16
-    
+
     # Layer 4: Tensor Network
     max_nodes::Int = 100
     max_edges::Int = 200
-    
+
     # Layer 5: Thread Findings
     thread_count::Int = 69
     lazy_materialization::Bool = true
-    
+
     # Global
-    seed::UInt64 = GAY_SEED
+    seed::UInt64 = JOY_SEED
     parallel::Bool = true
     verbose::Bool = false
 end

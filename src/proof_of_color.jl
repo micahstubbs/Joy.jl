@@ -6,9 +6,9 @@
 # Proof of Color Parallelism proves that a computation was performed
 # correctly across parallel workers while maintaining determinism.
 #
-# CHIA CONCEPTS MAPPED TO GAY:
+# CHIA CONCEPTS MAPPED TO JOY:
 # ┌──────────────────────────────────────────────────────────────────────────┐
-# │ Chia Concept          │ Gay Equivalent                                  │
+# │ Chia Concept          │ Joy Equivalent                                  │
 # ├──────────────────────────────────────────────────────────────────────────┤
 # │ Plot (PoS)            │ ColorPlot - precomputed color lattice           │
 # │ VDF (PoT)             │ ColorVDF - iterated hash chain                  │
@@ -19,7 +19,7 @@
 # │ Timelord              │ Sequential color chain                          │
 # └──────────────────────────────────────────────────────────────────────────┘
 #
-# THE GAY CONSENSUS:
+# THE JOY CONSENSUS:
 # 1. Prover generates N colors in parallel (Proof of Color)
 # 2. Prover chains M sequential hashes (Proof of Time - VDF)
 # 3. Combined fingerprint commits to the full computation
@@ -29,15 +29,15 @@
 
 module ProofOfColor
 
-using ..Gay: GAY_SEED, hash_color, splitmix64, color_at
-using ..Gay: SplitMix64RNG, next!, splitmix64_mix, GOLDEN, MIX1, MIX2
+using ..Joy: JOY_SEED, hash_color, splitmix64, color_at
+using ..Joy: SplitMix64RNG, next!, splitmix64_mix, GOLDEN, MIX1, MIX2
 using Base.Threads: @threads, nthreads
 
 export ColorPlot, ColorVDF, ProofOfColorParallelism
 export create_plot, verify_plot, plot_fingerprint
 export create_vdf, verify_vdf, vdf_output
 export create_pocp, verify_pocp, world_pocp, PoCPWorld
-export gay_seed, Seed
+export joy_seed, Seed
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Universal Seed Wrapper
@@ -60,7 +60,7 @@ Seed(rand(UInt8, 32))      # Bytes
 """
 struct Seed
     value::UInt64
-    
+
     # Inner constructors
     Seed(x::UInt64) = new(x)
     Seed(x::Int) = new(hash_to_seed(UInt64(x)))
@@ -108,21 +108,21 @@ Base.convert(::Type{UInt64}, s::Seed) = s.value
 Base.UInt64(s::Seed) = s.value
 
 """
-    gay_seed(x) -> UInt64
+    joy_seed(x) -> UInt64
 
-Convert anything to a stable Gay seed.
+Convert anything to a stable Joy seed.
 
 # Examples
 ```julia
-gay_seed(42)
-gay_seed("my experiment")
-gay_seed(:test_run_1)
-gay_seed([1, 2, 3, 4, 5])
-gay_seed((epoch=1, batch=32))
+joy_seed(42)
+joy_seed("my experiment")
+joy_seed(:test_run_1)
+joy_seed([1, 2, 3, 4, 5])
+joy_seed((epoch=1, batch=32))
 ```
 """
-gay_seed(x) = Seed(x).value
-gay_seed(s::Seed) = s.value
+joy_seed(x) = Seed(x).value
+joy_seed(s::Seed) = s.value
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Proof of Space: Color Plot
@@ -150,9 +150,9 @@ Create a color plot - pre-computed lookup table of colors.
 This is the "farming" phase - compute once, prove many times.
 """
 function create_plot(seed, size::Integer; parallel::Bool=true)
-    seed_u64 = gay_seed(seed)
+    seed_u64 = joy_seed(seed)
     colors = Vector{NTuple{3, Float32}}(undef, size)
-    
+
     if parallel && nthreads() > 1
         @threads for i in 1:size
             colors[i] = hash_color(seed_u64, UInt64(i))
@@ -162,13 +162,13 @@ function create_plot(seed, size::Integer; parallel::Bool=true)
             colors[i] = hash_color(seed_u64, UInt64(i))
         end
     end
-    
+
     # Compute fingerprint (XOR of all color hashes)
     fp = compute_fingerprint(seed_u64, colors)
-    
+
     # Compute Merkle root for O(log n) verification
     merkle = compute_merkle_root(seed_u64, size)
-    
+
     ColorPlot(seed_u64, size, colors, fp, merkle, time())
 end
 
@@ -180,7 +180,7 @@ O(log n) verification for O(n) computation.
 """
 function verify_plot(plot::ColorPlot; n_checks::Int=32)
     n_checks = min(n_checks, plot.size)
-    
+
     # Check random positions
     for _ in 1:n_checks
         idx = rand(1:plot.size)
@@ -189,19 +189,19 @@ function verify_plot(plot::ColorPlot; n_checks::Int=32)
             return false
         end
     end
-    
+
     # Verify fingerprint
     recomputed_fp = compute_fingerprint(plot.seed, plot.colors)
     if recomputed_fp != plot.fingerprint
         return false
     end
-    
+
     # Verify Merkle root
     expected_merkle = compute_merkle_root(plot.seed, plot.size)
     if expected_merkle != plot.merkle_root
         return false
     end
-    
+
     true
 end
 
@@ -252,21 +252,21 @@ Create a VDF by iterating the hash function.
 This is inherently sequential - proves time elapsed.
 """
 function create_vdf(seed, iterations::Integer; proof_interval::Int=1000)
-    seed_u64 = gay_seed(seed)
-    
+    seed_u64 = joy_seed(seed)
+
     # Sequential iteration (cannot parallelize!)
     state = seed_u64
     proofs = UInt64[]
-    
+
     for i in 1:iterations
         state = splitmix64_mix(state + GOLDEN)
-        
+
         # Save intermediate proofs
         if i % proof_interval == 0
             push!(proofs, state)
         end
     end
-    
+
     ColorVDF(seed_u64, iterations, state, proofs, proof_interval)
 end
 
@@ -287,10 +287,10 @@ function verify_vdf(vdf::ColorVDF; full::Bool=false)
         # Proof verification: check intermediate proofs
         state = vdf.seed
         proof_idx = 1
-        
+
         for i in 1:vdf.iterations
             state = splitmix64_mix(state + GOLDEN)
-            
+
             if i % vdf.proof_interval == 0
                 if proof_idx > length(vdf.intermediate_proofs)
                     return false
@@ -301,7 +301,7 @@ function verify_vdf(vdf::ColorVDF; full::Bool=false)
                 proof_idx += 1
             end
         end
-        
+
         return state == vdf.output
     end
 end
@@ -334,22 +334,22 @@ end
 Create a combined Proof of Color Parallelism.
 """
 function create_pocp(challenge; plot_size::Int=1000, vdf_iterations::Int=10000)
-    seed = gay_seed(challenge)
-    
+    seed = joy_seed(challenge)
+
     # Phase 1: Parallel color generation (Proof of Space analog)
     plot = create_plot(seed, plot_size; parallel=true)
-    
+
     # Phase 2: Sequential VDF (Proof of Time analog)
     # VDF seed is derived from plot fingerprint
     vdf_seed = plot.fingerprint
     vdf = create_vdf(vdf_seed, vdf_iterations)
-    
+
     # Combined proof: XOR of plot fingerprint and VDF output
     combined = plot.fingerprint ⊻ vdf.output
-    
+
     # Quality: how "good" is this proof (lower = better, like Chia)
     quality = (combined % 10000) / 10000.0
-    
+
     ProofOfColorParallelism(seed, plot, vdf, combined, quality)
 end
 
@@ -358,24 +358,24 @@ end
 
 Verify a Proof of Color Parallelism.
 """
-function verify_pocp(proof::ProofOfColorParallelism; 
+function verify_pocp(proof::ProofOfColorParallelism;
                      full_vdf::Bool=false, n_plot_checks::Int=32)
     # Verify plot
     if !verify_plot(proof.plot; n_checks=n_plot_checks)
         return false
     end
-    
+
     # Verify VDF
     if !verify_vdf(proof.vdf; full=full_vdf)
         return false
     end
-    
+
     # Verify combined proof
     expected_combined = proof.plot.fingerprint ⊻ proof.vdf.output
     if expected_combined != proof.combined_proof
         return false
     end
-    
+
     true
 end
 
@@ -420,18 +420,18 @@ Build a persistent PoCPWorld with Proof of Color Parallelism.
 Returns composable structure suitable for merging with other worlds.
 """
 function world_pocp(challenge; plot_size::Int=10000, vdf_iterations::Int=100000)
-    seed = gay_seed(challenge)
-    
+    seed = joy_seed(challenge)
+
     proof = create_pocp(seed; plot_size=plot_size, vdf_iterations=vdf_iterations)
     verified = verify_pocp(proof; full_vdf=false, n_plot_checks=100)
-    
+
     # Measure parallel speedup
     t_par = @elapsed create_plot(seed, min(plot_size, 10000); parallel=true)
     t_seq = @elapsed create_plot(seed, min(plot_size, 10000); parallel=false)
     speedup = t_seq / max(t_par, 1e-9)
-    
+
     @debug "PoCPWorld created" seed plot_size vdf_iterations verified speedup
-    
+
     PoCPWorld(
         [proof],
         proof.combined_proof,

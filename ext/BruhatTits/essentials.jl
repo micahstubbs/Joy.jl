@@ -1,9 +1,9 @@
-# Gay Essentials - The 3 Irreducible Primitives
+# Joy Essentials - The 3 Irreducible Primitives
 #
-# Everything in Gay.jl derives from these 3 operations.
+# Everything in Joy.jl derives from these 3 operations.
 # SEED is conventional (gauge choice), not essential.
 
-module GayEssentials
+module JoyEssentials
 
 export sm64, gf3, distinct3
 
@@ -14,7 +14,7 @@ export sm64, gf3, distinct3
 """
     sm64(z::UInt64) -> UInt64
 
-SplitMix64 mixing function. The fundamental dynamics of Gay.jl.
+SplitMix64 mixing function. The fundamental dynamics of Joy.jl.
 All color generation, fingerprinting, and random access derive from this.
 """
 @inline function sm64(z::UInt64)::UInt64

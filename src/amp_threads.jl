@@ -22,7 +22,7 @@ export ThreadGenealogy, add_thread!, genealogy_fingerprint
 export verify_thread_chain, world_amp_threads
 
 # Import from parent
-using ..Gay: GAY_SEED, splitmix64, hash_color, color_at, SRGB
+using ..Joy: JOY_SEED, splitmix64, hash_color, color_at, SRGB
 using ..VerificationReport: generate_report, attestation_fingerprint, verify_coherence
 using ..ConceptTensor: ConceptLattice, lattice_fingerprint
 
@@ -65,14 +65,14 @@ Create an AmpThread from an ID, optionally verifying it.
 """
 function AmpThread(id::String; parent_id::Union{Nothing, String}=nothing, verify::Bool=true)
     seed = thread_seed(id)
-    
+
     attestation = if verify
         report = generate_report(; seed=seed, tensor_size=11, n_threads=11)
         attestation_fingerprint(report)
     else
         UInt32(0)
     end
-    
+
     AmpThread(id, seed, parent_id, now(), attestation)
 end
 

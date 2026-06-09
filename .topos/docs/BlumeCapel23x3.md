@@ -107,19 +107,19 @@ H = J∑⟨i,j⟩ φᵢφⱼ + D∑ᵢ φᵢ²
 
 ```julia
 # The Blume-Capel inspired parallel reduction
-function blume_capel_reduce(items::Vector{T}, 
+function blume_capel_reduce(items::Vector{T},
                             classify::Function,  # item → {-1, 0, +1}
                             ops::NamedTuple) where T
     # Partition by spin
     neg = filter(x -> classify(x) == -1, items)  # Cofree: sequential
     neu = filter(x -> classify(x) == 0, items)   # Neutral: parallel XOR
     pos = filter(x -> classify(x) == +1, items)  # Free: parallel pmap
-    
+
     # Apply appropriate strategy
     neg_result = foldl(ops.cofree_extract, neg)           # Sequential
     neu_result = reduce(⊻, pmap(ops.fingerprint, neu))    # Parallel associative
     pos_result = pmap(ops.free_bind, pos)                 # Parallel independent
-    
+
     # Hybrid combination (ergodic guarantee)
     ops.combine(neg_result, neu_result, pos_result)
 end
@@ -129,19 +129,19 @@ end
 
 From Blume-Capel: Wolff clusters alone are **not ergodic** (they only touch φ=±1, not φ=0). Adding Metropolis local steps restores ergodicity.
 
-**Translation to Gay.jl:**
+**Translation to Joy.jl:**
 - **Wolff** = Parallel XOR reduction (φ=0 neutral operations)
 - **Metropolis** = Sequential state updates (φ=±1 active operations)
 - **Hybrid** = ANANAS co-cone reconciliation (ergodic across all worlds)
 
 ## Connection to 23 Extensions
 
-The 23 items per group correspond to potential GayExt targets:
+The 23 items per group correspond to potential JoyExt targets:
 
 | Group | Extensions (examples) | Strategy |
 |-------|----------------------|----------|
-| φ=-1 | GayRimuExt, sequential QMC | Cofree streaming |
-| φ=0 | GayCombinatorialSpacesExt, SPI core | XOR parallel |
-| φ=+1 | GayDecapodesExt, parallel DEC | Free parallel |
+| φ=-1 | JoyRimuExt, sequential QMC | Cofree streaming |
+| φ=0 | JoyCombinatorialSpacesExt, SPI core | XOR parallel |
+| φ=+1 | JoyDecapodesExt, parallel DEC | Free parallel |
 
 Total: 23 × 3 = **69** operations in the hybrid algorithm.

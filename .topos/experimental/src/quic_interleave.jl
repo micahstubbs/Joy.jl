@@ -1,7 +1,7 @@
-# Gay.jl QUIC Interleaved Streams
+# Joy.jl QUIC Interleaved Streams
 # ================================
 # Multiple concurrent streams with XOR-combined fingerprints
-# 
+#
 # Key insight: QUIC streams are independent, so we can interleave
 # color generation across streams while maintaining SPI guarantees.
 #
@@ -57,19 +57,19 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    QUICInterleaver(connection_id, n_streams; seed=GAY_SEED)
+    QUICInterleaver(connection_id, n_streams; seed=JOY_SEED)
 
 Create an interleaver with n independent color streams.
 Each stream gets a unique seed derived via XOR with stream index.
 """
-function QUICInterleaver(connection_id::UInt64, n_streams::Int; seed::UInt64=GAY_SEED)
+function QUICInterleaver(connection_id::UInt64, n_streams::Int; seed::UInt64=JOY_SEED)
     streams = InterleavedStream[]
-    
+
     for i in 0:n_streams-1
         # Derive stream seed: base seed XOR (stream_id * golden ratio)
         stream_seed = seed ⊻ (UInt64(i) * GOLDEN)
         stream_state = splitmix64(stream_seed ⊻ connection_id)
-        
+
         push!(streams, InterleavedStream(
             UInt64(i),
             stream_state,
@@ -77,7 +77,7 @@ function QUICInterleaver(connection_id::UInt64, n_streams::Int; seed::UInt64=GAY
             stream_seed  # Initial fingerprint is the seed
         ))
     end
-    
+
     QUICInterleaver(
         connection_id,
         seed,
@@ -100,33 +100,33 @@ Round-robin across all streams.
 """
 function next_stream_color!(il::QUICInterleaver)
     stream = il.streams[il.current_phase]
-    
+
     # Generate color from stream's RNG state
     stream.state = splitmix64(stream.state)
     r = Float64((stream.state >> 16) & 0xFF) / 255.0
     g = Float64((stream.state >> 8) & 0xFF) / 255.0
     b = Float64(stream.state & 0xFF) / 255.0
     color = RGB(r, g, b)
-    
+
     # Update stream fingerprint
     stream.fingerprint = stream.fingerprint ⊻ stream.state
     stream.colors_generated += 1
-    
+
     # Update global fingerprint
     il.global_fingerprint = il.global_fingerprint ⊻ stream.state
-    
+
     # Record current position
     stream_id = stream.id
     phase = il.current_phase
     step = il.step
-    
+
     # Advance phase (round-robin)
     il.current_phase += 1
     if il.current_phase > length(il.streams)
         il.current_phase = 1
         il.step += 1
     end
-    
+
     return (color, stream_id, phase, step)
 end
 
@@ -139,11 +139,11 @@ Returns vector of (color, stream_id, phase, step) tuples.
 function interleave!(il::QUICInterleaver, n::Int)
     results = Vector{Tuple{RGB{Float64}, UInt64, Int, Int}}()
     sizehint!(results, n)
-    
+
     for _ in 1:n
         push!(results, next_stream_color!(il))
     end
-    
+
     return results
 end
 
@@ -223,7 +223,7 @@ function from_hop_state(state::InterleaverHopState)
         )
         for i in 1:length(state.stream_states)
     ]
-    
+
     QUICInterleaver(
         state.connection_id,
         state.seed,
@@ -248,13 +248,13 @@ function xor_color(il::QUICInterleaver, i::Int, j::Int)
     # Mix stream seeds with coordinates
     si = il.streams[mod1(i, length(il.streams))].state
     sj = il.streams[mod1(j, length(il.streams))].state
-    
+
     mixed = splitmix64(si ⊻ sj ⊻ UInt64(i) ⊻ (UInt64(j) << 32))
-    
+
     r = Float64((mixed >> 16) & 0xFF) / 255.0
     g = Float64((mixed >> 8) & 0xFF) / 255.0
     b = Float64(mixed & 0xFF) / 255.0
-    
+
     RGB(r, g, b)
 end
 
@@ -280,13 +280,13 @@ function visualize_interleave(il::QUICInterleaver; width::Int=40)
     println("║  QUIC Interleaved Streams ($(length(il.streams)) streams)                     ║")
     println("╚═══════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Clone to avoid mutating original
     il_copy = from_hop_state(hop_state(il))
-    
+
     # Generate colors
     colors = interleave!(il_copy, width)
-    
+
     # Display by stream
     println("  Round-robin sequence:")
     print("  ")
@@ -295,7 +295,7 @@ function visualize_interleave(il::QUICInterleaver; width::Int=40)
     end
     println()
     println()
-    
+
     # Per-stream view
     println("  Per-stream fingerprints:")
     for (i, stream) in enumerate(il.streams)
@@ -304,7 +304,7 @@ function visualize_interleave(il::QUICInterleaver; width::Int=40)
         println("  Stream $(i-1): $(ansi_rgb(c))  $(RESET) fp=0x$(fp_hex)... ($(stream.colors_generated) colors)")
     end
     println()
-    
+
     # Global fingerprint
     gfp = combined_fingerprint(il)
     println("  Combined XOR fingerprint: 0x$(string(gfp, base=16, pad=16))")
@@ -324,22 +324,22 @@ function demo_quic_interleave(; n_streams::Int=4, n_colors::Int=32)
     println("◈ QUIC Interleaved Streams Demo")
     println("=" ^ 60)
     println()
-    
+
     conn_id = rand(UInt64)
-    
+
     # Create two identical interleavers
     il1 = QUICInterleaver(conn_id, n_streams)
     il2 = QUICInterleaver(conn_id, n_streams)
-    
+
     println("1. Creating $(n_streams) interleaved streams...")
     visualize_interleave(il1)
-    
+
     # Generate colors in different orders
     println("2. Generating $(n_colors) colors in round-robin order...")
     for _ in 1:n_colors
         next_stream_color!(il1)
     end
-    
+
     println("3. Generating same colors in REVERSE stream order...")
     # Generate from streams in reverse, but same total count per stream
     for _ in 1:n_colors÷n_streams
@@ -349,15 +349,15 @@ function demo_quic_interleave(; n_streams::Int=4, n_colors::Int=32)
             next_stream_color!(il2)
         end
     end
-    
+
     println()
     println("4. SPI Verification (schedule invariance):")
     fp1 = combined_fingerprint(il1)
     fp2 = combined_fingerprint(il2)
-    
+
     println("   Forward order:  0x$(string(fp1, base=16, pad=16))")
     println("   Reverse order:  0x$(string(fp2, base=16, pad=16))")
-    
+
     # Note: These won't match exactly because we changed the interleaving
     # The point is that the XOR combination is commutative
     println()
@@ -372,7 +372,7 @@ function demo_quic_interleave(; n_streams::Int=4, n_colors::Int=32)
         print("   ")
     end
     println()
-    
+
     # Hop state demo
     println("6. State hopping (runtime migration):")
     state = hop_state(il1)
@@ -380,6 +380,6 @@ function demo_quic_interleave(; n_streams::Int=4, n_colors::Int=32)
     println("   Original fp:    0x$(string(combined_fingerprint(il1), base=16))")
     println("   Hopped fp:      0x$(string(combined_fingerprint(il3), base=16))")
     println("   Match: $(combined_fingerprint(il1) == combined_fingerprint(il3) ? "◆" : "◇")")
-    
+
     return il1
 end

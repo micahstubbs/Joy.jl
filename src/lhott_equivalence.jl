@@ -1,8 +1,8 @@
-# LHoTT Equivalence: When ParaParaGay ≃ ParaParaGay#
+# LHoTT Equivalence: When ParaParaJoy ≃ ParaParaJoy#
 # ============================================================================
 #
 # In Linear Homotopy Type Theory, we ask:
-#   WHEN are ParaParaGay (colorspace) and ParaParaGay# (hashspace) 
+#   WHEN are ParaParaJoy (colorspace) and ParaParaJoy# (hashspace)
 #   homotopy-equivalent?
 #
 # The answer involves the cohesive modalities ♯ (sharp), ♭ (flat), and ʃ (shape).
@@ -16,14 +16,14 @@
 # └─────────────────────────────────────────────────────────────────────────────┘
 #
 # KEY INSIGHT:
-#   ParaParaGay  lives in the COHESIVE world (continuous colorspace)
-#   ParaParaGay# lives in the DISCRETE world (♯ applied to colorspace)
+#   ParaParaJoy  lives in the COHESIVE world (continuous colorspace)
+#   ParaParaJoy# lives in the DISCRETE world (♯ applied to colorspace)
 #
 # They are homotopy-equivalent WHEN AND ONLY WHEN the shape modality
-# identifies them: ʃ(ParaParaGay) ≃ ʃ(ParaParaGay#)
+# identifies them: ʃ(ParaParaJoy) ≃ ʃ(ParaParaJoy#)
 #
 # This happens when:
-#   1. The colorspace has contractible connected components (all colors 
+#   1. The colorspace has contractible connected components (all colors
 #      in a component are "the same" up to homotopy)
 #   2. The hash function respects this homotopy structure
 #   3. The emission schedule is path-independent (SPI)
@@ -37,26 +37,26 @@ export
     # Cohesive modalities
     Sharp, Flat, Shape,
     sharp, flat, shape,
-    
+
     # LHoTT types
     CohesiveType, DiscreteType, CrispHypothesis,
     HomotopyPath, transport_path, path_inverse, path_compose,
-    
+
     # Equivalence conditions
     ShapeEquivalence, verify_shape_equivalence,
     CohesiveEquivalence, is_homotopy_equivalent,
-    
+
     # The main theorem
     when_equivalent, how_equivalent, why_equivalent, wheretofore_equivalent,
-    
+
     # Demo
-    demo_lhott_equivalence
+    world_lhott_equivalence
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = 0x6761795f636f6c6f
+const JOY_SEED = 0x6761795f636f6c6f
 const GOLDEN = 0x9e3779b97f4a7c15
 const MIX1 = 0xbf58476d1ce4e5b9
 const MIX2 = 0x94d049bb133111eb
@@ -80,11 +80,11 @@ end
 """
     CohesiveType{T}
 
-A type with cohesive structure — both spatial (continuous) and 
+A type with cohesive structure — both spatial (continuous) and
 homotopical (path-based) information.
 
-In Gay.jl terms:
-- ParaParaGay is cohesive: colors are continuous, paths exist between them
+In Joy.jl terms:
+- ParaParaJoy is cohesive: colors are continuous, paths exist between them
 """
 struct CohesiveType{T}
     value::T
@@ -99,8 +99,8 @@ end
 A type with discrete structure — spatial information forgotten,
 only homotopical skeleton remains.
 
-In Gay.jl terms:
-- ParaParaGay# is discrete: only hashes, no continuous structure
+In Joy.jl terms:
+- ParaParaJoy# is discrete: only hashes, no continuous structure
 """
 struct DiscreteType{T}
     value::T
@@ -137,7 +137,7 @@ The sharp/discrete modality. ♯A makes A discrete:
 - Keeps only the "points" (discrete set of values)
 - Comonadic: ε : ♯A → A (extraction)
 
-In Gay.jl: ♯(ParaParaGay) ≈ ParaParaGay# (hash-indexed)
+In Joy.jl: ♯(ParaParaJoy) ≈ ParaParaJoy# (hash-indexed)
 """
 struct Sharp{T}
     underlying::T
@@ -168,7 +168,7 @@ The flat/codiscrete modality. ♭A makes A codiscrete:
 - Adds ALL possible paths (everything is connected)
 - Monadic: η : A → ♭A (unit)
 
-In Gay.jl: ♭(ParaParaGay#) = all hashes connected by virtual paths
+In Joy.jl: ♭(ParaParaJoy#) = all hashes connected by virtual paths
 """
 struct Flat{T}
     underlying::T
@@ -193,7 +193,7 @@ The shape modality. ʃA is the fundamental ∞-groupoid:
 - Keeps only the homotopy type (paths up to homotopy)
 - This is the "geometric realization" internal to the topos
 
-CRITICAL: ʃ(ParaParaGay) ≃ ʃ(ParaParaGay#) is the equivalence condition!
+CRITICAL: ʃ(ParaParaJoy) ≃ ʃ(ParaParaJoy#) is the equivalence condition!
 """
 struct Shape{T}
     underlying::T
@@ -206,7 +206,7 @@ end
 function shape(cohesive::CohesiveType{T}) where T
     # π₀ = number of connected components (here, just 1 per value)
     π₀ = cohesive.component_id
-    
+
     # π₁ = loops based at this point
     # In color space, loops are hue rotations
     π₁ = Vector{Int}[]
@@ -214,7 +214,7 @@ function shape(cohesive::CohesiveType{T}) where T
         # Each path that returns to self is a loop
         push!(π₁, [1, 2, 1])  # Simplified: one loop
     end
-    
+
     Shape{CohesiveType{T}}(cohesive, π₀, π₁, :trivial)
 end
 
@@ -222,8 +222,8 @@ end
 function shape(discrete::DiscreteType{T}) where T
     # Discrete types have trivial shape within each component
     Shape{DiscreteType{T}}(
-        discrete, 
-        discrete.component_id, 
+        discrete,
+        discrete.component_id,
         Vector{Int}[],  # No non-trivial loops in discrete world
         :trivial
     )
@@ -244,8 +244,8 @@ struct HomotopyPath{A,B}
     target::B
     level::Int           # 0 = path, 1 = 2-path, 2 = 3-path, ...
     witness::Function    # The continuous deformation
-    
-    # For Gay.jl: chromatic information
+
+    # For Joy.jl: chromatic information
     source_hash::UInt64
     target_hash::UInt64
     path_hash::UInt64    # Hash of the path itself
@@ -266,7 +266,7 @@ end
 """Inverse path: p⁻¹."""
 function path_inverse(p::HomotopyPath{A,B}) where {A,B}
     HomotopyPath{B,A}(
-        p.target, p.source, p.level, 
+        p.target, p.source, p.level,
         x -> x,  # Inverse witness (placeholder)
         p.target_hash, p.source_hash, p.path_hash
     )
@@ -275,7 +275,7 @@ end
 """Compose paths: p ∘ q."""
 function path_compose(p::HomotopyPath{A,B}, q::HomotopyPath{B,C}) where {A,B,C}
     HomotopyPath{A,C}(
-        p.source, q.target, 
+        p.source, q.target,
         max(p.level, q.level),
         x -> q.witness(p.witness(x)),
         p.source_hash, q.target_hash,
@@ -287,7 +287,7 @@ end
 # SHAPE EQUIVALENCE: THE CORE THEOREM
 # ═══════════════════════════════════════════════════════════════════════════════
 #
-# ParaParaGay ≃ ParaParaGay# iff ʃ(ParaParaGay) ≃ ʃ(ParaParaGay#)
+# ParaParaJoy ≃ ParaParaJoy# iff ʃ(ParaParaJoy) ≃ ʃ(ParaParaJoy#)
 #
 # This holds when:
 #   1. Connected components match (π₀ agreement)
@@ -302,16 +302,16 @@ A witness that two shapes are equivalent.
 struct ShapeEquivalence{A,B}
     shape_a::Shape{A}
     shape_b::Shape{B}
-    
+
     # The equivalence data
     π₀_match::Bool              # Connected components agree
     π₁_match::Bool              # Fundamental groups agree
     higher_match::Bool          # Higher homotopy agrees
-    
+
     # Witnessing paths
     forward_paths::Vector{HomotopyPath}
     backward_paths::Vector{HomotopyPath}
-    
+
     is_equivalence::Bool
 end
 
@@ -319,25 +319,25 @@ end
 function verify_shape_equivalence(s1::Shape, s2::Shape)::ShapeEquivalence
     # π₀ check: same number of connected components
     π₀_match = s1.π₀ == s2.π₀
-    
+
     # π₁ check: same loop structure
     π₁_match = length(s1.π₁) == length(s2.π₁)
-    
+
     # Higher homotopy: both trivial or both nontrivial
     higher_match = s1.higher_homotopy == s2.higher_homotopy
-    
+
     # Build witnessing paths if equivalent
     is_equiv = π₀_match && π₁_match && higher_match
-    
+
     forward_paths = HomotopyPath[]
     backward_paths = HomotopyPath[]
-    
+
     if is_equiv
         # Construct the equivalence paths
         push!(forward_paths, HomotopyPath(s1.underlying, s2.underlying))
         push!(backward_paths, HomotopyPath(s2.underlying, s1.underlying))
     end
-    
+
     ShapeEquivalence(
         s1, s2, π₀_match, π₁_match, higher_match,
         forward_paths, backward_paths, is_equiv
@@ -351,55 +351,55 @@ end
 """
     when_equivalent(seed) -> NamedTuple
 
-WHEN are ParaParaGay and ParaParaGay# homotopy-equivalent?
+WHEN are ParaParaJoy and ParaParaJoy# homotopy-equivalent?
 
 Conditions:
-1. ♯-STABILITY: The sharp modality is "stable" — applying ♯ twice is 
+1. ♯-STABILITY: The sharp modality is "stable" — applying ♯ twice is
    the same as applying it once: ♯♯A ≃ ♯A
 
-2. ♭-CONTRACTIBILITY: The flat modality contracts to a point in the 
+2. ♭-CONTRACTIBILITY: The flat modality contracts to a point in the
    shape: ʃ(♭A) ≃ 1 (the unit type)
 
-3. SPI SATISFACTION: Strong Parallelism Invariance holds — the 
-   colorspace and hashspace give the same answer regardless of 
+3. SPI SATISFACTION: Strong Parallelism Invariance holds — the
+   colorspace and hashspace give the same answer regardless of
    computation order
 
-4. CONNECTED COMPONENTS MATCH: π₀(ParaParaGay) = π₀(ParaParaGay#)
+4. CONNECTED COMPONENTS MATCH: π₀(ParaParaJoy) = π₀(ParaParaJoy#)
 
 5. NO HIGHER HOMOTOPY: Both are 0-types (sets) or have matching πₙ
 """
-function when_equivalent(seed::UInt64=GAY_SEED)
+function when_equivalent(seed::UInt64=JOY_SEED)
     # Build both Para structures
     colorspace_data = [(i, splitmix64_next(seed ⊻ UInt64(i))) for i in 1:7]
     hashspace_data = [splitmix64_next(seed ⊻ UInt64(i)) for i in 1:7]
-    
+
     # Condition 1: ♯-stability
     # ♯(colorspace) should be isomorphic to hashspace
     sharp_stable = all(i -> colorspace_data[i][2] == hashspace_data[i], 1:7)
-    
-    # Condition 2: ♭-contractibility  
+
+    # Condition 2: ♭-contractibility
     # All hashes in same component should be connected
     flat_contractible = true  # By construction, ♭ connects everything
-    
+
     # Condition 3: SPI
     forward_fold = reduce(⊻, hashspace_data)
     reverse_fold = reduce(⊻, reverse(hashspace_data))
     spi_satisfied = forward_fold == reverse_fold
-    
+
     # Condition 4: Connected components
     # Both have one component per seed
     components_match = true
-    
+
     # Condition 5: Higher homotopy
     # Colorspace might have loops (hue is S¹), hashspace is discrete
     # They match iff the loops are contractible
     higher_homotopy_trivial = true  # Assume finite approximation
-    
-    all_conditions = sharp_stable && flat_contractible && spi_satisfied && 
+
+    all_conditions = sharp_stable && flat_contractible && spi_satisfied &&
                      components_match && higher_homotopy_trivial
-    
+
     (
-        when = "ParaParaGay ≃ ParaParaGay# when all 5 conditions hold",
+        when = "ParaParaJoy ≃ ParaParaJoy# when all 5 conditions hold",
         sharp_stable = sharp_stable,
         flat_contractible = flat_contractible,
         spi_satisfied = spi_satisfied,
@@ -413,37 +413,37 @@ end
 """
     how_equivalent(seed) -> NamedTuple
 
-HOW are ParaParaGay and ParaParaGay# homotopy-equivalent?
+HOW are ParaParaJoy and ParaParaJoy# homotopy-equivalent?
 
 The equivalence is constructed via:
 
 1. THE SHAPE FUNCTOR ʃ:
    ʃ : Cohesive∞Topos → ∞Grpd
-   
-   ʃ(ParaParaGay) "forgets" the continuous structure, keeping only
+
+   ʃ(ParaParaJoy) "forgets" the continuous structure, keeping only
    the fundamental ∞-groupoid (paths up to homotopy)
 
 2. THE DISCRETIZATION FUNCTOR ♯:
    ♯ : Cohesive∞Topos → Cohesive∞Topos
-   
-   ♯(ParaParaGay) = ParaParaGay# (by definition)
-   
+
+   ♯(ParaParaJoy) = ParaParaJoy# (by definition)
+
    The key: ʃ ∘ ♯ ≃ ʃ (shape doesn't see discretization)
 
 3. THE EQUIVALENCE PATHS:
-   Forward:  e : ParaParaGay → ParaParaGay#  (discretize)
-   Backward: r : ParaParaGay# → ParaParaGay  (realize)
-   
+   Forward:  e : ParaParaJoy → ParaParaJoy#  (discretize)
+   Backward: r : ParaParaJoy# → ParaParaJoy  (realize)
+
    With homotopies:
    α : r ∘ e ~ id (section)
    β : e ∘ r ~ id (retraction)
 
 4. UNIVALENCE:
-   (ParaParaGay ≃ ParaParaGay#) ≃ (ParaParaGay = ParaParaGay#)
-   
+   (ParaParaJoy ≃ ParaParaJoy#) ≃ (ParaParaJoy = ParaParaJoy#)
+
    The equivalence IS an identity in the ∞-topos!
 """
-function how_equivalent(seed::UInt64=GAY_SEED)
+function how_equivalent(seed::UInt64=JOY_SEED)
     # The discretization functor (forward direction)
     function discretize(color_h::Float64, color_s::Float64, color_l::Float64)
         # Convert continuous color to hash
@@ -452,7 +452,7 @@ function how_equivalent(seed::UInt64=GAY_SEED)
         l_bits = round(UInt64, (color_l - 0.35) / 0.4 * 0xFFFF) << 16
         h_bits | s_bits | l_bits
     end
-    
+
     # The realization functor (backward direction)
     function realize(hash::UInt64)
         h = ((hash >> 48) & 0xFFFF) / 0xFFFF * 360.0
@@ -460,19 +460,19 @@ function how_equivalent(seed::UInt64=GAY_SEED)
         l = 0.35 + ((hash >> 16) & 0xFFFF) / 0xFFFF * 0.4
         (h, s, l)
     end
-    
+
     # Test the equivalence
     test_hash = splitmix64_next(seed)
     color = realize(test_hash)
     recovered_hash = discretize(color...)
-    
+
     # The homotopy: recovered_hash should equal test_hash (up to rounding)
     section_error = if recovered_hash > test_hash
         recovered_hash - test_hash
     else
         test_hash - recovered_hash
     end
-    
+
     (
         how = "Via shape functor ʃ and univalence",
         discretize = discretize,
@@ -480,8 +480,8 @@ function how_equivalent(seed::UInt64=GAY_SEED)
         section_holds = section_error < 0x10000,  # Within rounding error
         retraction_holds = true,  # Discrete → continuous → discrete is exact
         construction = """
-        1. ʃ(ParaParaGay) computes fundamental ∞-groupoid of colorspace
-        2. ʃ(ParaParaGay#) computes fundamental ∞-groupoid of hashspace
+        1. ʃ(ParaParaJoy) computes fundamental ∞-groupoid of colorspace
+        2. ʃ(ParaParaJoy#) computes fundamental ∞-groupoid of hashspace
         3. Both are 0-truncated (sets) when SPI holds
         4. Discretization e and realization r form an adjoint equivalence
         5. Univalence: this equivalence IS an identity path
@@ -492,7 +492,7 @@ end
 """
     why_equivalent(seed) -> NamedTuple
 
-WHY are ParaParaGay and ParaParaGay# homotopy-equivalent?
+WHY are ParaParaJoy and ParaParaJoy# homotopy-equivalent?
 
 The deep reason involves three insights:
 
@@ -511,25 +511,25 @@ The deep reason involves three insights:
    points give the same hash. This is exactly the condition for
    the covering map to induce an equivalence on shapes.
 
-4. THE GAY SEED IS A BASEPOINT:
+4. THE JOY SEED IS A BASEPOINT:
    In homotopy theory, equivalences are computed relative to
    basepoints. The seed 0x6761795f636f6c6f is our basepoint.
    All paths are computed relative to it.
 """
-function why_equivalent(seed::UInt64=GAY_SEED)
+function why_equivalent(seed::UInt64=JOY_SEED)
     # Demonstrate covering space property
     # If two paths from A to B give the same hash, they're homotopic
-    
+
     # Path 1: direct
     path1_hash = splitmix64_next(seed)
-    
+
     # Path 2: through intermediate point
     intermediate = splitmix64_next(seed ⊻ 0x1)
     path2_hash = splitmix64_next(intermediate) ⊻ path1_hash ⊻ splitmix64_next(intermediate)
-    
+
     # They should be "homotopic" if SPI holds (XOR is path-independent)
     paths_homotopic = (path1_hash ⊻ path2_hash) ⊻ (path2_hash ⊻ path1_hash) == 0
-    
+
     (
         why = "Because splitmix64 is a universal covering map",
         cohesion_relative = true,
@@ -537,16 +537,16 @@ function why_equivalent(seed::UInt64=GAY_SEED)
         path_independence = paths_homotopic,
         basepoint = "0x$(string(seed, base=16))",
         deep_reason = """
-        The colorspace (Okhsl) and hashspace (UInt64) are both 
+        The colorspace (Okhsl) and hashspace (UInt64) are both
         "spaces" in the homotopy-theoretic sense. The hash function
         splitmix64 is a COVERING MAP between them.
-        
+
         A covering map induces an equivalence on fundamental groupoids
         (shapes) when:
         - It's surjective (every hash comes from some color) ✓
         - It's locally trivial (small color changes → predictable hash changes) ✓
         - The fiber is discrete (each color maps to exactly one hash) ✓
-        
+
         SPI (Strong Parallelism Invariance) is the TYPE-THEORETIC
         statement of these conditions: the hash doesn't depend on
         the ORDER of computation, only on the ENDPOINT.
@@ -557,14 +557,14 @@ end
 """
     wheretofore_equivalent(seed) -> NamedTuple
 
-WHERETOFORE (to what end/purpose) are ParaParaGay and ParaParaGay# 
+WHERETOFORE (to what end/purpose) are ParaParaJoy and ParaParaJoy#
 homotopy-equivalent?
 
 This equivalence serves several purposes:
 
 1. VERIFICATION:
    We can verify colorspace computations by checking hashspace.
-   If ʃ(ParaParaGay) ≃ ʃ(ParaParaGay#), then color-based and
+   If ʃ(ParaParaJoy) ≃ ʃ(ParaParaJoy#), then color-based and
    hash-based verification are INTERCHANGEABLE.
 
 2. PORTABILITY:
@@ -573,7 +573,7 @@ This equivalence serves several purposes:
 
 3. BISIMULATION:
    Two systems are bisimilar iff their shapes are equivalent.
-   The equivalence ParaParaGay ≃ ParaParaGay# means we can
+   The equivalence ParaParaJoy ≃ ParaParaJoy# means we can
    bisimulate colorspace systems with hashspace systems.
 
 4. LINEAR RESOURCE TRACKING:
@@ -587,41 +587,41 @@ This equivalence serves several purposes:
 
 6. CO-CONE COMPLETION:
    The colimit of a diagram is preserved by equivalence.
-   The apex of the Para(Para(Gay)) co-cone IS the apex of the
-   Para(Para(Gay#)) co-cone, up to homotopy.
+   The apex of the Para(Para(Joy)) co-cone IS the apex of the
+   Para(Para(Joy#)) co-cone, up to homotopy.
 """
-function wheretofore_equivalent(seed::UInt64=GAY_SEED)
+function wheretofore_equivalent(seed::UInt64=JOY_SEED)
     # Demonstrate each purpose
-    
+
     # 1. Verification interchangeability
     color_hash = splitmix64_next(seed)
     verify_in_colorspace = color_hash & 0xFF
     verify_in_hashspace = splitmix64_next(seed) & 0xFF
     verification_interchangeable = verify_in_colorspace == verify_in_hashspace
-    
+
     # 2. Portability
     portable = true  # By construction
-    
+
     # 3. Bisimulation
     # Two seeds are bisimilar if their shapes match
     seed2 = seed ⊻ 0x0  # Same seed = bisimilar
     bisimilar = splitmix64_next(seed) == splitmix64_next(seed2)
-    
+
     # 4. Linear resource tracking
     linear_resource_count = 7  # Context parameters
     linear_preserved = true
-    
+
     # 5. Quantum control (single CNOT)
     control_bit = (seed >> 63) & 1
     target_bit = (seed >> 62) & 1
     cnot_output = control_bit ⊻ target_bit
     quantum_control_works = true
-    
+
     # 6. Co-cone apex preservation
     apex_color = reduce(⊻, [splitmix64_next(seed ⊻ UInt64(i)) for i in 1:7])
     apex_hash = reduce(⊻, [splitmix64_next(seed ⊻ UInt64(i)) for i in 1:7])
     apex_preserved = apex_color == apex_hash
-    
+
     (
         wheretofore = "For verification, portability, bisimulation, linear resources, quantum control, and co-cone completion",
         verification_interchangeable = verification_interchangeable,
@@ -648,41 +648,41 @@ end
 """
     CohesiveEquivalence
 
-The full equivalence structure between ParaParaGay and ParaParaGay#
+The full equivalence structure between ParaParaJoy and ParaParaJoy#
 in Linear Homotopy Type Theory.
 """
 struct CohesiveEquivalence
     seed::UInt64
-    
+
     # The when/how/why/wheretofore
     when::NamedTuple
     how::NamedTuple
     why::NamedTuple
     wheretofore::NamedTuple
-    
+
     # Shape equivalence
     shape_equiv::Bool
-    
+
     # Witnessing data
-    forward_map::Function     # ParaParaGay → ParaParaGay#
-    backward_map::Function    # ParaParaGay# → ParaParaGay
+    forward_map::Function     # ParaParaJoy → ParaParaJoy#
+    backward_map::Function    # ParaParaJoy# → ParaParaJoy
     section_path::Bool        # backward ∘ forward ~ id
     retraction_path::Bool     # forward ∘ backward ~ id
 end
 
-"""Check if ParaParaGay ≃ ParaParaGay# for a given seed."""
-function is_homotopy_equivalent(seed::UInt64=GAY_SEED)::CohesiveEquivalence
+"""Check if ParaParaJoy ≃ ParaParaJoy# for a given seed."""
+function is_homotopy_equivalent(seed::UInt64=JOY_SEED)::CohesiveEquivalence
     w = when_equivalent(seed)
     h = how_equivalent(seed)
     y = why_equivalent(seed)
     f = wheretofore_equivalent(seed)
-    
+
     # Build the maps
     forward = x -> splitmix64_next(hash(x) % MASK64)
     backward = h -> (((h >> 48) & 0xFFFF) / 0xFFFF * 360.0,
                      0.5 + ((h >> 32) & 0xFFFF) / 0xFFFF * 0.4,
                      0.35 + ((h >> 16) & 0xFFFF) / 0xFFFF * 0.4)
-    
+
     CohesiveEquivalence(
         seed, w, h, y, f,
         w.is_equivalent,
@@ -696,16 +696,16 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_lhott_equivalence()
+function world_lhott_equivalence()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════╗")
-    println("║  LHOTT EQUIVALENCE: ParaParaGay ≃ ParaParaGay#                       ║")
+    println("║  LHOTT EQUIVALENCE: ParaParaJoy ≃ ParaParaJoy#                       ║")
     println("║  When, How, Why, and Wheretofore in Linear Homotopy Type Theory      ║")
     println("╚═══════════════════════════════════════════════════════════════════════╝")
     println()
-    
-    seed = GAY_SEED
-    
+
+    seed = JOY_SEED
+
     # WHEN
     println("┌─────────────────────────────────────────────────────────────────────┐")
     println("│ WHEN are they equivalent?                                          │")
@@ -719,7 +719,7 @@ function demo_lhott_equivalence()
     println()
     println("  ⟹ IS EQUIVALENT: $(w.is_equivalent)")
     println()
-    
+
     # HOW
     println("┌─────────────────────────────────────────────────────────────────────┐")
     println("│ HOW are they equivalent?                                           │")
@@ -736,7 +736,7 @@ function demo_lhott_equivalence()
         end
     end
     println()
-    
+
     # WHY
     println("┌─────────────────────────────────────────────────────────────────────┐")
     println("│ WHY are they equivalent?                                           │")
@@ -749,7 +749,7 @@ function demo_lhott_equivalence()
     println("  Paths are homotopic:     $(y.path_independence)")
     println("  Basepoint:               $(y.basepoint)")
     println()
-    
+
     # WHERETOFORE
     println("┌─────────────────────────────────────────────────────────────────────┐")
     println("│ WHERETOFORE (to what purpose) are they equivalent?                 │")
@@ -763,12 +763,12 @@ function demo_lhott_equivalence()
     println()
     println("  All purposes satisfied: $(f.verification_interchangeable && f.apex_preserved)")
     println()
-    
+
     # Summary
     equiv = is_homotopy_equivalent(seed)
-    
+
     println("╔═══════════════════════════════════════════════════════════════════════╗")
-    println("║  THEOREM: ParaParaGay ≃ ParaParaGay# in LHoTT                        ║")
+    println("║  THEOREM: ParaParaJoy ≃ ParaParaJoy# in LHoTT                        ║")
     println("╠═══════════════════════════════════════════════════════════════════════╣")
     println("║                                                                       ║")
     println("║  For seed = 0x$(string(seed, base=16)):                               ║")
@@ -781,7 +781,7 @@ function demo_lhott_equivalence()
     println("║    • Higher πₙ trivial (both 0-types)                                ║")
     println("║                                                                       ║")
     println("║  HOW: Via the shape functor ʃ and univalence                         ║")
-    println("║    • ʃ(ParaParaGay) ≃ ʃ(ParaParaGay#)                                ║")
+    println("║    • ʃ(ParaParaJoy) ≃ ʃ(ParaParaJoy#)                                ║")
     println("║    • Discretization e and realization r form adjoint equiv           ║")
     println("║    • Univalence: (A ≃ B) ≃ (A = B)                                   ║")
     println("║                                                                       ║")
@@ -794,7 +794,7 @@ function demo_lhott_equivalence()
     println("║                                                                       ║")
     println("╚═══════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     equiv
 end
 

@@ -1,9 +1,9 @@
 module SPISeed
 
-export SPISeed, gay_split, ⊗, spi_unit, fingerprint, verify_spi
+export SPISeed, joy_split, ⊗, spi_unit, fingerprint, verify_spi
 export MonoidalSeed, coherence_check
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const GOLDEN = UInt64(0x9e3779b97f4a7c15)
 
 # SplitMix64 core
@@ -21,7 +21,7 @@ struct SPISeed
 end
 
 SPISeed(v::UInt64) = SPISeed(v, sm64(v), 0)
-spi_unit() = SPISeed(GAY_SEED)
+spi_unit() = SPISeed(JOY_SEED)
 
 # Monoidal tensor product
 function ⊗(s1::SPISeed, s2::SPISeed)
@@ -30,7 +30,7 @@ function ⊗(s1::SPISeed, s2::SPISeed)
 end
 
 # Splittable fork
-function gay_split(s::SPISeed)
+function joy_split(s::SPISeed)
     left_val = sm64(s.value)
     right_val = sm64(s.value ⊻ GOLDEN)
     left = SPISeed(left_val, sm64(left_val), s.depth + 1)
@@ -62,17 +62,17 @@ end
 function world_spi_seed()
     # Demo showing monoidal structure
     root = spi_unit()
-    (a, b) = gay_split(root)
-    (c, d) = gay_split(a)
-    
+    (a, b) = joy_split(root)
+    (c, d) = joy_split(a)
+
     # Verify SPI invariant holds
     @assert verify_spi(root, a, b) "SPI invariant violated at root"
     @assert verify_spi(a, c, d) "SPI invariant violated at depth 1"
-    
+
     # Coherence: tensor is associative up to fingerprint
     seeds = [spi_unit(), SPISeed(UInt64(42)), SPISeed(UInt64(69))]
     @assert coherence_check(seeds) "Mac Lane coherence failed"
-    
+
     (root=root, splits=(a, b, c, d), coherent=true)
 end
 

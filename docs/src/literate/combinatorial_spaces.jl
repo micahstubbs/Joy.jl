@@ -1,13 +1,13 @@
 # # CombinatorialSpaces.jl Integration
-# 
-# This example demonstrates Gay.jl's SPI-compliant coloring for discrete 
+#
+# This example demonstrates Joy.jl's SPI-compliant coloring for discrete
 # exterior calculus (DEC) structures from CombinatorialSpaces.jl.
 
 # ## Setup
-# 
-# Load Gay.jl and CombinatorialSpaces.jl to enable the extension:
+#
+# Load Joy.jl and CombinatorialSpaces.jl to enable the extension:
 
-using Gay
+using Joy
 using CombinatorialSpaces
 using Colors
 
@@ -34,7 +34,7 @@ add_edge!(ds1d, 5, 4)  # E4: 5→4
 
 # Color with SPI:
 
-colors_1d = color_deltaset_1d(ds1d; seed=GAY_SEED)
+colors_1d = color_deltaset_1d(ds1d; seed=JOY_SEED)
 
 println("Vertex colors:")
 for (i, c) in enumerate(colors_1d.vertices)
@@ -57,7 +57,7 @@ glue_triangle!(ds2d, 1, 3, 4)
 
 # Color all simplex dimensions:
 
-colors_2d = color_deltaset_2d(ds2d; seed=GAY_SEED)
+colors_2d = color_deltaset_2d(ds2d; seed=JOY_SEED)
 
 println("\nTriangle colors:")
 for (i, c) in enumerate(colors_2d.triangles)
@@ -77,7 +77,7 @@ for i in 1:98
     glue_triangle!(ds_large, i, i+1, i+2)
 end
 
-result = spi_verify_parallel(ds_large, GAY_SEED)
+result = spi_verify_parallel(ds_large, JOY_SEED)
 
 println("SPI Verified: $(result.spi_verified)")
 println("Parallel fingerprint:   0x$(string(result.parallel_fingerprint, base=16))")
@@ -90,7 +90,7 @@ println("Sequential fingerprint: 0x$(string(result.sequential_fingerprint, base=
 println("\n=== DEC Operator Colors ===")
 
 for op in [:d, :δ, :Δ, :⋆, :♭, :♯]
-    colorer = color_dec_operator(op; seed=GAY_SEED)
+    colorer = color_dec_operator(op; seed=JOY_SEED)
     c = colorer(1, 2)  # Sample entry
     println("  $op: RGB($(round(c.r, digits=2)), $(round(c.g, digits=2)), $(round(c.b, digits=2)))")
 end
@@ -108,7 +108,7 @@ xor_color(c1, c2) = RGB{Float32}(
     reinterpret(Float32, reinterpret(UInt32, Float32(c1.b)) ⊻ reinterpret(UInt32, Float32(c2.b)))
 )
 
-result = associative_color_reduce(elements, xor_color; seed=GAY_SEED)
+result = associative_color_reduce(elements, xor_color; seed=JOY_SEED)
 println("\nAssociative XOR reduction: $(result.associative)")
 
 # ## Key Takeaways

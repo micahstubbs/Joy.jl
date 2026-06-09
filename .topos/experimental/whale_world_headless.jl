@@ -6,9 +6,9 @@
 
 using Test
 
-# Include Gay.jl from parent
+# Include Joy.jl from parent
 push!(LOAD_PATH, joinpath(@__DIR__, ".."))
-using Gay
+using Joy
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Headless Command Evaluator
@@ -22,7 +22,7 @@ function eval_spc_capture(cmd::String)
     io = IOBuffer()
     redirect_stdout(io) do
         try
-            Gay.spc_eval(cmd)
+            Joy.spc_eval(cmd)
             return true
         catch e
             println("ERROR: $e")
@@ -37,10 +37,10 @@ end
 Run SPC command and return output string.
 """
 function spc(cmd::String)::String
-    Gay.init_world(Gay.GAY_SEED)
+    Joy.init_world(Joy.JOY_SEED)
     io = IOBuffer()
     redirect_stdout(io) do
-        Gay.spc_eval(cmd)
+        Joy.spc_eval(cmd)
     end
     String(take!(io))
 end
@@ -55,42 +55,42 @@ Each returns a structured result that Unison can parse.
 """
 module WhaleWorldProtocol
 
-using ..Gay
+using ..Joy
 
 # Initialize world with N whales, return fingerprint
 function init_world(n::Int, seed::UInt64)
-    world = Gay.demo_whale_world(n_whales=n, seed=seed)
-    Gay.WHALE_WORLD[] = world
+    world = Joy.demo_whale_world(n_whales=n, seed=seed)
+    Joy.WHALE_WORLD[] = world
     (
         n_whales = length(world.whales),
-        fingerprint = Gay.world_state_hash(world),
+        fingerprint = Joy.world_state_hash(world),
         base_seed = world.base_seed
     )
 end
 
 # Compute synergies, return gadget distribution
 function compute_synergies()
-    world = Gay.WHALE_WORLD[]
-    Gay.compute_all_synergies!(world)
-    
+    world = Joy.WHALE_WORLD[]
+    Joy.compute_all_synergies!(world)
+
     # Count gadget types
     gadgets = Dict{Symbol, Int}()
     for (_, syn) in world.synergies
         gadgets[syn.gadget_class] = get(gadgets, syn.gadget_class, 0) + 1
     end
-    
+
     (
         n_triads = length(world.synergies),
         gadgets = gadgets,
-        fingerprint = Gay.world_state_hash(world)
+        fingerprint = Joy.world_state_hash(world)
     )
 end
 
 # Get optimal triads
 function optimal_triads(k::Int=5)
-    world = Gay.WHALE_WORLD[]
-    optimal = Gay.find_optimal_triads(world; k=k)
-    
+    world = Joy.WHALE_WORLD[]
+    optimal = Joy.find_optimal_triads(world; k=k)
+
     [(
         whale_ids = key,
         gadget = string(syn.gadget_class),
@@ -102,8 +102,8 @@ end
 
 # First-contact verification
 function verify_fingerprint(expected::UInt64)
-    world = Gay.WHALE_WORLD[]
-    local_fp = Gay.world_state_hash(world)
+    world = Joy.WHALE_WORLD[]
+    local_fp = Joy.world_state_hash(world)
     (
         verified = local_fp == expected,
         local_fingerprint = local_fp,
@@ -113,18 +113,18 @@ end
 
 # Get whale color chain (for cross-language verification)
 function whale_colors(whale_id::String)
-    world = Gay.WHALE_WORLD[]
+    world = Joy.WHALE_WORLD[]
     if !haskey(world.whales, whale_id)
         return nothing
     end
-    
+
     whale = world.whales[whale_id]
     rgb_values = [(
         r = round(Int, clamp(c.r, 0, 1) * 255),
         g = round(Int, clamp(c.g, 0, 1) * 255),
         b = round(Int, clamp(c.b, 0, 1) * 255)
     ) for c in whale.chain]
-    
+
     (
         whale_id = whale_id,
         seed = whale.seed,
@@ -136,8 +136,8 @@ end
 
 # Run SPI demonstration and return verification result
 function spi_demo()
-    world = Gay.WHALE_WORLD[]
-    result = Gay.spi_parallel_demo(world; verbose=false)
+    world = Joy.WHALE_WORLD[]
+    result = Joy.spi_parallel_demo(world; verbose=false)
     result
 end
 
@@ -148,82 +148,82 @@ end # module WhaleWorldProtocol
 # ═══════════════════════════════════════════════════════════════════════════
 
 @testset "Whale World Headless" begin
-    
+
     @testset "World Initialization" begin
-        result = WhaleWorldProtocol.init_world(6, Gay.GAY_SEED)
+        result = WhaleWorldProtocol.init_world(6, Joy.JOY_SEED)
         @test result.n_whales == 6
         @test result.fingerprint isa UInt64
-        @test result.base_seed == Gay.GAY_SEED
+        @test result.base_seed == Joy.JOY_SEED
     end
-    
+
     @testset "Synergy Computation" begin
-        WhaleWorldProtocol.init_world(6, Gay.GAY_SEED)
+        WhaleWorldProtocol.init_world(6, Joy.JOY_SEED)
         result = WhaleWorldProtocol.compute_synergies()
-        
+
         # 6 choose 3 = 20 triads
         @test result.n_triads == 20
-        @test haskey(result.gadgets, :XOR) || haskey(result.gadgets, :MAJ) || 
+        @test haskey(result.gadgets, :XOR) || haskey(result.gadgets, :MAJ) ||
               haskey(result.gadgets, :PARITY) || haskey(result.gadgets, :CLAUSE)
     end
-    
+
     @testset "Optimal Triads" begin
-        WhaleWorldProtocol.init_world(6, Gay.GAY_SEED)
+        WhaleWorldProtocol.init_world(6, Joy.JOY_SEED)
         triads = WhaleWorldProtocol.optimal_triads(5)
-        
+
         @test length(triads) == 5
         @test all(t -> t.coupling >= 0.0 && t.coupling <= 1.0, triads)
-        
+
         # Triads should be sorted by coupling (descending)
         couplings = [t.coupling for t in triads]
         @test couplings == sort(couplings, rev=true)
     end
-    
+
     @testset "Fingerprint Verification" begin
-        result1 = WhaleWorldProtocol.init_world(6, Gay.GAY_SEED)
-        
+        result1 = WhaleWorldProtocol.init_world(6, Joy.JOY_SEED)
+
         # Same seed should produce same fingerprint
-        result2 = WhaleWorldProtocol.init_world(6, Gay.GAY_SEED)
+        result2 = WhaleWorldProtocol.init_world(6, Joy.JOY_SEED)
         @test result1.fingerprint == result2.fingerprint
-        
+
         # Verification should pass with correct fingerprint
         verify = WhaleWorldProtocol.verify_fingerprint(result2.fingerprint)
         @test verify.verified == true
-        
+
         # Verification should fail with wrong fingerprint
         bad_verify = WhaleWorldProtocol.verify_fingerprint(UInt64(0xDEADBEEF))
         @test bad_verify.verified == false
     end
-    
+
     @testset "Whale Colors Determinism" begin
-        WhaleWorldProtocol.init_world(6, Gay.GAY_SEED)
-        
+        WhaleWorldProtocol.init_world(6, Joy.JOY_SEED)
+
         colors1 = WhaleWorldProtocol.whale_colors("W001")
         colors2 = WhaleWorldProtocol.whale_colors("W001")
-        
+
         @test colors1 !== nothing
         @test colors2 !== nothing
         @test colors1.colors == colors2.colors
         @test colors1.seed == colors2.seed
         @test length(colors1.colors) == 12
     end
-    
+
     @testset "SPI Verification" begin
-        WhaleWorldProtocol.init_world(6, Gay.GAY_SEED)
+        WhaleWorldProtocol.init_world(6, Joy.JOY_SEED)
         result = WhaleWorldProtocol.spi_demo()
-        
+
         @test result.spi_verified == true
         @test result.n_triads == 20
         @test result.fingerprint isa UInt64
     end
-    
+
     @testset "Cross-Seed Independence" begin
         # Different seeds should produce different fingerprints
         result1 = WhaleWorldProtocol.init_world(6, UInt64(0x1234))
         result2 = WhaleWorldProtocol.init_world(6, UInt64(0x5678))
-        
+
         @test result1.fingerprint != result2.fingerprint
     end
-    
+
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -260,7 +260,7 @@ function process(json_input::String)::String
         request = JSON3.read(json_input)
         cmd = request.command
         args = get(request, :args, Dict())
-        
+
         if haskey(COMMANDS, cmd)
             result = COMMANDS[cmd](args)
             return JSON3.write((status = "ok", result = result))
@@ -297,19 +297,19 @@ end # module TerminusProtocol
 """
 Generate verification data for Unison/Rust cross-language tests.
 """
-function generate_verification_data(seed::UInt64=Gay.GAY_SEED)
+function generate_verification_data(seed::UInt64=Joy.JOY_SEED)
     # Initialize
     WhaleWorldProtocol.init_world(6, seed)
-    
+
     # Get whale W001's colors (canonical reference)
     w001 = WhaleWorldProtocol.whale_colors("W001")
-    
+
     # Compute synergies
     syn_result = WhaleWorldProtocol.compute_synergies()
-    
+
     # Get optimal triads
     optimal = WhaleWorldProtocol.optimal_triads(3)
-    
+
     Dict(
         "seed" => seed,
         "whale_w001" => Dict(

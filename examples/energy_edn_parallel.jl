@@ -4,9 +4,9 @@
 cd(@__DIR__)
 using Pkg; Pkg.activate("."; io=devnull); Pkg.instantiate(; io=devnull)
 
-using Gay
+using Joy
 
-const SEED = Gay.GAY_SEED
+const SEED = Joy.JOY_SEED
 const DURATION = 30.0
 const NT = Threads.nthreads()
 
@@ -21,17 +21,17 @@ Threads.@threads for tid in 1:NT
     local_total = 0
     local_r, local_g, local_b = 0.0, 0.0, 0.0
     base = tid * 1_000_000_000
-    
+
     while (time() - start) < DURATION
         for i in 1:1_000_000
-            r, g, b = Gay.hash_color(base + local_total + i, SEED)
+            r, g, b = Joy.hash_color(base + local_total + i, SEED)
             local_r += r
             local_g += g
             local_b += b
         end
         local_total += 1_000_000
     end
-    
+
     totals[tid] = local_total
     rsums[tid] = local_r
     gsums[tid] = local_g
@@ -43,7 +43,7 @@ total = sum(totals)
 r_sum, g_sum, b_sum = sum(rsums), sum(gsums), sum(bsums)
 power_w = 15.0 + (NT - 1) * 2.0  # Scale power with threads
 energy_j = power_w * elapsed
-fp = Gay.xor_fingerprint(r_sum, g_sum, b_sum)
+fp = Joy.xor_fingerprint(r_sum, g_sum, b_sum)
 
 println("""{:colors $total
  :threads $NT

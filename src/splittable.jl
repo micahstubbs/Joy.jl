@@ -4,13 +4,13 @@
 using SplittableRandoms: SplittableRandom, split
 using Printf: @sprintf
 
-export GayRNG, gay_seed!, gay_rng, gay_split, next_color, next_colors, next_palette
-export gay_interleave, gay_interleave_streams, GayInterleaver
-export gay_checkerboard_2d, gay_heisenberg_bonds, gay_sublattice, gay_xor_color, gay_exchange_colors
+export JoyRNG, joy_seed!, joy_rng, joy_split, next_color, next_colors, next_palette
+export joy_interleave, joy_interleave_streams, JoyInterleaver
+export joy_checkerboard_2d, joy_heisenberg_bonds, joy_sublattice, joy_xor_color, joy_exchange_colors
 export splitmix64, GOLDEN, MIX1, MIX2
 
 # Canonical seed and genesis colors
-export GAY_SEED, GAY_SEED_LEGACY, GAY_SEED_PARALLEL_BASE
+export JOY_SEED, JOY_SEED_LEGACY, JOY_SEED_PARALLEL_BASE
 export GENESIS_COLORS, verify_genesis_chain
 
 # Parallel fork integration (Phase 2 migration)
@@ -20,7 +20,7 @@ export verify_spi_property, verify_bijection_property, verify_stream_independenc
 export compute_hue_from_seed, compute_saturation_from_seed, compute_lightness_from_seed
 
 """
-    GayRNG
+    JoyRNG
 
 A splittable random number generator for deterministic color generation.
 Each color operation splits the RNG to ensure reproducibility regardless
@@ -30,7 +30,7 @@ The RNG state tracks both an invocation counter (for backward compat) and
 a TritTick (for temporal awareness). The tick advances with each split,
 carrying GF(3) structure and modality-awareness into the color chain.
 """
-mutable struct GayRNG
+mutable struct JoyRNG
     root::SplittableRandom
     current::SplittableRandom
     invocation::UInt64
@@ -40,26 +40,26 @@ mutable struct GayRNG
 end
 
 # Global RNG instance
-const GLOBAL_GAY_RNG = Ref{GayRNG}()
+const GLOBAL_JOY_RNG = Ref{JoyRNG}()
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CANONICAL SEED: 1069 (0x42D)
 # ═══════════════════════════════════════════════════════════════════════════════
 #
-# The canonical Gay.jl seed is 1069, chosen for:
+# The canonical Joy.jl seed is 1069, chosen for:
 #   1. Memorability: Small number, easy to communicate
 #   2. Hex significance: 0x42D contains "42" (the answer) + "D" (dimension)
 #   3. Genesis colors: #E67F86, #D06546, #1316BB - visually distinct, good GF(3) spread
-#   4. MCP alignment: Already canonical in Gay MCP server and all clients
+#   4. MCP alignment: Already canonical in Joy MCP server and all clients
 #
 # Legacy seeds preserved for backward compatibility but NOT recommended for new code.
 #
-const GAY_SEED = UInt64(1069)  # Canonical seed - use this!
-const GAY_SEED_LEGACY = UInt64(0x6761795f636f6c6f)  # "gay_colo" as bytes (deprecated)
-const GAY_SEED_PARALLEL_BASE = UInt64(0x6761795f636f6c6f)  # Parallel fork base (deprecated)
+const JOY_SEED = UInt64(1069)  # Canonical seed - use this!
+const JOY_SEED_LEGACY = UInt64(0x6761795f636f6c6f)  # "joy_colo" as bytes (deprecated)
+const JOY_SEED_PARALLEL_BASE = UInt64(0x6761795f636f6c6f)  # Parallel fork base (deprecated)
 
 # Genesis color chain (seed=1069) - the canonical first 12 colors
-# Verified against Gay MCP server output
+# Verified against Joy MCP server output
 const GENESIS_COLORS = (
     (index=1,  hex="#E67F86", trit=+1, name="warm pink-coral"),
     (index=2,  hex="#D06546", trit=0,  name="burnt orange"),
@@ -83,8 +83,8 @@ This is the reafference test: if we are the same implementation, we predict corr
 """
 function verify_genesis_chain()
     for g in GENESIS_COLORS
-        c = color_at(g.index; seed=GAY_SEED)
-        hex = @sprintf("#%02X%02X%02X", 
+        c = color_at(g.index; seed=JOY_SEED)
+        hex = @sprintf("#%02X%02X%02X",
             round(Int, clamp(c.r, 0, 1) * 255),
             round(Int, clamp(c.g, 0, 1) * 255),
             round(Int, clamp(c.b, 0, 1) * 255))
@@ -104,7 +104,7 @@ const MIX2 = 0x94d049bb133111eb
 """
     splitmix64(x::UInt64) -> UInt64
 
-The SplitMix64 bijection - core of Gay.jl's deterministic RNG.
+The SplitMix64 bijection - core of Joy.jl's deterministic RNG.
 Maps any UInt64 to a pseudo-random UInt64 in a 1-to-1 reversible manner.
 """
 function splitmix64(x::UInt64)::UInt64
@@ -163,7 +163,7 @@ Returns a UInt64 suitable for use with color generation functions.
 """
 function parallel_fork_seed(index::Integer)::UInt64
     # SplitMix64-style seed splitting (same as parallel fork system)
-    seed = GAY_SEED_PARALLEL_BASE
+    seed = JOY_SEED_PARALLEL_BASE
 
     # Apply deterministic transformation
     mixed = seed + UInt64(index)
@@ -206,52 +206,52 @@ function color_from_parallel_fork(index::Integer)::RGB{Float64}
     return RGB{Float64}(r + m, g + m, b + m)
 end
 
-# NOTE: GAY_SEED is now a true constant (1069), not overwritten at runtime.
-# Legacy parallel_fork_seed(0) behavior preserved via GAY_SEED_PARALLEL_BASE for
-# backward compatibility, but new code should use GAY_SEED = 1069 directly.
+# NOTE: JOY_SEED is now a true constant (1069), not overwritten at runtime.
+# Legacy parallel_fork_seed(0) behavior preserved via JOY_SEED_PARALLEL_BASE for
+# backward compatibility, but new code should use JOY_SEED = 1069 directly.
 
 """
-    GayRNG(seed::Integer=GAY_SEED; tick_source::TickSource=LogicalTicks())
+    JoyRNG(seed::Integer=JOY_SEED; tick_source::TickSource=LogicalTicks())
 
-Create a new GayRNG with the given seed and tick source.
+Create a new JoyRNG with the given seed and tick source.
 Default tick source is LogicalTicks (pure counter, no wall clock).
 """
-function GayRNG(seed::Integer=GAY_SEED; tick_source::TickSource=LogicalTicks())
+function JoyRNG(seed::Integer=JOY_SEED; tick_source::TickSource=LogicalTicks())
     root = SplittableRandom(UInt64(seed))
     current = split(root)
-    GayRNG(root, current, UInt64(0), UInt64(seed), TritTick(UInt64(0)), tick_source)
+    JoyRNG(root, current, UInt64(0), UInt64(seed), TritTick(UInt64(0)), tick_source)
 end
 
 """
-    gay_seed!(seed::Integer)
+    joy_seed!(seed::Integer)
 
-Reset the global Gay RNG with a new seed.
+Reset the global Joy RNG with a new seed.
 All subsequent color generations will be deterministic from this seed.
 """
-function gay_seed!(seed::Integer; tick_source::TickSource=LogicalTicks())
-    GLOBAL_GAY_RNG[] = GayRNG(seed; tick_source=tick_source)
+function joy_seed!(seed::Integer; tick_source::TickSource=LogicalTicks())
+    GLOBAL_JOY_RNG[] = JoyRNG(seed; tick_source=tick_source)
     return seed
 end
 
 """
-    gay_rng()
+    joy_rng()
 
-Get the global Gay RNG, initializing if needed.
+Get the global Joy RNG, initializing if needed.
 """
-function gay_rng()
-    if !isassigned(GLOBAL_GAY_RNG)
-        GLOBAL_GAY_RNG[] = GayRNG()
+function joy_rng()
+    if !isassigned(GLOBAL_JOY_RNG)
+        GLOBAL_JOY_RNG[] = JoyRNG()
     end
-    return GLOBAL_GAY_RNG[]
+    return GLOBAL_JOY_RNG[]
 end
 
 """
-    gay_split(gr::GayRNG=gay_rng())
+    joy_split(gr::JoyRNG=joy_rng())
 
 Split the RNG for a new independent stream.
 Increments invocation counter for tracking.
 """
-function gay_split(gr::GayRNG=gay_rng())
+function joy_split(gr::JoyRNG=joy_rng())
     gr.invocation += 1
     gr.tick = current_tick(gr.tick_source)
     gr.current = split(gr.current)
@@ -259,12 +259,12 @@ function gay_split(gr::GayRNG=gay_rng())
 end
 
 """
-    gay_split(n::Integer, gr::GayRNG=gay_rng())
+    joy_split(n::Integer, gr::JoyRNG=joy_rng())
 
 Get n independent RNG splits as a vector.
 """
-function gay_split(n::Integer, gr::GayRNG=gay_rng())
-    return [gay_split(gr) for _ in 1:n]
+function joy_split(n::Integer, gr::JoyRNG=joy_rng())
+    return [joy_split(gr) for _ in 1:n]
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -272,35 +272,35 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    next_color(cs::ColorSpace=SRGB(); gr::GayRNG=gay_rng())
+    next_color(cs::ColorSpace=SRGB(); gr::JoyRNG=joy_rng())
 
 Generate the next deterministic random color.
 Each call splits the RNG for reproducibility.
 """
-function next_color(cs::ColorSpace=SRGB(); gr::GayRNG=gay_rng())
-    rng = gay_split(gr)
+function next_color(cs::ColorSpace=SRGB(); gr::JoyRNG=joy_rng())
+    rng = joy_split(gr)
     return random_color(cs; rng=rng)
 end
 
 """
-    next_colors(n::Int, cs::ColorSpace=SRGB(); gr::GayRNG=gay_rng())
+    next_colors(n::Int, cs::ColorSpace=SRGB(); gr::JoyRNG=joy_rng())
 
 Generate n deterministic random colors.
 """
-function next_colors(n::Int, cs::ColorSpace=SRGB(); gr::GayRNG=gay_rng())
-    rng = gay_split(gr)
+function next_colors(n::Int, cs::ColorSpace=SRGB(); gr::JoyRNG=joy_rng())
+    rng = joy_split(gr)
     return random_colors(n, cs; rng=rng)
 end
 
 """
-    next_palette(n::Int, cs::ColorSpace=SRGB(); 
-                 min_distance::Float64=30.0, gr::GayRNG=gay_rng())
+    next_palette(n::Int, cs::ColorSpace=SRGB();
+                 min_distance::Float64=30.0, gr::JoyRNG=joy_rng())
 
 Generate n deterministic visually distinct colors.
 """
 function next_palette(n::Int, cs::ColorSpace=SRGB();
-                      min_distance::Float64=30.0, gr::GayRNG=gay_rng())
-    rng = gay_split(gr)
+                      min_distance::Float64=30.0, gr::JoyRNG=joy_rng())
+    rng = joy_split(gr)
     return random_palette(n, cs; min_distance=min_distance, rng=rng)
 end
 
@@ -309,7 +309,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    color_at(index::Integer, cs::ColorSpace=SRGB(); seed::Integer=GAY_SEED)
+    color_at(index::Integer, cs::ColorSpace=SRGB(); seed::Integer=JOY_SEED)
 
 Get the color at a specific invocation index.
 This allows random access to the deterministic color sequence.
@@ -322,14 +322,14 @@ c42 = color_at(42)
 c1_again = color_at(1)  # Same as c1
 ```
 """
-function color_at(index::Integer, cs::ColorSpace=SRGB(); seed::Integer=GAY_SEED)
+function color_at(index::Integer, cs::ColorSpace=SRGB(); seed::Integer=JOY_SEED)
     # FAST PATH: O(1) hash-based color generation
     r, g, b = hash_color(UInt64(seed), UInt64(index))
     return RGB{Float64}(r, g, b)
 end
 
 # Legacy slow path for compatibility testing
-function color_at_slow(index::Integer, cs::ColorSpace=SRGB(); seed::Integer=GAY_SEED)
+function color_at_slow(index::Integer, cs::ColorSpace=SRGB(); seed::Integer=JOY_SEED)
     root = SplittableRandom(UInt64(seed))
     current = root
     for _ in 1:index
@@ -339,7 +339,7 @@ function color_at_slow(index::Integer, cs::ColorSpace=SRGB(); seed::Integer=GAY_
 end
 
 """
-    color_at(t::TritTick, cs::ColorSpace=SRGB(); seed::Integer=GAY_SEED)
+    color_at(t::TritTick, cs::ColorSpace=SRGB(); seed::Integer=JOY_SEED)
 
 Get the color at a specific trit-tick. Tick-aware: the GF(3) trit
 influences the color, so maker/coordinator/checker moments have
@@ -352,30 +352,30 @@ c = color_at(t)           # color at this moment
 trit(t)                    # -1, 0, or +1
 ```
 """
-function color_at(t::TritTick, cs::ColorSpace=SRGB(); seed::Integer=GAY_SEED)
+function color_at(t::TritTick, cs::ColorSpace=SRGB(); seed::Integer=JOY_SEED)
     r, g, b = hash_color(UInt64(seed), t)
     RGB{Float32}(r, g, b)
 end
 
 """
     colors_at(indices::AbstractVector{<:Integer}, cs::ColorSpace=SRGB();
-              seed::Integer=GAY_SEED)
+              seed::Integer=JOY_SEED)
 
 Get colors at specific invocation indices.
 """
 function colors_at(indices::AbstractVector{<:Integer}, cs::ColorSpace=SRGB();
-                   seed::Integer=GAY_SEED)
+                   seed::Integer=JOY_SEED)
     return [color_at(i, cs; seed=seed) for i in indices]
 end
 
 """
     palette_at(index::Integer, n::Int, cs::ColorSpace=SRGB();
-               min_distance::Float64=30.0, seed::Integer=GAY_SEED)
+               min_distance::Float64=30.0, seed::Integer=JOY_SEED)
 
 Get a palette at a specific invocation index.
 """
 function palette_at(index::Integer, n::Int, cs::ColorSpace=SRGB();
-                    min_distance::Float64=30.0, seed::Integer=GAY_SEED)
+                    min_distance::Float64=30.0, seed::Integer=JOY_SEED)
     root = SplittableRandom(UInt64(seed))
     current = root
     for _ in 1:index
@@ -410,24 +410,24 @@ function colors_at_pf(indices::AbstractVector{<:Integer}, cs::ColorSpace=SRGB())
 end
 
 """
-    next_color_pf(gr::GayRNG=gay_rng())::RGB{Float64}
+    next_color_pf(gr::JoyRNG=joy_rng())::RGB{Float64}
 
 Get next color from parallel fork system.
 Uses invocation counter for index.
 Parallel-fork version (suffix: _pf).
 """
-function next_color_pf(gr::GayRNG=gay_rng())::RGB{Float64}
+function next_color_pf(gr::JoyRNG=joy_rng())::RGB{Float64}
     gr.invocation += 1
     return color_at_pf(gr.invocation)
 end
 
 """
-    next_colors_pf(n::Int, gr::GayRNG=gay_rng())
+    next_colors_pf(n::Int, gr::JoyRNG=joy_rng())
 
 Get n colors from parallel fork system.
 Parallel-fork version (suffix: _pf).
 """
-function next_colors_pf(n::Int, gr::GayRNG=gay_rng())
+function next_colors_pf(n::Int, gr::JoyRNG=joy_rng())
     return [next_color_pf(gr) for _ in 1:n]
 end
 
@@ -497,21 +497,21 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    GayInterleaver
+    JoyInterleaver
 
 Interleaved SPI streams for checkerboard lattice decomposition.
 Each sublattice gets an independent deterministic color stream.
 
 Used for:
 - SSE QMC: even/odd site updates with XOR parity
-- Parallel tempering: alternating replica swaps  
+- Parallel tempering: alternating replica swaps
 - Phased arrays: interleaved antenna element phases
 - Nearest-neighbor exchange: J_ij coupling colored by i⊕j parity
 
 # Example: Heisenberg model checkerboard update
 ```julia
 using LispSyntax
-interleaver = GayInterleaver(seed, 2)  # 2 sublattices
+interleaver = JoyInterleaver(seed, 2)  # 2 sublattices
 
 @lisp begin
   (for-each-sweep (sweep 1 n-sweeps)
@@ -522,153 +522,153 @@ interleaver = GayInterleaver(seed, 2)  # 2 sublattices
 end
 ```
 """
-mutable struct GayInterleaver
+mutable struct JoyInterleaver
     seed::UInt64
     n_streams::Int
-    streams::Vector{GayRNG}
+    streams::Vector{JoyRNG}
     current_phase::Int
     step::UInt64
 end
 
 """
-    GayInterleaver(seed::Integer, n::Int=2)
+    JoyInterleaver(seed::Integer, n::Int=2)
 
 Create n interleaved SPI streams. Default n=2 for checkerboard (even/odd).
 Each stream is independent and deterministic from the seed.
 """
-function GayInterleaver(seed::Integer, n::Int=2)
+function JoyInterleaver(seed::Integer, n::Int=2)
     root = SplittableRandom(UInt64(seed))
-    streams = Vector{GayRNG}(undef, n)
+    streams = Vector{JoyRNG}(undef, n)
     current = root
     for i in 1:n
         current = split(current)
         stream_seed = UInt64(seed) ⊻ UInt64(i * 0x9e3779b97f4a7c15)
-        streams[i] = GayRNG(stream_seed)
+        streams[i] = JoyRNG(stream_seed)
     end
-    GayInterleaver(UInt64(seed), n, streams, 1, UInt64(0))
+    JoyInterleaver(UInt64(seed), n, streams, 1, UInt64(0))
 end
 
 """
-    gay_interleave(il::GayInterleaver)
+    joy_interleave(il::JoyInterleaver)
 
 Get next color from current stream, then advance to next stream.
 Returns (color, stream_index, step).
 """
-function gay_interleave(il::GayInterleaver)
+function joy_interleave(il::JoyInterleaver)
     stream = il.streams[il.current_phase]
     color = next_color(SRGB(); gr=stream)
     idx = il.current_phase
-    
+
     # Advance phase (round-robin through streams)
     il.current_phase = mod1(il.current_phase + 1, il.n_streams)
     if il.current_phase == 1
         il.step += 1
     end
-    
+
     return (color, idx, il.step)
 end
 
 """
-    gay_interleave(il::GayInterleaver, n::Int)
+    joy_interleave(il::JoyInterleaver, n::Int)
 
 Get n interleaved colors, cycling through all streams.
 """
-function gay_interleave(il::GayInterleaver, n::Int)
-    return [gay_interleave(il) for _ in 1:n]
+function joy_interleave(il::JoyInterleaver, n::Int)
+    return [joy_interleave(il) for _ in 1:n]
 end
 
 """
-    gay_sublattice(il::GayInterleaver, parity::Int)
+    joy_sublattice(il::JoyInterleaver, parity::Int)
 
 Get next color for a specific sublattice (0-indexed parity).
 For checkerboard: parity = (i + j) % 2 or i ⊻ j & 1
 """
-function gay_sublattice(il::GayInterleaver, parity::Int)
+function joy_sublattice(il::JoyInterleaver, parity::Int)
     stream_idx = mod1(parity + 1, il.n_streams)
     stream = il.streams[stream_idx]
     return next_color(SRGB(); gr=stream)
 end
 
 """
-    gay_xor_color(il::GayInterleaver, i::Int, j::Int)
+    joy_xor_color(il::JoyInterleaver, i::Int, j::Int)
 
 Get deterministic color for bond (i,j) based on XOR parity.
 Used for nearest-neighbor exchange coupling J_ij coloring.
 
 The color depends on (i ⊻ j) & 1, giving checkerboard pattern.
 """
-function gay_xor_color(il::GayInterleaver, i::Int, j::Int)
+function joy_xor_color(il::JoyInterleaver, i::Int, j::Int)
     parity = (i ⊻ j) & 1
-    return gay_sublattice(il, parity)
+    return joy_sublattice(il, parity)
 end
 
 """
-    gay_exchange_colors(il::GayInterleaver, lattice_size::Int)
+    joy_exchange_colors(il::JoyInterleaver, lattice_size::Int)
 
 Generate colors for all nearest-neighbor bonds on a 1D lattice.
 Returns vector of (bond_color, i, j, parity) tuples.
 """
-function gay_exchange_colors(il::GayInterleaver, lattice_size::Int)
+function joy_exchange_colors(il::JoyInterleaver, lattice_size::Int)
     bonds = Tuple{Any, Int, Int, Int}[]
     for i in 1:lattice_size
         j = mod1(i + 1, lattice_size)  # periodic BC
         parity = (i ⊻ j) & 1
-        color = gay_xor_color(il, i, j)
+        color = joy_xor_color(il, i, j)
         push!(bonds, (color, i, j, parity))
     end
     return bonds
 end
 
 """
-    gay_interleave_streams(seed::Integer, n::Int=2)
+    joy_interleave_streams(seed::Integer, n::Int=2)
 
-Convenience constructor for GayInterleaver.
+Convenience constructor for JoyInterleaver.
 """
-gay_interleave_streams(seed::Integer, n::Int=2) = GayInterleaver(seed, n)
+joy_interleave_streams(seed::Integer, n::Int=2) = JoyInterleaver(seed, n)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # 2D lattice support for SSE QMC
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    gay_checkerboard_2d(il::GayInterleaver, Lx::Int, Ly::Int)
+    joy_checkerboard_2d(il::JoyInterleaver, Lx::Int, Ly::Int)
 
 Generate checkerboard coloring for 2D lattice.
 Returns matrix where color[i,j] = sublattice color based on (i+j) mod 2.
 """
-function gay_checkerboard_2d(il::GayInterleaver, Lx::Int, Ly::Int)
+function joy_checkerboard_2d(il::JoyInterleaver, Lx::Int, Ly::Int)
     colors = Matrix{Any}(undef, Lx, Ly)
     for i in 1:Lx, j in 1:Ly
         parity = (i + j) % 2
-        colors[i, j] = gay_sublattice(il, parity)
+        colors[i, j] = joy_sublattice(il, parity)
     end
     return colors
 end
 
 """
-    gay_heisenberg_bonds(il::GayInterleaver, Lx::Int, Ly::Int)
+    joy_heisenberg_bonds(il::JoyInterleaver, Lx::Int, Ly::Int)
 
 Color all nearest-neighbor bonds for 2D Heisenberg model.
 Each bond J_ij * (S_i · S_j) gets deterministic color.
 Returns Dict mapping (i,j) => (jx,jy) => color for all bonds.
 """
-function gay_heisenberg_bonds(il::GayInterleaver, Lx::Int, Ly::Int)
+function joy_heisenberg_bonds(il::JoyInterleaver, Lx::Int, Ly::Int)
     bonds = Dict{Tuple{Int,Int}, Dict{Tuple{Int,Int}, Any}}()
-    
+
     for i in 1:Lx, j in 1:Ly
         bonds[(i,j)] = Dict{Tuple{Int,Int}, Any}()
-        
+
         # Right neighbor (periodic)
         jx, jy = mod1(i+1, Lx), j
         parity = ((i + j) ⊻ (jx + jy)) & 1
-        bonds[(i,j)][(jx,jy)] = gay_sublattice(il, parity)
-        
-        # Up neighbor (periodic)  
+        bonds[(i,j)][(jx,jy)] = joy_sublattice(il, parity)
+
+        # Up neighbor (periodic)
         jx, jy = i, mod1(j+1, Ly)
         parity = ((i + j) ⊻ (jx + jy)) & 1
-        bonds[(i,j)][(jx,jy)] = gay_sublattice(il, parity)
+        bonds[(i,j)][(jx,jy)] = joy_sublattice(il, parity)
     end
-    
+
     return bonds
 end
 
@@ -676,12 +676,12 @@ end
 # S-Expression Parenthesis Coloring (Rainbow Parens with SPI)
 # ═══════════════════════════════════════════════════════════════════════════
 
-export gay_sexpr_colors, gay_paren_color, GaySexpr, gay_render_sexpr
-export gay_depth_color, gay_magnetized_sexpr
-export gay_sexpr_magnetization, gay_sexpr_depth_spins
+export joy_sexpr_colors, joy_paren_color, JoySexpr, joy_render_sexpr
+export joy_depth_color, joy_magnetized_sexpr
+export joy_sexpr_magnetization, joy_sexpr_depth_spins
 
 """
-    GaySexpr
+    JoySexpr
 
 A magnetized S-expression: each parenthesis pair has a deterministic color
 and an Ising spin σ ∈ {-1, +1} based on its depth and position.
@@ -698,148 +698,148 @@ The key-in-lock phenomenon." Each colored paren is a potential binding site.
 ```julia
 using LispSyntax
 sexpr = lisp"(defn fib [n] (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2)))))"
-colored = gay_magnetized_sexpr(sexpr, seed=42)
-gay_render_sexpr(colored)  # Prints with ANSI colors
+colored = joy_magnetized_sexpr(sexpr, seed=42)
+joy_render_sexpr(colored)  # Prints with ANSI colors
 ```
 """
-struct GaySexpr
+struct JoySexpr
     content::Any
     depth::Int
     position::Int
     color::Any      # RGB color
     spin::Int       # -1 or +1
-    children::Vector{GaySexpr}
+    children::Vector{JoySexpr}
 end
 
 """
-    gay_depth_color(il::GayInterleaver, depth::Int, position::Int)
+    joy_depth_color(il::JoyInterleaver, depth::Int, position::Int)
 
 Get color for a parenthesis at given depth and position.
 Depth determines which interleaved stream to use.
 Position advances within that stream deterministically.
 """
-function gay_depth_color(il::GayInterleaver, depth::Int, position::Int)
+function joy_depth_color(il::JoyInterleaver, depth::Int, position::Int)
     # Depth selects sublattice (like checkerboard)
     stream_idx = mod1(depth + 1, il.n_streams)
     stream = il.streams[stream_idx]
-    
+
     # Position advances the stream (skip to position)
     # Use color_at for O(1) access
     return color_at(position, SRGB(); seed=stream.seed)
 end
 
 """
-    gay_paren_color(seed::Integer, depth::Int, position::Int; n_depths::Int=8)
+    joy_paren_color(seed::Integer, depth::Int, position::Int; n_depths::Int=8)
 
 Get deterministic color for parenthesis at (depth, position).
 Uses n_depths interleaved streams for depth cycling.
 """
-function gay_paren_color(seed::Integer, depth::Int, position::Int; n_depths::Int=8)
-    il = GayInterleaver(seed, n_depths)
-    return gay_depth_color(il, depth, position)
+function joy_paren_color(seed::Integer, depth::Int, position::Int; n_depths::Int=8)
+    il = JoyInterleaver(seed, n_depths)
+    return joy_depth_color(il, depth, position)
 end
 
 """
-    gay_magnetized_sexpr(expr, seed::Integer=0xDEADBEEF; depth::Int=0, pos_counter::Ref{Int}=Ref(0))
+    joy_magnetized_sexpr(expr, seed::Integer=0xDEADBEEF; depth::Int=0, pos_counter::Ref{Int}=Ref(0))
 
-Convert an S-expression to a magnetized GaySexpr tree.
+Convert an S-expression to a magnetized JoySexpr tree.
 Each node gets a deterministic color and spin.
 """
-function gay_magnetized_sexpr(expr, seed::Integer=0xDEADBEEF; 
-                               depth::Int=0, 
+function joy_magnetized_sexpr(expr, seed::Integer=0xDEADBEEF;
+                               depth::Int=0,
                                pos_counter::Ref{Int}=Ref(0),
                                n_depths::Int=8)
     pos = pos_counter[]
     pos_counter[] += 1
-    
+
     # Get color for this depth/position
-    color = gay_paren_color(seed, depth, pos; n_depths=n_depths)
-    
+    color = joy_paren_color(seed, depth, pos; n_depths=n_depths)
+
     # Spin from XOR of depth and position (Ising-like)
     spin = ((depth ⊻ pos) & 1 == 0) ? 1 : -1
-    
+
     if expr isa Vector || expr isa Tuple
         # Recurse into children
-        children = [gay_magnetized_sexpr(child, seed; 
-                                         depth=depth+1, 
+        children = [joy_magnetized_sexpr(child, seed;
+                                         depth=depth+1,
                                          pos_counter=pos_counter,
-                                         n_depths=n_depths) 
+                                         n_depths=n_depths)
                     for child in expr]
-        return GaySexpr(nothing, depth, pos, color, spin, children)
+        return JoySexpr(nothing, depth, pos, color, spin, children)
     else
         # Leaf node
-        return GaySexpr(expr, depth, pos, color, spin, GaySexpr[])
+        return JoySexpr(expr, depth, pos, color, spin, JoySexpr[])
     end
 end
 
 """
-    gay_render_sexpr(gs::GaySexpr; indent::Int=0)
+    joy_render_sexpr(gs::JoySexpr; indent::Int=0)
 
-Render a GaySexpr with ANSI colors to terminal.
+Render a JoySexpr with ANSI colors to terminal.
 """
-function gay_render_sexpr(gs::GaySexpr; indent::Int=0)
+function joy_render_sexpr(gs::JoySexpr; indent::Int=0)
     R = "\e[0m"
-    
+
     rgb = convert(RGB, gs.color)
     r = round(Int, clamp(rgb.r, 0, 1) * 255)
     g = round(Int, clamp(rgb.g, 0, 1) * 255)
     b = round(Int, clamp(rgb.b, 0, 1) * 255)
     fg = "\e[38;2;$(r);$(g);$(b)m"
-    
+
     spin_char = gs.spin > 0 ? "⁺" : "⁻"
-    
+
     if isempty(gs.children)
         # Leaf
         return "$(fg)$(gs.content)$(R)"
     else
         # Compound
-        inner = join([gay_render_sexpr(c; indent=indent+1) for c in gs.children], " ")
+        inner = join([joy_render_sexpr(c; indent=indent+1) for c in gs.children], " ")
         return "$(fg)($(spin_char)$(R)$(inner)$(fg))$(R)"
     end
 end
 
 """
-    gay_sexpr_colors(expr, seed::Integer=0xDEADBEEF)
+    joy_sexpr_colors(expr, seed::Integer=0xDEADBEEF)
 
 Color an S-expression and print with rainbow parentheses.
 Each depth level gets a different color from an interleaved stream.
 """
-function gay_sexpr_colors(expr, seed::Integer=0xDEADBEEF)
-    gs = gay_magnetized_sexpr(expr, seed)
-    return gay_render_sexpr(gs)
+function joy_sexpr_colors(expr, seed::Integer=0xDEADBEEF)
+    gs = joy_magnetized_sexpr(expr, seed)
+    return joy_render_sexpr(gs)
 end
 
 """
-    gay_sexpr_magnetization(gs::GaySexpr)
+    joy_sexpr_magnetization(gs::JoySexpr)
 
 Compute magnetization ⟨M⟩ = Σσ/N for an S-expression tree.
 """
-function gay_sexpr_magnetization(gs::GaySexpr)
+function joy_sexpr_magnetization(gs::JoySexpr)
     total_spin = 0
     count = 0
-    
-    function walk(node::GaySexpr)
+
+    function walk(node::JoySexpr)
         total_spin += node.spin
         count += 1
         for child in node.children
             walk(child)
         end
     end
-    
+
     walk(gs)
     return total_spin / count
 end
 
 """
-    gay_sexpr_depth_spins(gs::GaySexpr)
+    joy_sexpr_depth_spins(gs::JoySexpr)
 
 Get spin statistics by depth level.
 Returns Dict(depth => (up_count, down_count, magnetization))
 """
-function gay_sexpr_depth_spins(gs::GaySexpr)
+function joy_sexpr_depth_spins(gs::JoySexpr)
     depth_stats = Dict{Int, Tuple{Int, Int}}()
-    
-    function walk(node::GaySexpr)
+
+    function walk(node::JoySexpr)
         d = node.depth
         if !haskey(depth_stats, d)
             depth_stats[d] = (0, 0)
@@ -854,10 +854,10 @@ function gay_sexpr_depth_spins(gs::GaySexpr)
             walk(child)
         end
     end
-    
+
     walk(gs)
-    
-    return Dict(d => (up, down, (up - down) / (up + down)) 
+
+    return Dict(d => (up, down, (up - down) / (up + down))
                 for (d, (up, down)) in depth_stats)
 end
 
@@ -885,7 +885,7 @@ Balanced ternary digit: -1, 0, or +1 (represented as 'T', '0', '1').
 """
 struct Trit
     value::Int8
-    
+
     function Trit(v::Integer)
         @assert v ∈ (-1, 0, 1) "Trit must be -1, 0, or +1"
         new(Int8(v))
@@ -913,7 +913,7 @@ Represents a single color channel with arbitrary precision identity.
 struct PadicChannel
     digits::Vector{Trit}     # LSB first
     valuation::Int32
-    
+
     function PadicChannel(digits::Vector{Trit}, valuation::Integer=0)
         new(digits, Int32(valuation))
     end
@@ -925,13 +925,13 @@ Create PadicChannel from u64 hash value using balanced ternary.
 function PadicChannel(hash::UInt64, precision::Integer=20)
     digits = Trit[]
     val = Int64(hash)
-    
+
     for _ in 1:precision
         d = balanced_mod3(val)
         push!(digits, d)
         val = div(val - d.value, 3)
     end
-    
+
     return PadicChannel(digits, 0)
 end
 
@@ -949,12 +949,12 @@ Note: This is lossy - use canonical_key() for identity!
 function to_unit_float(ch::PadicChannel)
     result = 0.0
     power = 1.0
-    
+
     for t in ch.digits
         power /= 3.0
         result += t.value * power
     end
-    
+
     return clamp(result + 0.5, 0.0, 1.0 - eps())
 end
 
@@ -964,13 +964,13 @@ Returns position of first differing digit (higher = closer).
 """
 function distance_valuation(ch1::PadicChannel, ch2::PadicChannel)
     min_len = min(length(ch1.digits), length(ch2.digits))
-    
+
     for i in 1:min_len
         if ch1.digits[i] != ch2.digits[i]
             return Int32(i - 1) + ch1.valuation
         end
     end
-    
+
     # Check remaining digits against zero
     if length(ch1.digits) > min_len
         for (i, d) in enumerate(ch1.digits[min_len+1:end])
@@ -986,7 +986,7 @@ function distance_valuation(ch1::PadicChannel, ch2::PadicChannel)
             end
         end
     end
-    
+
     return typemax(Int32)  # Identical within precision
 end
 
@@ -1002,7 +1002,7 @@ struct PadicColor
     g::PadicChannel
     b::PadicChannel
     display_rgb::Tuple{UInt8, UInt8, UInt8}  # Cached display value
-    
+
     function PadicColor(r::PadicChannel, g::PadicChannel, b::PadicChannel)
         r_f = to_unit_float(r)
         g_f = to_unit_float(g)
@@ -1057,11 +1057,11 @@ Base.hash(c::PadicColor, h::UInt) = hash(padic_identity(c), h)
 p-adic color generator using splittable RNG.
 """
 mutable struct PadicColorGenerator
-    rng::GayRNG
+    rng::JoyRNG
     precision::Int
-    
-    function PadicColorGenerator(seed::Integer=GAY_SEED; precision::Integer=20)
-        new(GayRNG(seed), precision)
+
+    function PadicColorGenerator(seed::Integer=JOY_SEED; precision::Integer=20)
+        new(JoyRNG(seed), precision)
     end
 end
 
@@ -1069,24 +1069,24 @@ end
 Generate next p-adic color (unique identity guaranteed).
 """
 function padic_color(gen::PadicColorGenerator)
-    rng = gay_split(gen.rng)
-    
+    rng = joy_split(gen.rng)
+
     # Generate three hash values
     r_hash = rand(rng, UInt64)
     g_hash = rand(rng, UInt64)
     b_hash = rand(rng, UInt64)
-    
+
     r = PadicChannel(r_hash, gen.precision)
     g = PadicChannel(g_hash, gen.precision)
     b = PadicChannel(b_hash, gen.precision)
-    
+
     return PadicColor(r, g, b)
 end
 
 """
 Generate n p-adic colors.
 """
-function padic_palette(n::Integer; seed::Integer=GAY_SEED, precision::Integer=20)
+function padic_palette(n::Integer; seed::Integer=JOY_SEED, precision::Integer=20)
     gen = PadicColorGenerator(seed; precision=precision)
     return [padic_color(gen) for _ in 1:n]
 end

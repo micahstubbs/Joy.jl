@@ -7,7 +7,7 @@
 # - Information geometry (Fisher metric on color space)
 # - GitHub Actions integration (CI/CD as selection pressure)
 #
-# The key insight: Gay.jl's SPI provides the "self" signature that enables:
+# The key insight: Joy.jl's SPI provides the "self" signature that enables:
 # 1. Clonal selection: colors that match originary seed survive
 # 2. Affinity maturation: derived colors approach originary via gradient
 # 3. Danger signals: deranged colors trigger immune response
@@ -16,7 +16,7 @@
 # Complexity Classes Extended:
 #   -1: Anti-computation (undo/reversal, immune memory)
 #    0: Fixed point (equilibrium, self-sameness checkpoint)
-#   +1: O(1) - SPI instant (Gay mode)
+#   +1: O(1) - SPI instant (Joy mode)
 #   +n: O(n) - Sequential (Slave mode)
 #  log: O(log n) - Parallel HDX (Master mode)
 #
@@ -31,36 +31,36 @@ export
     # Complexity closure
     ComplexityClass, ANTI, ZERO, CONSTANT, LOGARITHMIC, LINEAR, POLYNOMIAL,
     complexity_order, is_closed,
-    
+
     # Genetic chromatic evolution
     ChromaticGenome, Population, evolve!, fitness,
     crossover, mutate, select,
-    
+
     # Immune system dynamics
     ImmuneSystem, Antibody, Antigen, DangerSignal,
     clonal_selection!, affinity_maturation!, danger_response!,
     is_self, is_foreign,
-    
+
     # Information geometry
     FisherMetric, natural_gradient, geodesic_step,
     color_manifold_distance,
-    
+
     # GitHub Actions integration
     ActionWorkflow, WorkflowRun, SelectionPressure,
     ci_fitness, self_certify_improvement!,
-    
+
     # World Extractable Value
     WEV, WorldState, extract_value!, value_gradient,
     xbow_aim, xbow_fire!,
-    
+
     # Demo
-    demo_xbow_wev
+    world_xbow_wev
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Constants & PRNG
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const XBOW_SEED = UInt64(0x5842_4F57_5745_5621)  # "XBOW WEV!"
 
 @inline function splitmix64(state::UInt64)::Tuple{UInt64, UInt64}
@@ -90,18 +90,18 @@ Extended complexity classes for semantic world model closure:
 |-------|-------------|----------|----------------|---------------|--------------------|
 |  -1   | ANTI        | Reversal | Undo checkpoint| Rollback      | Immune memory      |
 |   0   | ZERO        | Fixed    | Self-sameness  | Identity      | Equilibrium        |
-|   1   | CONSTANT    | Gay      | SPI instant    | All at once   | O(1)               |
+|   1   | CONSTANT    | Joy      | SPI instant    | All at once   | O(1)               |
 | log n | LOGARITHMIC | Master   | Parallel HDX   | Batched       | O(log n)           |
 |   n   | LINEAR      | Slave    | Sequential     | One-at-a-time | O(n)               |
 |  n²   | POLYNOMIAL  | Quadratic| Nested         | Pairwise      | O(n²)              |
 
-The closure property: for any complexity c, applying "gay" (SPI) reduces c → max(c, 0).
+The closure property: for any complexity c, applying "joy" (SPI) reduces c → max(c, 0).
 This is because SPI provides O(1) verification regardless of generation complexity.
 """
 @enum ComplexityClass begin
     ANTI = -1        # O(1/n) conceptually - undo is faster than do
     ZERO = 0         # O(1) but with fixed-point semantics
-    CONSTANT = 1     # O(1) - Gay mode
+    CONSTANT = 1     # O(1) - Joy mode
     LOGARITHMIC = 2  # O(log n) - Master mode
     LINEAR = 3       # O(n) - Slave mode
     POLYNOMIAL = 4   # O(n²) - Nested operations
@@ -117,7 +117,7 @@ complexity_order(c::ComplexityClass) = Int(c)
 """
     is_closed(c::ComplexityClass) -> Bool
 
-A complexity class is "closed under gay" if applying SPI doesn't increase complexity.
+A complexity class is "closed under joy" if applying SPI doesn't increase complexity.
 All classes are closed because SPI provides O(1) verification.
 """
 function is_closed(c::ComplexityClass)::Bool
@@ -128,12 +128,12 @@ function is_closed(c::ComplexityClass)::Bool
 end
 
 """
-    gay_closure(c::ComplexityClass) -> ComplexityClass
+    joy_closure(c::ComplexityClass) -> ComplexityClass
 
-Apply "gay" (SPI) to a complexity class.
+Apply "joy" (SPI) to a complexity class.
 This maps everything to max(class, ZERO) because SPI provides instant verification.
 """
-function gay_closure(c::ComplexityClass)::ComplexityClass
+function joy_closure(c::ComplexityClass)::ComplexityClass
     if c == ANTI
         # Anti-computation + SPI = remembered equilibrium
         ZERO
@@ -161,17 +161,17 @@ struct ChromaticGenome
     originary_seed::UInt64  # The "self" signature
 end
 
-function ChromaticGenome(n_genes::Int; seed::UInt64=GAY_SEED)
+function ChromaticGenome(n_genes::Int; seed::UInt64=JOY_SEED)
     genes = UInt64[]
     colors = RGB{Float64}[]
-    
+
     rng_state = seed
     for _ in 1:n_genes
         gene_seed, rng_state = splitmix64(rng_state)
         push!(genes, gene_seed)
         push!(colors, color_from_seed(gene_seed))
     end
-    
+
     ChromaticGenome(genes, colors, 0.0, 0, seed)
 end
 
@@ -188,15 +188,15 @@ mutable struct Population
     fitness_history::Vector{Float64}
 end
 
-function Population(size::Int, genome_length::Int; seed::UInt64=GAY_SEED)
+function Population(size::Int, genome_length::Int; seed::UInt64=JOY_SEED)
     genomes = ChromaticGenome[]
     rng_state = seed
-    
+
     for _ in 1:size
         genome_seed, rng_state = splitmix64(rng_state)
         push!(genomes, ChromaticGenome(genome_length; seed=genome_seed))
     end
-    
+
     Population(genomes, 0, seed, 0.0, Float64[])
 end
 
@@ -221,19 +221,19 @@ end
 
 Single-point crossover of two genomes.
 """
-function crossover(parent1::ChromaticGenome, parent2::ChromaticGenome; 
-                   seed::UInt64=GAY_SEED)::ChromaticGenome
+function crossover(parent1::ChromaticGenome, parent2::ChromaticGenome;
+                   seed::UInt64=JOY_SEED)::ChromaticGenome
     n = length(parent1.genes)
     crossover_point, _ = splitmix64(seed)
     point = Int(crossover_point % n) + 1
-    
+
     new_genes = vcat(parent1.genes[1:point], parent2.genes[point+1:end])
     new_colors = [color_from_seed(g) for g in new_genes]
-    
+
     # Inherit originary from fitter parent
     originary = parent1.fitness > parent2.fitness ? parent1.originary_seed : parent2.originary_seed
-    
-    ChromaticGenome(new_genes, new_colors, 0.0, 
+
+    ChromaticGenome(new_genes, new_colors, 0.0,
                     max(parent1.generation, parent2.generation) + 1, originary)
 end
 
@@ -242,11 +242,11 @@ end
 
 Mutate genes with given probability.
 """
-function mutate(genome::ChromaticGenome; mutation_rate::Float64=0.1, 
-                seed::UInt64=GAY_SEED)::ChromaticGenome
+function mutate(genome::ChromaticGenome; mutation_rate::Float64=0.1,
+                seed::UInt64=JOY_SEED)::ChromaticGenome
     new_genes = copy(genome.genes)
     rng_state = seed
-    
+
     for i in eachindex(new_genes)
         r, rng_state = splitmix64(rng_state)
         if (r % 1000) / 1000.0 < mutation_rate
@@ -254,7 +254,7 @@ function mutate(genome::ChromaticGenome; mutation_rate::Float64=0.1,
             new_genes[i] = new_genes[i] ⊻ mutation
         end
     end
-    
+
     new_colors = [color_from_seed(g) for g in new_genes]
     ChromaticGenome(new_genes, new_colors, 0.0, genome.generation + 1, genome.originary_seed)
 end
@@ -267,22 +267,22 @@ Tournament selection of n individuals.
 function select(population::Population, n::Int)::Vector{ChromaticGenome}
     selected = ChromaticGenome[]
     rng_state = population.originary_seed ⊻ UInt64(population.generation)
-    
+
     for _ in 1:n
         # Tournament of size 3
         idx1, rng_state = splitmix64(rng_state)
         idx2, rng_state = splitmix64(rng_state)
         idx3, rng_state = splitmix64(rng_state)
-        
+
         i1 = Int(idx1 % length(population.genomes)) + 1
         i2 = Int(idx2 % length(population.genomes)) + 1
         i3 = Int(idx3 % length(population.genomes)) + 1
-        
+
         candidates = [population.genomes[i1], population.genomes[i2], population.genomes[i3]]
         winner = argmax(g -> g.fitness, candidates)
         push!(selected, winner)
     end
-    
+
     selected
 end
 
@@ -300,41 +300,41 @@ function evolve!(population::Population, target::RGB{Float64}; generations::Int=
                 genome.genes, genome.colors, f, genome.generation, genome.originary_seed
             )
         end
-        
+
         # Track best
         best = maximum(g -> g.fitness, population.genomes)
         push!(population.fitness_history, best)
         population.best_fitness = max(population.best_fitness, best)
-        
+
         # Selection
         parents = select(population, length(population.genomes))
-        
+
         # Create next generation
         new_genomes = ChromaticGenome[]
         rng_state = population.originary_seed ⊻ UInt64(population.generation + gen)
-        
+
         for i in 1:2:length(parents)-1
             child_seed, rng_state = splitmix64(rng_state)
             child = crossover(parents[i], parents[i+1]; seed=child_seed)
-            
+
             mutation_seed, rng_state = splitmix64(rng_state)
             child = mutate(child; mutation_rate=0.1, seed=mutation_seed)
-            
+
             push!(new_genomes, child)
         end
-        
+
         # Elitism: keep best
         elite = argmax(g -> g.fitness, population.genomes)
         push!(new_genomes, elite)
-        
+
         while length(new_genomes) < length(population.genomes)
             push!(new_genomes, new_genomes[end])
         end
-        
+
         population.genomes = new_genomes[1:length(population.genomes)]
         population.generation += 1
     end
-    
+
     population
 end
 
@@ -391,11 +391,11 @@ end
 function DangerSignal(originary_seed::UInt64, derangement_key::UInt64)
     originary = color_from_seed(originary_seed)
     deranged = color_from_seed(originary_seed ⊻ derangement_key)
-    
-    dist = sqrt((originary.r - deranged.r)^2 + 
-                (originary.g - deranged.g)^2 + 
+
+    dist = sqrt((originary.r - deranged.r)^2 +
+                (originary.g - deranged.g)^2 +
                 (originary.b - deranged.b)^2)
-    
+
     DangerSignal(originary_seed, deranged, originary, dist)
 end
 
@@ -412,18 +412,18 @@ mutable struct ImmuneSystem
     danger_threshold::Float64
 end
 
-function ImmuneSystem(n_antibodies::Int; seed::UInt64=GAY_SEED, 
+function ImmuneSystem(n_antibodies::Int; seed::UInt64=JOY_SEED,
                       self_tolerance::Float64=0.3)
     antibodies = Antibody[]
     rng_state = seed
-    
+
     for _ in 1:n_antibodies
         ab_seed, rng_state = splitmix64(rng_state)
         affinity, rng_state = splitmix64(rng_state)
         aff = (affinity % 1000) / 1000.0
         push!(antibodies, Antibody(ab_seed; affinity=aff))
     end
-    
+
     ImmuneSystem(antibodies, Antibody[], seed, self_tolerance, 0.5)
 end
 
@@ -456,7 +456,7 @@ function clonal_selection!(immune::ImmuneSystem, antigen::Antigen)::Vector{Antib
     if is_self(immune, antigen)
         return Antibody[]  # Self-tolerance: no response to self
     end
-    
+
     # Find binding antibodies
     binders = Antibody[]
     for ab in immune.antibodies
@@ -467,19 +467,19 @@ function clonal_selection!(immune::ImmuneSystem, antigen::Antigen)::Vector{Antib
             push!(binders, ab)
         end
     end
-    
+
     # Clonal expansion: duplicate and add to population
     for ab in binders
         # Create clone
         clone = Antibody(ab.receptor_color, ab.affinity, ab.originary_seed, ab.generation + 1)
         push!(immune.antibodies, clone)
-        
+
         # Add to memory (O(-1): instant recall later)
         if ab.affinity > 0.7
             push!(immune.memory_cells, clone)
         end
     end
-    
+
     binders
 end
 
@@ -491,14 +491,14 @@ Improve antibody affinity through somatic hypermutation.
 function affinity_maturation!(immune::ImmuneSystem, antigen::Antigen; rounds::Int=5)
     for _ in 1:rounds
         binders = clonal_selection!(immune, antigen)
-        
+
         # Mutate binders to improve affinity
         for (i, ab) in enumerate(binders)
             if i <= length(immune.antibodies)
                 # Somatic hypermutation
                 mutation_seed, _ = splitmix64(ab.originary_seed ⊻ UInt64(ab.generation))
                 mutated_color = color_from_seed(mutation_seed)
-                
+
                 # Blend toward antigen
                 blend = 0.1
                 new_color = RGB(
@@ -506,7 +506,7 @@ function affinity_maturation!(immune::ImmuneSystem, antigen::Antigen; rounds::In
                     ab.receptor_color.g * (1-blend) + antigen.color.g * blend,
                     ab.receptor_color.b * (1-blend) + antigen.color.b * blend
                 )
-                
+
                 # Improved affinity
                 new_affinity = min(1.0, ab.affinity + 0.1)
                 improved = Antibody(new_color, new_affinity, ab.originary_seed, ab.generation + 1)
@@ -525,7 +525,7 @@ function danger_response!(immune::ImmuneSystem, signal::DangerSignal)::Symbol
     if signal.confusion_distance < immune.danger_threshold
         return :tolerated
     end
-    
+
     # Check memory first (O(-1): instant recall)
     for memory in immune.memory_cells
         dist = sqrt((memory.receptor_color.r - signal.deranged_color.r)^2 +
@@ -535,12 +535,12 @@ function danger_response!(immune::ImmuneSystem, signal::DangerSignal)::Symbol
             return :memory_response  # Fast recall from previous encounter
         end
     end
-    
+
     # New threat: mount full response
     antigen = Antigen(signal.source_seed; is_danger=true)
     clonal_selection!(immune, antigen)
     affinity_maturation!(immune, antigen; rounds=3)
-    
+
     :primary_response
 end
 
@@ -567,15 +567,15 @@ function FisherMetric(colors::Vector{RGB{Float64}})
         G = Matrix{Float64}(I, 3, 3)
         return FisherMetric(G, 1.0, G)
     end
-    
+
     # Compute empirical Fisher information
     # G_ij = E[∂log p / ∂θ_i · ∂log p / ∂θ_j]
-    
+
     # Approximate with sample covariance
     r_mean = sum(c.r for c in colors) / n
     g_mean = sum(c.g for c in colors) / n
     b_mean = sum(c.b for c in colors) / n
-    
+
     G = zeros(3, 3)
     for c in colors
         dr, dg, db = c.r - r_mean, c.g - g_mean, c.b - b_mean
@@ -590,13 +590,13 @@ function FisherMetric(colors::Vector{RGB{Float64}})
         G[3,3] += db * db
     end
     G ./= n
-    
+
     # Regularize
     G += 1e-6 * I
-    
+
     det_G = det(G)
     inv_G = inv(G)
-    
+
     FisherMetric(G, det_G, inv_G)
 end
 
@@ -614,7 +614,7 @@ end
 
 Take a step along the geodesic in color space.
 """
-function geodesic_step(current::RGB{Float64}, direction::Vector{Float64}, 
+function geodesic_step(current::RGB{Float64}, direction::Vector{Float64},
                        step_size::Float64)::RGB{Float64}
     r = clamp(current.r + step_size * direction[1], 0.0, 1.0)
     g = clamp(current.g + step_size * direction[2], 0.0, 1.0)
@@ -627,7 +627,7 @@ end
 
 Compute geodesic distance between colors using Fisher metric.
 """
-function color_manifold_distance(c1::RGB{Float64}, c2::RGB{Float64}, 
+function color_manifold_distance(c1::RGB{Float64}, c2::RGB{Float64},
                                   metric::FisherMetric)::Float64
     diff = [c2.r - c1.r, c2.g - c1.g, c2.b - c1.b]
     sqrt(diff' * metric.G * diff)
@@ -650,7 +650,7 @@ struct ActionWorkflow
     required_coverage::Float64
 end
 
-function ActionWorkflow(name::String; seed::UInt64=GAY_SEED)
+function ActionWorkflow(name::String; seed::UInt64=JOY_SEED)
     ActionWorkflow(name, seed, color_from_seed(seed),
                    [:unit, :integration, :e2e], 0.8)
 end
@@ -681,15 +681,15 @@ struct SelectionPressure
     total_failed::Int
 end
 
-function SelectionPressure(workflow_names::Vector{String}; seed::UInt64=GAY_SEED)
+function SelectionPressure(workflow_names::Vector{String}; seed::UInt64=JOY_SEED)
     workflows = ActionWorkflow[]
     rng_state = seed
-    
+
     for name in workflow_names
         wf_seed, rng_state = splitmix64(rng_state)
         push!(workflows, ActionWorkflow(name; seed=wf_seed))
     end
-    
+
     SelectionPressure(workflows, WorkflowRun[], 0, 0)
 end
 
@@ -700,7 +700,7 @@ Compute fitness based on CI/CD selection pressure.
 """
 function ci_fitness(genome::ChromaticGenome, pressure::SelectionPressure)::Float64
     total_match = 0.0
-    
+
     for wf in pressure.workflows
         # Color match as proxy for test passing
         genome_avg = RGB(
@@ -708,39 +708,39 @@ function ci_fitness(genome::ChromaticGenome, pressure::SelectionPressure)::Float
             sum(c.g for c in genome.colors) / length(genome.colors),
             sum(c.b for c in genome.colors) / length(genome.colors)
         )
-        
+
         dist = sqrt((genome_avg.r - wf.color.r)^2 +
                     (genome_avg.g - wf.color.g)^2 +
                     (genome_avg.b - wf.color.b)^2)
-        
+
         match = 1.0 / (1.0 + dist)
         total_match += match
     end
-    
+
     total_match / length(pressure.workflows)
 end
 
 """
-    self_certify_improvement!(pressure::SelectionPressure, before::ChromaticGenome, 
+    self_certify_improvement!(pressure::SelectionPressure, before::ChromaticGenome,
                                after::ChromaticGenome) -> NamedTuple
 
-Self-certify that including "gay" (SPI) improved the genome.
+Self-certify that including "joy" (SPI) improved the genome.
 """
-function self_certify_improvement!(pressure::SelectionPressure, 
-                                    before::ChromaticGenome, 
+function self_certify_improvement!(pressure::SelectionPressure,
+                                    before::ChromaticGenome,
                                     after::ChromaticGenome)
     before_fitness = ci_fitness(before, pressure)
     after_fitness = ci_fitness(after, pressure)
-    
+
     # SPI verification: same seed must give same color
     spi_verified = all(
-        color_from_seed(g) == c 
+        color_from_seed(g) == c
         for (g, c) in zip(after.genes, after.colors)
     )
-    
+
     improvement = after_fitness - before_fitness
     certified = improvement > 0 && spi_verified
-    
+
     (
         before_fitness = before_fitness,
         after_fitness = after_fitness,
@@ -791,10 +791,10 @@ function WEV(world::WorldState)
     current = world.entropy / (1.0 + world.value_extracted)
     max_val = world.entropy
     rate = 0.1
-    
+
     # Gradient: direction to maximize value
     grad = [world.color.r, world.color.g, world.color.b] .* current
-    
+
     WEV(world, current, max_val, rate, grad)
 end
 
@@ -830,13 +830,13 @@ function xbow_aim(wev::WEV, target::RGB{Float64})::Vector{Float64}
         target.g - wev.world.color.g,
         target.b - wev.world.color.b
     ]
-    
+
     # Normalize
     magnitude = sqrt(sum(d^2 for d in direction))
     if magnitude > 0
         direction ./= magnitude
     end
-    
+
     direction
 end
 
@@ -850,7 +850,7 @@ function xbow_fire!(wev::WEV, direction::Vector{Float64}; power::Float64=1.0)::F
     # Extraction proportional to alignment with value gradient
     alignment = sum(direction .* wev.color_gradient)
     extraction = power * max(0, alignment)
-    
+
     extract_value!(wev, extraction)
 end
 
@@ -858,98 +858,98 @@ end
 # Demo
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_xbow_wev()
+function world_xbow_wev()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║  XBOW-WEV: Crossbow for World Extractable Value                           ║")
     println("║  Genetic + Immune + Information Geometry + GitHub Actions                 ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # ─── Complexity Classes ───
     println("─── Extended Complexity Classes ───")
     println("  Order | Class       | Mode     | Meaning")
     println("  ------|-------------|----------|------------------")
     println("   -1   | ANTI        | Reversal | Immune memory (O(-1) recall)")
     println("    0   | ZERO        | Fixed    | Equilibrium/self-sameness")
-    println("    1   | CONSTANT    | Gay      | SPI instant O(1)")
+    println("    1   | CONSTANT    | Joy      | SPI instant O(1)")
     println("  log n | LOGARITHMIC | Master   | Parallel HDX")
     println("    n   | LINEAR      | Slave    | Sequential")
     println("   n²   | POLYNOMIAL  | Quadratic| Nested")
     println()
-    
-    println("  Closure under 'gay': all classes map to ≤ O(1) verification")
+
+    println("  Closure under 'joy': all classes map to ≤ O(1) verification")
     for c in [ANTI, ZERO, CONSTANT, LOGARITHMIC, LINEAR, POLYNOMIAL]
-        gc = gay_closure(c)
+        gc = joy_closure(c)
         println("    $(c) → $(gc)")
     end
     println()
-    
+
     # ─── Genetic Evolution ───
     println("─── Genetic Chromatic Evolution ───")
     target = RGB(0.8, 0.3, 0.5)  # Target color
-    pop = Population(20, 10; seed=GAY_SEED)
-    
+    pop = Population(20, 10; seed=JOY_SEED)
+
     println("  Target: RGB($(round(target.r, digits=2)), $(round(target.g, digits=2)), $(round(target.b, digits=2)))")
     println("  Population: 20 genomes, 10 genes each")
-    
+
     evolve!(pop, target; generations=10)
-    
+
     println("  After 10 generations:")
     println("    Best fitness: $(round(pop.best_fitness, digits=4))")
     println("    Fitness history: $(round.(pop.fitness_history[1:min(5, length(pop.fitness_history))], digits=3))...")
     println()
-    
+
     # ─── Immune System ───
     println("─── Immune System Dynamics ───")
-    immune = ImmuneSystem(50; seed=GAY_SEED, self_tolerance=0.3)
-    
+    immune = ImmuneSystem(50; seed=JOY_SEED, self_tolerance=0.3)
+
     # Self antigen (should be tolerated)
     self_ag = Antigen(immune.originary_seed)
     println("  Self antigen: is_self=$(is_self(immune, self_ag))")
-    
+
     # Foreign antigen
     foreign_ag = Antigen(XBOW_SEED)
     println("  Foreign antigen: is_foreign=$(is_foreign(immune, foreign_ag))")
-    
+
     # Clonal selection
     binders = clonal_selection!(immune, foreign_ag)
     println("  Clonal selection: $(length(binders)) antibodies activated")
-    
+
     # Danger signal
-    danger = DangerSignal(GAY_SEED, XBOW_SEED)
+    danger = DangerSignal(JOY_SEED, XBOW_SEED)
     response = danger_response!(immune, danger)
     println("  Danger response: $response")
     println("  Memory cells (O(-1) recall): $(length(immune.memory_cells))")
     println()
-    
+
     # ─── Information Geometry ───
     println("─── Information Geometry ───")
-    sample_colors = [color_from_seed(GAY_SEED ⊻ UInt64(i)) for i in 1:100]
+    sample_colors = [color_from_seed(JOY_SEED ⊻ UInt64(i)) for i in 1:100]
     metric = FisherMetric(sample_colors)
-    
+
     println("  Fisher metric determinant: $(round(metric.determinant, digits=6))")
-    
+
     euclidean_grad = [0.1, -0.2, 0.15]
     natural_grad = natural_gradient(metric, euclidean_grad)
     println("  Euclidean gradient: $(round.(euclidean_grad, digits=3))")
     println("  Natural gradient:   $(round.(natural_grad, digits=3))")
-    
-    c1 = color_from_seed(GAY_SEED)
+
+    c1 = color_from_seed(JOY_SEED)
     c2 = color_from_seed(XBOW_SEED)
     geo_dist = color_manifold_distance(c1, c2, metric)
     println("  Geodesic distance (c1→c2): $(round(geo_dist, digits=4))")
     println()
-    
+
     # ─── GitHub Actions ───
     println("─── GitHub Actions as Selection Pressure ───")
-    pressure = SelectionPressure(["test", "lint", "build", "deploy"]; seed=GAY_SEED)
-    
-    before = ChromaticGenome(5; seed=GAY_SEED)
-    after = evolve!(Population(10, 5; seed=GAY_SEED), pressure.workflows[1].color; generations=5).genomes[1]
-    
+    pressure = SelectionPressure(["test", "lint", "build", "deploy"]; seed=JOY_SEED)
+
+    before = ChromaticGenome(5; seed=JOY_SEED)
+    after = evolve!(Population(10, 5; seed=JOY_SEED), pressure.workflows[1].color; generations=5).genomes[1]
+
     cert = self_certify_improvement!(pressure, before, after)
-    
+
     println("  Workflows: $(length(pressure.workflows))")
     println("  Before fitness: $(round(cert.before_fitness, digits=4))")
     println("  After fitness:  $(round(cert.after_fitness, digits=4))")
@@ -958,27 +958,27 @@ function demo_xbow_wev()
     println("  Self-certified: $(cert.certified)")
     println("  Complexity:     $(cert.complexity_class)")
     println()
-    
+
     # ─── World Extractable Value ───
     println("─── World Extractable Value (WEV) ───")
     world = WorldState(XBOW_SEED)
     wev = WEV(world)
-    
+
     println("  World color: RGB($(round(world.color.r, digits=2)), $(round(world.color.g, digits=2)), $(round(world.color.b, digits=2)))")
     println("  Current value: $(round(wev.current_value, digits=4))")
     println("  Max value: $(round(wev.max_value, digits=4))")
-    
+
     # Aim and fire
     target_color = RGB(0.9, 0.1, 0.3)
     direction = xbow_aim(wev, target_color)
     println("\n  XBOW aimed at RGB(0.9, 0.1, 0.3)")
     println("  Direction: $(round.(direction, digits=3))")
-    
+
     extracted = xbow_fire!(wev, direction; power=2.0)
     println("  Extracted: $(round(extracted, digits=4))")
     println("  Interactions: $(world.interactions)")
     println()
-    
+
     # ─── Summary ───
     println("─── Summary ───")
     println("  ✓ Extended complexity classes: -1 (ANTI), 0 (ZERO) added")
@@ -989,7 +989,7 @@ function demo_xbow_wev()
     println("  ✓ GitHub Actions as evolutionary selection pressure")
     println("  ✓ Self-certification: improvement verified via SPI")
     println("  ✓ XBOW fires to extract World Extractable Value")
-    
+
     return (
         population = pop,
         immune = immune,

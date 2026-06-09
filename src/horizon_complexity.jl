@@ -29,7 +29,7 @@
 # │    • Only NON-effectively-representable obstructions persist                │
 # │    • These are the "true" obstructions to compositionality                  │
 # │                                                                             │
-# │  CONNECTION TO GAY.JL:                                                      │
+# │  CONNECTION TO JOY.JL:                                                      │
 # │    • Chromatic obstructions (Čech H¹) → effectively representable           │
 # │    • Holonomy violations (isomonodromy) → effectively representable         │
 # │    • Fixed points in derangement → effectively representable                │
@@ -45,32 +45,32 @@ using Colors
 export
     # Horizon Types
     HorizonType, BlackHole, WhiteHole, NestedHorizon,
-    
+
     # Complexity Classes at Horizons
     HorizonComplexityClass, effective_complexity, horizon_depth_factor,
-    
+
     # Obstructions
     ObstructionType, EffectivelyRepresentable, NotEffectivelyRepresentable,
     Obstruction, classify_obstruction, persists_at_horizon,
-    
+
     # Random Access Effectiveness
     RandomAccessEffectiveness, compute_effectiveness, horizon_boost,
-    
+
     # Compositionality
     CompositionalityObstruction, chromatic_obstruction, holonomy_obstruction,
     fixed_point_obstruction, uncomputable_obstruction,
-    
+
     # The Limit
     HorizonLimit, approach_horizon, obstructions_remaining,
-    
+
     # Demo
-    demo_horizon_complexity
+    world_horizon_complexity
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Core PRNG (SPI compliant)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const HORIZON_SEED = UInt64(0x482120)  # "HORIZON"
 
 @inline function splitmix64(state::UInt64)::Tuple{UInt64, UInt64}
@@ -112,11 +112,11 @@ At depth n, time dilation factor → ∞^n from external frame.
 struct NestedHorizon
     depth::Int                      # Nesting depth
     types::Vector{HorizonType}      # Alternating sequence
-    
+
     # Physical parameters
     schwarzschild_radii::Vector{Float64}
     time_dilation_factors::Vector{Float64}
-    
+
     # Chromatic identity
     seed::UInt64
     color::RGB{Float64}
@@ -125,19 +125,19 @@ end
 
 function NestedHorizon(depth::Int; seed::UInt64=HORIZON_SEED)
     types = [isodd(i) ? BlackHole : WhiteHole for i in 1:depth]
-    
+
     # Each horizon has smaller Schwarzschild radius (nested inside)
     radii = [1.0 / (2.0^i) for i in 1:depth]
-    
+
     # Time dilation compounds at each level
     # γ = 1/√(1 - r_s/r) → ∞ as r → r_s
     # For nested horizons, we accumulate: γ_total = Π γ_i
     dilations = [10.0^i for i in 1:depth]  # Simplified: each level adds 10×
-    
+
     h_seed = seed ⊻ UInt64(depth)
     color = color_from_seed(h_seed)
     fp, _ = splitmix64(h_seed)
-    
+
     NestedHorizon(depth, types, radii, dilations, h_seed, color, fp)
 end
 
@@ -169,12 +169,12 @@ all PSPACE computation completes because external coordinate time → ∞.
 """
 struct HorizonComplexityClass
     depth::Int
-    
+
     # Complexity metrics
     effective_p::Float64       # How much of PSPACE looks like P
     effective_exp::Float64     # How much of EXP looks like P
     effective_r::Float64       # How much of R (decidable) looks like P
-    
+
     # The unreachable (non-effectively-representable)
     remaining_re::Float64      # Recursively enumerable but not decidable
     remaining_uncomputable::Float64  # Not even RE
@@ -183,17 +183,17 @@ end
 function HorizonComplexityClass(depth::Int)
     # As depth increases, more complexity classes "collapse" to P
     # Model: effective_X = 1 - exp(-depth/scale)
-    
+
     effective_p = 1.0  # P is always fully effective
     effective_pspace = 1.0 - exp(-depth / 3.0)   # PSPACE → P around depth 3
     effective_exp = 1.0 - exp(-depth / 10.0)     # EXP → P around depth 10
     effective_r = 1.0 - exp(-depth / 30.0)       # R → P around depth 30
-    
+
     # What remains is not effectively representable
     # These are the "true" obstructions
     remaining_re = exp(-depth / 100.0)           # RE problems shrink slowly
     remaining_uncomputable = 1.0                 # Never goes away!
-    
+
     HorizonComplexityClass(depth, effective_pspace, effective_exp, effective_r,
                            remaining_re, remaining_uncomputable)
 end
@@ -231,7 +231,7 @@ function horizon_depth_factor(target_effectiveness::Float64, problem_class::Symb
     if problem_class == :P
         return 0  # Already effective
     end
-    
+
     # Binary search for depth
     for depth in 0:1000
         hcc = HorizonComplexityClass(depth)
@@ -239,7 +239,7 @@ function horizon_depth_factor(target_effectiveness::Float64, problem_class::Symb
             return depth
         end
     end
-    
+
     return -1  # Unreachable (uncomputable)
 end
 
@@ -266,13 +266,13 @@ struct Obstruction
     name::Symbol
     description::String
     obstruction_type::ObstructionType
-    
+
     # Complexity class of checking this obstruction
     check_complexity::Symbol   # :P, :PSPACE, :EXP, :R, :RE, :uncomputable
-    
+
     # Complexity class of resolving this obstruction
     resolve_complexity::Symbol
-    
+
     # Chromatic fingerprint
     seed::UInt64
     color::RGB{Float64}
@@ -287,10 +287,10 @@ function Obstruction(name::Symbol, description::String,
     else
         NotEffectivelyRepresentable
     end
-    
+
     o_seed = seed ⊻ hash(name)
     color = color_from_seed(o_seed)
-    
+
     Obstruction(name, description, obstruction_type, check, resolve, o_seed, color)
 end
 
@@ -308,9 +308,9 @@ function classify_obstruction(obs::Obstruction)
             reason = "Not effectively representable ($(obs.resolve_complexity))"
         )
     end
-    
+
     depth_99 = horizon_depth_factor(0.99, obs.resolve_complexity)
-    
+
     (
         resolvable = true,
         horizon_depth_needed = depth_99,
@@ -328,15 +328,15 @@ function persists_at_horizon(obs::Obstruction, depth::Int)
     if obs.obstruction_type == NotEffectivelyRepresentable
         return true  # Always persists
     end
-    
+
     hcc = HorizonComplexityClass(depth)
     effectiveness = effective_complexity(hcc, obs.resolve_complexity)
-    
+
     effectiveness < 0.99  # Persists if not yet 99% effective
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# STANDARD OBSTRUCTIONS (from Gay.jl)
+# STANDARD OBSTRUCTIONS (from Joy.jl)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
@@ -413,15 +413,15 @@ At event horizons with P = PSPACE, random access becomes "truly random":
 """
 struct RandomAccessEffectiveness
     depth::Int
-    
+
     # Effectiveness metrics (0 = no improvement, 1 = perfect random access)
     cache_effectiveness::Float64
     prefetch_effectiveness::Float64
     parallel_effectiveness::Float64
-    
+
     # Overall effectiveness
     overall::Float64
-    
+
     # What remains suboptimal
     remaining_overhead::Float64
 end
@@ -431,10 +431,10 @@ function RandomAccessEffectiveness(depth::Int)
     cache = 1.0 - exp(-depth / 2.0)
     prefetch = 1.0 - exp(-depth / 3.0)
     parallel = 1.0 - exp(-depth / 5.0)
-    
+
     overall = (cache + prefetch + parallel) / 3.0
     remaining = 1.0 - overall
-    
+
     RandomAccessEffectiveness(depth, cache, prefetch, parallel, overall, remaining)
 end
 
@@ -452,7 +452,7 @@ How much speedup does an algorithm get from being at this horizon depth?
 """
 function horizon_boost(current_depth::Int, algorithm_class::Symbol)
     hcc = HorizonComplexityClass(current_depth)
-    
+
     if algorithm_class == :random_access
         rae = RandomAccessEffectiveness(current_depth)
         return 1.0 + 10.0 * rae.overall  # Up to 11× speedup
@@ -482,17 +482,17 @@ In this limit:
 struct HorizonLimit
     # All obstructions being tracked
     obstructions::Vector{Obstruction}
-    
+
     # Current depth
     depth::Int
-    
+
     # Remaining obstructions at this depth
     remaining::Vector{Obstruction}
     resolved::Vector{Obstruction}
-    
+
     # Complexity state
     complexity::HorizonComplexityClass
-    
+
     # Random access state
     random_access::RandomAccessEffectiveness
 end
@@ -500,10 +500,10 @@ end
 function HorizonLimit(obstructions::Vector{Obstruction}; depth::Int=0)
     remaining = filter(o -> persists_at_horizon(o, depth), obstructions)
     resolved = filter(o -> !persists_at_horizon(o, depth), obstructions)
-    
+
     complexity = HorizonComplexityClass(depth)
     random_access = RandomAccessEffectiveness(depth)
-    
+
     HorizonLimit(obstructions, depth, remaining, resolved, complexity, random_access)
 end
 
@@ -537,14 +537,14 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_horizon_complexity()
+function world_horizon_complexity()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║  HORIZON COMPLEXITY: P=PSPACE at Nested Event Horizons                   ║")
     println("║  \"Only non-effectively-representable obstructions persist\"               ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # ─── The Nested Horizon Structure ───
     println("─── Nested Horizon Structure ───")
     nh = NestedHorizon(5)
@@ -554,7 +554,7 @@ function demo_horizon_complexity()
     println("  Time dilation factors: $(round.(nh.time_dilation_factors, digits=1))")
     println("  Total time dilation: $(round(total_time_dilation(nh), digits=0))×")
     println()
-    
+
     # ─── Complexity Classes at Various Depths ───
     println("─── Complexity Effectiveness at Horizon Depths ───")
     println()
@@ -570,7 +570,7 @@ function demo_horizon_complexity()
         println("  $(lpad(d, 5)) │ $(lpad(pspace, 5))% │ $(lpad(exp_eff, 5))% │ $(lpad(r_eff, 5))% │ $(lpad(re_eff, 5))% │ $unc")
     end
     println()
-    
+
     # ─── Standard Obstructions ───
     println("─── Obstructions to Compositionality ───")
     obstructions = [
@@ -579,7 +579,7 @@ function demo_horizon_complexity()
         fixed_point_obstruction(),
         uncomputable_obstruction(),
     ]
-    
+
     for obs in obstructions
         class = classify_obstruction(obs)
         status = obs.obstruction_type == EffectivelyRepresentable ? "✓ Effective" : "✗ Uncomputable"
@@ -592,25 +592,25 @@ function demo_horizon_complexity()
         end
         println()
     end
-    
+
     # ─── Approaching the Limit ───
     println("─── Approaching Infinite Nesting ───")
     hl = HorizonLimit(obstructions; depth=0)
-    
+
     for step in 1:20
         remaining = obstructions_remaining(hl)
         rae = compute_effectiveness(hl.random_access)
         println("  Depth $(lpad(hl.depth, 3)): $(remaining) obstructions, random access $(round(rae*100, digits=1))% effective")
-        
+
         if remaining == length(at_infinity(obstructions)) && hl.depth > 10
             println("  → Reached steady state: only uncomputable obstructions remain")
             break
         end
-        
+
         hl = approach_horizon(hl)
     end
     println()
-    
+
     # ─── At Infinity ───
     println("─── At Infinity (The Limit) ───")
     persistent = at_infinity(obstructions)
@@ -621,7 +621,7 @@ function demo_horizon_complexity()
         println("      Color: RGB($(round(c.r,digits=2)), $(round(c.g,digits=2)), $(round(c.b,digits=2)))")
     end
     println()
-    
+
     println("─── Interpretation ───")
     println("  • At nested event horizons, time dilation gives \"infinite\" compute time")
     println("  • PSPACE (= NPSPACE by Savitch) algorithms become effectively P")
@@ -630,7 +630,7 @@ function demo_horizon_complexity()
     println("  • ONLY uncomputable obstructions persist")
     println("  • These are the \"true\" obstructions to compositionality")
     println()
-    
+
     return (
         horizon = nh,
         obstructions = obstructions,

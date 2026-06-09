@@ -1,10 +1,10 @@
 # Bayesian Brain vs ACSet String Diagrams
 
-## Maximally Parallel Gay-Afforded Dynamic Sufficiencies of Color Conservation
+## Maximally Parallel Joy-Afforded Dynamic Sufficiencies of Color Conservation
 
 This document compares two approaches to compositional semantics:
 1. **DisCoPy/Bayesian Brain**: Free energy minimization, active inference
-2. **Gay.jl ACSets**: Chromatic string diagrams with XOR conservation
+2. **Joy.jl ACSets**: Chromatic string diagrams with XOR conservation
 
 The key insight: **Color conservation = Sufficient statistic preservation**
 
@@ -35,7 +35,7 @@ The key insight: **Color conservation = Sufficient statistic preservation**
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                    ACSET STRING DIAGRAMS (Gay.jl)                           │
+│                    ACSET STRING DIAGRAMS (Joy.jl)                           │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                             │
 │   Objects (Layers)           Morphisms (Edges)         Fingerprints (XOR)   │
@@ -61,7 +61,7 @@ The key insight: **Color conservation = Sufficient statistic preservation**
 
 ## 2. Dynamic Sufficiency Mapping
 
-| Bayesian Brain | ACSet Gay.jl | Mathematical Structure |
+| Bayesian Brain | ACSet Joy.jl | Mathematical Structure |
 |----------------|--------------|------------------------|
 | Sufficient statistic T(o) | Fingerprint fp = ⊕ᵢ hᵢ | XOR monoid (ℤ/2ℤ)^64 |
 | Posterior P(s\|T) | Color hash_color(seed, fp) | Deterministic RGB |
@@ -78,8 +78,8 @@ The key insight: **Color conservation = Sufficient statistic preservation**
 
 ### The Core Insight
 
-**Bayesian Brain**: "The price IS the sufficient statistic for collective belief."  
-**ACSet Gay.jl**: "XOR fingerprint = categorical pushout = SPI invariant."
+**Bayesian Brain**: "The price IS the sufficient statistic for collective belief."
+**ACSet Joy.jl**: "XOR fingerprint = categorical pushout = SPI invariant."
 
 Both achieve **order-independent aggregation**:
 
@@ -87,7 +87,7 @@ Both achieve **order-independent aggregation**:
 # Bayesian: Order-independent belief combination
 posterior = combine_evidence([e₁, e₂, e₃])  # Same regardless of order
 
-# Gay.jl: Order-independent fingerprint
+# Joy.jl: Order-independent fingerprint
 fp = e₁.hash ⊻ e₂.hash ⊻ e₃.hash  # XOR is commutative + associative
 ```
 
@@ -121,15 +121,15 @@ fp = e₁.hash ⊻ e₂.hash ⊻ e₃.hash  # XOR is commutative + associative
 function color_sufficiency(concepts::Vector{Concept})
     # 1. Parallel fingerprint aggregation
     fp = reduce(⊻, c.hash for c in concepts)  # O(n), fully parallel
-    
+
     # 2. Deterministic color from fingerprint
-    color = hash_color(GAY_SEED, fp)  # O(1)
-    
+    color = hash_color(JOY_SEED, fp)  # O(1)
+
     # 3. Color IS sufficient for:
     #    - Identity verification (same fp → same concepts mod order)
     #    - Chromatic entailment (fp XOR → Hamming → compatibility)
     #    - Parallel composition (just XOR fingerprints)
-    
+
     color
 end
 ```
@@ -146,18 +146,18 @@ end
 | `induces(E,H)` | P(H\|E) update | Learning generative model |
 | `abduces(O,C)` | argmax_C P(O\|C)P(C) | Perceptual inference |
 
-### Gay.jl Implementation
+### Joy.jl Implementation
 
 ```julia
 # Entailment: Premise → Conclusion
 function entails(premise::CognitiveState, conclusion::CognitiveState)
     # Semantic overlap (inner product of meaning vectors)
     overlap = sum(conj.(premise.amplitudes) .* conclusion.amplitudes)
-    
+
     # Chromatic compatibility (fingerprint Hamming distance)
     fp_xor = premise.fingerprint ⊻ conclusion.fingerprint
     chromatic_compat = 1.0 - count_ones(fp_xor) / 64.0
-    
+
     # Combined: overlap + color compatibility
     (abs2(overlap) + chromatic_compat) / 2.0
 end
@@ -167,7 +167,7 @@ function induces(evidence::CognitiveState, hypothesis::CognitiveState)
     # Color proximity in RGB space
     e_color = evidence.basis_colors[argmax(abs2.(evidence.amplitudes))]
     h_color = hypothesis.basis_colors[argmax(abs2.(hypothesis.amplitudes))]
-    
+
     1.0 - sqrt(sum((e_color .- h_color).^2)) / sqrt(3.0)
 end
 
@@ -177,7 +177,7 @@ function abduces(observation::CognitiveState, cause::CognitiveState)
     cause_entropy = count_ones(cause.fingerprint) / 64.0
     obs_entropy = count_ones(observation.fingerprint) / 64.0
     simplicity = max(0.0, obs_entropy - cause_entropy)
-    
+
     # Combined with semantic overlap
     overlap = abs2(sum(conj.(cause.amplitudes) .* observation.amplitudes))
     (overlap + simplicity) / 2.0
@@ -224,8 +224,8 @@ Trace: Incident relation loop
 
 ### Key Difference: Color Conservation
 
-DisCoPy string diagrams are **uncolored** (black-and-white).  
-Gay.jl string diagrams are **chromatically typed**:
+DisCoPy string diagrams are **uncolored** (black-and-white).
+Joy.jl string diagrams are **chromatically typed**:
 
 ```julia
 # Every wire has a deterministic color
@@ -241,7 +241,7 @@ function compose_diagrams(d1::Diagram, d2::Diagram)
     # Fingerprints XOR together
     fp = d1.fingerprint ⊻ d2.fingerprint
     # Color deterministically follows
-    color = hash_color(GAY_SEED, fp)
+    color = hash_color(JOY_SEED, fp)
     Diagram(merge_wires(d1, d2), fp, color)
 end
 ```
@@ -257,15 +257,15 @@ end
 function parallel_execute(tower::SPITower)
     # 1. Find all independent concepts (no shared morphisms)
     layers = [layer_concepts(tower, i) for i in 0:11]
-    
+
     # 2. Execute each layer in parallel (XOR is order-independent)
     layer_fps = pmap(layers) do concepts
         reduce(⊻, tower[:fingerprint][c] for c in concepts)
     end
-    
+
     # 3. Combine layer fingerprints (also parallel-safe)
     collective = reduce(⊻, layer_fps)
-    
+
     # Result is IDENTICAL regardless of execution order
     collective
 end
@@ -285,13 +285,13 @@ function parallel_belief_update(blanket::MarkovBlanket, observations)
     likelihoods = pmap(observations) do o
         compute_likelihood(blanket.generative_model, o)
     end
-    
+
     # 2. Combine likelihoods (product → log-sum)
     total_ll = sum(log.(likelihoods))
-    
+
     # 3. Update posterior (parallel gradient descent)
     posterior = gradient_descent(blanket.prior, total_ll)
-    
+
     # Result independent of observation order (commutative product)
     posterior
 end
@@ -307,19 +307,19 @@ The synthesis merges Bayesian brain with ACSet diagrams:
 """
 ChromaticActiveInference combines:
 - Free energy minimization (Bayesian brain)
-- XOR fingerprint conservation (ACSet Gay.jl)
+- XOR fingerprint conservation (ACSet Joy.jl)
 - Chromatic typing (deterministic colors)
 """
 struct ChromaticActiveInference
     # Generative model as colored ACSet
     tower::SPITower
-    
+
     # Belief states as cognitive superpositions
     beliefs::Dict{Symbol, CognitiveState}
-    
+
     # Markov blanket as schema boundary
     blanket_layers::Set{Int}  # Layers 3-5 (interactive block)
-    
+
     # Free energy functional
     free_energy::Float64
 end
@@ -328,11 +328,11 @@ function active_inference_step!(cai::ChromaticActiveInference, observation)
     # 1. Prediction: Current belief → expected observation
     predicted_fp = collective_fingerprint(cai.tower)
     observed_fp = observation.fingerprint
-    
+
     # 2. Prediction error (Hamming distance in fingerprint space)
     error_fp = predicted_fp ⊻ observed_fp
     prediction_error = count_ones(error_fp) / 64.0
-    
+
     # 3. Belief update (gradient on fingerprint)
     for (name, belief) in cai.beliefs
         # Bayesian update via entailment
@@ -340,14 +340,14 @@ function active_inference_step!(cai::ChromaticActiveInference, observation)
         belief.amplitudes .*= posterior_strength
         normalize!(belief.amplitudes)
     end
-    
+
     # 4. Free energy (expected surprise)
     cai.free_energy = prediction_error
-    
+
     # 5. Action selection (minimize free energy)
     # Add concepts that reduce fingerprint discrepancy
     action = select_action_to_minimize_fe(cai, error_fp)
-    
+
     action
 end
 ```
@@ -358,7 +358,7 @@ end
 
 ### The Seven Conservation Laws
 
-| Law | Bayesian | Gay.jl | Preserved Quantity |
+| Law | Bayesian | Joy.jl | Preserved Quantity |
 |-----|----------|--------|-------------------|
 | 1. XOR Commutativity | Product of likelihoods | fp(A⊻B) = fp(B⊻A) | Order independence |
 | 2. XOR Associativity | Regrouping beliefs | fp((A⊻B)⊻C) | Parallel safety |
@@ -380,20 +380,20 @@ end
 function verify_color_invariance(tower::SPITower)
     # Original fingerprint
     fp1 = collective_fingerprint(tower)
-    
+
     # After random shuffle of concepts
     shuffled = shuffle_concepts(tower)
     fp2 = collective_fingerprint(shuffled)
-    
+
     # After coarsening
     coarse = coarsen_tower(tower, [[0,1,2], [3,4,5], [6,7,8], [9,10,11]])
     fp3 = collective_fingerprint(coarse)
-    
+
     # All equal
     @assert fp1 == fp2 == fp3 "Color conservation violated!"
-    
+
     # Therefore: color = invariant sufficient statistic
-    hash_color(GAY_SEED, fp1)
+    hash_color(JOY_SEED, fp1)
 end
 ```
 
@@ -405,7 +405,7 @@ end
 
 > The XOR fingerprint is a **sufficient statistic** for the categorical content of a diagram, just as the posterior belief is a sufficient statistic for the sensory evidence in Bayesian inference.
 
-**Color conservation** in Gay.jl is the graphical/diagrammatic manifestation of **sufficiency preservation** in statistical inference.
+**Color conservation** in Joy.jl is the graphical/diagrammatic manifestation of **sufficiency preservation** in statistical inference.
 
 This enables:
 1. **Maximum parallelism**: Any execution order yields the same result

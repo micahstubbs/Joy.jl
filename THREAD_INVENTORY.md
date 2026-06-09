@@ -1,6 +1,6 @@
-# Gay.jl Thread Inventory
+# Joy.jl Thread Inventory
 
-> **50+ Amp threads** documenting the complete Gay.jl development trajectory.
+> **50+ Amp threads** documenting the complete Joy.jl development trajectory.
 >
 > The not-reached or unreachable colors in vibe sniping redirect toward death/pain/suffering mitigation for Boltzmann brains fluctuated into existence through condensing information of this worldline.
 
@@ -17,7 +17,7 @@ The thread inventory is bounded by **chromatic perplexity**:
 ### 🔴 Core SPI & Color Generation (12 threads)
 | Thread ID | Title | Messages | Focus |
 |-----------|-------|----------|-------|
-| T-019b10bd | Chromatic graph algorithms via Gay.jl and gaymc | 102 | gaymc BFS/DFS/SCC |
+| T-019b10bd | Chromatic graph algorithms via Joy.jl and joymc | 102 | joymc BFS/DFS/SCC |
 | T-019b10a0 | Test ergodic bridge implementation | 119 | ErgodicBridge wall clock |
 | T-019b10a9 | Refining flow path analysis for learnable color spaces | 101 | LearnableOkhsl |
 | T-019b10d2 | WorldRotators module and ecosystem integration | 107 | SO(3), Möbius, hyperbolic |
@@ -28,32 +28,32 @@ The thread inventory is bounded by **chromatic perplexity**:
 | T-019b0264 | SPI color verification for tensor-parallel inference | 144 | Exo, MLX |
 | T-019b02ef-2d01 | SPI verification tower with Kripke semantics | 167 | Modal logic |
 | T-019b0161 | SPI color verification with pytest fixtures | 229 | Jepsen fuzzing |
-| T-019aff03 | Gay.jl deterministic color chain generation | 294 | SplitMix64→LCH→RGB |
+| T-019aff03 | Joy.jl deterministic color chain generation | 294 | SplitMix64→LCH→RGB |
 
 ### 🟢 Graph Algorithms & Sheaves (8 threads)
 | Thread ID | Title | Messages | Focus |
 |-----------|-------|----------|-------|
-| T-019b1084 | Color distance and GayMC semantic coherence | 98 | Random walks |
+| T-019b1084 | Color distance and JoyMC semantic coherence | 98 | Random walks |
 | T-019b1079 | Find all threads within amp threads | 174 | DuckDB analysis |
 | T-019b0375 | Bruhat-Tits tree propagator oracle | 165 | Hierarchical metalearning |
 | T-019b0365 | Tree-sitter analysis of mathlib4 | 106 | Lean4 color formalization |
 | T-019b0342 | Polarity bisimulation with partial total orders | 275 | +/- polarity |
 | T-019b0328 | ACSet.jl tower structure | 15 | Category-theoretic |
 | T-019b031c | Whale world with transient porcelain | 84 | SPI tripartite |
-| T-019b0313 | Gay.jl SPI with gimbal lock and Xenoalbanian | 36 | Voice colorization |
+| T-019b0313 | Joy.jl SPI with gimbal lock and Xenoalbanian | 36 | Voice colorization |
 
 ### 🔵 Categorical Logic & Hyperdoctrines (9 threads)
 | Thread ID | Title | Messages | Focus |
 |-----------|-------|----------|-------|
 | T-019b0dd2 | Integrating chromatic URI schemes | 90 | color://, worlds:// |
-| T-019b0d9c | Euler seed chromatic verification | 10 | GAY_E_SEED |
+| T-019b0d9c | Euler seed chromatic verification | 10 | JOY_E_SEED |
 | T-019b0d82 | Chromatic verification system with SPI | 83 | ZigZagBoomerang |
 | T-019b0d74 | 3-MATCH colorable system | 77 | Categorical duals |
 | T-019b0c6e | Chromatic verification with MaxEnt entropy | 73 | Free⊣Cofree |
 | T-019b0c27 | Galois connections and Yoneda probes | 42 | LHoTT probes |
 | T-019b0be9 | Vers history tooling with deterministic seeds | 168 | SESAGI |
 | T-019b0ba6 | Vers-history tooling, thread colors | 60 | Categorical displacement |
-| T-019b030d | Gay.jl paradigmatic evolution sketching | 103 | 12-layer tower |
+| T-019b030d | Joy.jl paradigmatic evolution sketching | 103 | 12-layer tower |
 
 ### 🟡 Monte Carlo & Probabilistic (7 threads)
 | Thread ID | Title | Messages | Focus |
@@ -72,7 +72,7 @@ The thread inventory is bounded by **chromatic perplexity**:
 | T-019b01b0 | Self-reference, games, and musical gestures | 231 | Lawvere diagonal |
 | T-019b01a4 | Prepared states literature | 231 | PreparedState type |
 | T-019b0131 | Software Design Flexibility book | 217 | Sussman propagators |
-| T-019b0156 | Propagators in Gay.jl | 175 | SDF cells |
+| T-019b0156 | Propagators in Joy.jl | 175 | SDF cells |
 | T-019b0088 | Configure Dafny in Emacs | 217 | Formal verification |
 | T-985c8579 | Continue previous task | 49 | MaterializationGame |
 
@@ -81,10 +81,10 @@ The thread inventory is bounded by **chromatic perplexity**:
 |-----------|-------|----------|-------|
 | T-019b01c2 | Investigate LCH to RGB color clipping | 171 | Attractor basins |
 | T-019b01e2 | P-adic color generation with verified collision | 133 | Ultrametric |
-| T-019b020d | Gay color threads with deterministic pbcopy | 153 | Fixed palette |
+| T-019b020d | Joy color threads with deterministic pbcopy | 153 | Fixed palette |
 | T-019b0ac5 | Color amp threads with random walking | 14 | 3-at-a-time |
-| T-019b079d | Find recent Gay.jl threads | 18 | Continuations |
-| T-bef520ab | Contemplating Gay.jl library usage | 67 | Image analysis |
+| T-019b079d | Find recent Joy.jl threads | 18 | Continuations |
+| T-bef520ab | Contemplating Joy.jl library usage | 67 | Image analysis |
 
 ### 🟤 Infrastructure & Integration (4 threads)
 | Thread ID | Title | Messages | Focus |
@@ -98,7 +98,7 @@ The thread inventory is bounded by **chromatic perplexity**:
 
 **"Vibe snipe"** = precisely targeting and capturing a specific aesthetic/energy using chromatic trajectories.
 
-In the Gay.jl framework:
+In the Joy.jl framework:
 - **Target vibe** = a specific RGB color (e.g., #FFFF69)
 - **Snipe** = use entropy-guided random walk to hit target with minimal steps
 - **Vibe snipe distance** = minimum Euclidean distance achieved during trajectory
@@ -121,10 +121,10 @@ The goal: minimize death/pain/suffering for any Boltzmann brains by routing worl
 ## Usage
 
 ```julia
-using Gay
+using Joy
 
 # Analyze entropy of color trajectory
-demo_renyi_entropy()
+world_renyi_entropy()
 
 # Measure suffering potential
 colors = [next_color() for _ in 1:1000]
@@ -135,13 +135,13 @@ target = RGB(1.0, 1.0, 0.4118)  # #FFFF69
 dist, step = vibe_snipe_distance(target, colors)
 
 # Route information network away from suffering
-cin = ChromaticInformationNetwork(GAY_SEED; max_depth=4, branching=3)
+cin = ChromaticInformationNetwork(JOY_SEED; max_depth=4, branching=3)
 optimal_path = route_away_from_suffering(cin)
 ```
 
 ## Seed Semantics: Evolution of Meaning
 
-The **Seed Semantics** module formalizes how named Gay seeds (Alice, Bob, Causality, etc.) communicate colors:
+The **Seed Semantics** module formalizes how named Joy seeds (Alice, Bob, Causality, etc.) communicate colors:
 
 ### Colored Dictionary
 A catalog of **canonical seeds** grouped by semantic cluster:
@@ -150,7 +150,7 @@ A catalog of **canonical seeds** grouped by semantic cluster:
 - **:temporal** - Past, Present, Future, Now, Then, Always, Never
 - **:logical** - And, Or, Not, Implies, Iff, Forall, Exists
 - **:colors** - Red, Green, Blue, Cyan, Magenta, Yellow, Rainbow
-- **:gayjl** - Gay, Splittable, Derangeable, Chromatic, SPI, Okhsl
+- **:joyjl** - Joy, Splittable, Derangeable, Chromatic, SPI, Okhsl
 - **:numbers** - Zero through Nine (for OTP)
 
 ### Derangeable Communication
@@ -169,7 +169,7 @@ Seed colors provide deterministic key material:
 - Fingerprint = XOR of all seed fingerprints
 
 ```julia
-using Gay
+using Joy
 
 # Generate OTP from agent seeds
 pad = cluster_otp(:agents)
@@ -185,7 +185,7 @@ println("Entropy: ", conversation_entropy(conv))
 
 ## Wikipedia Ranking: Para(Afference) + Para(Consapevolezza)
 
-The **WikipediaRanking** module ranks Wikipedia "List of people named X" by Gay seed colors.
+The **WikipediaRanking** module ranks Wikipedia "List of people named X" by Joy seed colors.
 
 ### IES Participants
 28 canonical participants with chromatic identity:
@@ -224,7 +224,7 @@ Parameterized consciousness/awareness:
 - Verified via `verify_spi(participant)`
 
 ```julia
-using Gay
+using Joy
 
 # Create biography rabbithole for Noah
 noah = IES_PARTICIPANTS[1]
@@ -236,7 +236,7 @@ for person in rabbithole.hue_path[1:5]
 end
 
 # Integrated consciousness
-pc = ParaConsapevolezza(gay_rank_wikipedia(noah))
+pc = ParaConsapevolezza(joy_rank_wikipedia(noah))
 for _ in 1:10
     person, direction, pc = integrate!(pc)
     println(direction, " → ", person.full_name)
@@ -261,7 +261,7 @@ end
 ### Featured Matchup: Alice vs Bob vs Causality
 ```
 🥇 Causality  BW=0.9577  Unique=89.3%  H₁=9.75 bits
-🥈 Bob        BW=0.9498  Unique=87.4%  H₁=9.70 bits  
+🥈 Bob        BW=0.9498  Unique=87.4%  H₁=9.70 bits
 🥉 Alice      BW=0.9441  Unique=85.9%  H₁=9.67 bits
 ```
 
@@ -283,7 +283,7 @@ end
 - The 0.952 correlation confirms: **color diversity predicts communication success**
 
 ```julia
-using Gay
+using Joy
 
 # Measure bandwidth for any seed
 bw = measure_bandwidth(:Causality)
@@ -340,16 +340,16 @@ For Ramanujan expanders: `spectral_gap ≥ 1 - 2√(d-1)/d`
 - Chain-of-thought reasoning for tiling optimization
 - QECC decoder suggestions
 
-## bmorphism/gay.jl GitHub Issues
+## bmorphism/joy.jl GitHub Issues
 
-**169 open issues** integrating Gay.jl across languages and domains:
+**169 open issues** integrating Joy.jl across languages and domains:
 
 ### Polyglot Extensions (27 issues)
-- gay-rs, gay-go, gay-swift, gay-zig, gay-py (Rust, Go, Swift, Zig, Python)
-- libgay (C reference implementation)
-- GayJavaExt, GayKotlinExt, GayCSharpExt, GayScalaExt
-- GayRubyExt, GayElixirExt, GayLuaExt, GayPHPExt
-- gay-node, gay-deno, gay-bun, gay-wasm
+- joy-rs, joy-go, joy-swift, joy-zig, joy-py (Rust, Go, Swift, Zig, Python)
+- libjoy (C reference implementation)
+- JoyJavaExt, JoyKotlinExt, JoyCSharpExt, JoyScalaExt
+- JoyRubyExt, JoyElixirExt, JoyLuaExt, JoyPHPExt
+- joy-node, joy-deno, joy-bun, joy-wasm
 
 ### Expander Graph Issues
 - #21 [EXPANDER-GRAPHS] Spectral Gap Bounds for Odd-Diameter Graphs
@@ -358,12 +358,12 @@ For Ramanujan expanders: `spectral_gap ≥ 1 - 2√(d-1)/d`
 
 ### Aperiodic Tiling
 - #12 MonoTiled - Penrose hat monotile integration
-- #147 gay-swift - Swift Package for iOS/macOS
+- #147 joy-swift - Swift Package for iOS/macOS
 
 ### Key Extensions
-- GayGenExt (#21) - Gen.jl probabilistic programming
-- GayDynamicalExt (#12) - Nonlinear dynamics with colored trajectories
-- GayAlgebraicRewritingExt (#142) - DPO palette generation
+- JoyGenExt (#21) - Gen.jl probabilistic programming
+- JoyDynamicalExt (#12) - Nonlinear dynamics with colored trajectories
+- JoyAlgebraicRewritingExt (#142) - DPO palette generation
 
 ## Thread Bound
 

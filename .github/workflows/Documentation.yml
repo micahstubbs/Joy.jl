@@ -3,7 +3,7 @@ name: Documentation
 on:
   push:
     branches:
-      - gay
+      - joy
       - slave
     tags: ['*']
   pull_request:
@@ -40,7 +40,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/gay'
+    if: github.ref == 'refs/heads/joy'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

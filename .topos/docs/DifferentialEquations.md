@@ -37,18 +37,18 @@ Suite for numerically solving differential equations in Julia, Python, and R.
 - Global Sensitivity Analysis
 - Uncertainty Quantification
 
-## Gay.jl Extension Targets
+## Joy.jl Extension Targets
 
-### GayDiffEqExt (#6)
+### JoyDiffEqExt (#6)
 - Solution trajectory coloring
 - Phase space visualization
 - Bifurcation diagram colors
 
-### GayODEExt (#7)
+### JoyODEExt (#7)
 - ODE solver step coloring
 - Timestep visualization
 
-### GaySDEExt (#8)
+### JoySDEExt (#8)
 - Colored noise paths
 - Stochastic trajectory families
 

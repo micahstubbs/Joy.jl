@@ -56,13 +56,13 @@ export
     bidirectional_gamut_gradient, gamut_loss, optimize_triangle!,
 
     # Demo
-    demo_triangle_gamut
+    world_triangle_gamut
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 
 # D65 white point
 const D65_X = 0.95047
@@ -676,7 +676,7 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_triangle_gamut()
+function world_triangle_gamut()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║  TRIANGLE GAMUT TAO: Metric Inequalities with Restriction Bounds          ║")

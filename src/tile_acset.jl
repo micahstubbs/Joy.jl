@@ -1,7 +1,7 @@
 # TileACSet.jl: Aperiodic Tilings as Attributed C-Sets with Org Structure
 # =========================================================================
 #
-# The dual perspective to GayACSet: spatial/geometric realization of
+# The dual perspective to JoyACSet: spatial/geometric realization of
 # the abstract Org monad delegation pattern.
 #
 # KEY INSIGHT: Tilings are "geometric proofs" of the Org structure.
@@ -10,9 +10,9 @@
 # - Boundary matching ↔ Internal hom [-,-] (tasks forward, outcomes backward)
 # - Tile superposition ↔ Monoidal ∨ (choice among configurations)
 #
-# CORRESPONDENCE TABLE (with GayACSet):
+# CORRESPONDENCE TABLE (with JoyACSet):
 # ┌────────────────────────┬────────────────────────┬─────────────────────┐
-# │ TileACSet              │ GayACSet               │ Org Monad           │
+# │ TileACSet              │ JoyACSet               │ Org Monad           │
 # ├────────────────────────┼────────────────────────┼─────────────────────┤
 # │ Tile (cell)            │ Vertex (object)        │ Agent               │
 # │ Adjacency (gluing)     │ Edge (morphism)        │ Delegation edge     │
@@ -34,37 +34,37 @@ export
     # Core Tile Types
     TileType, HatTile, SpectreTile, PenroseTile,
     TileInstance, TileLattice,
-    
+
     # Substitution as Free Monad
     SubstitutionRule, SubstitutionTree, apply_substitution,
     substitution_to_free_monad, free_monad_to_substitution,
-    
-    # Inflation as Cofree Comonad  
+
+    # Inflation as Cofree Comonad
     InflationLevel, InflationStream, inflate!, deflate!,
     inflation_to_cofree, cofree_to_inflation,
-    
+
     # Boundary Matching as Internal Hom
     BoundaryType, EdgeColor, boundary_match, boundary_hom,
     tasks_forward, outcomes_backward,
-    
+
     # Tile Superposition
     TileSuperposition, superpose_tiles, collapse_to_classical,
-    
+
     # Spectral Properties
     TileGraph, spectral_gap, mixing_time, aperiodicity_measure,
-    
+
     # Org Correspondence
     OrgTileCorrespondence, tile_to_agent, agent_to_tile,
     delegation_to_adjacency, adjacency_to_delegation,
-    
+
     # Demo
-    demo_tile_acset, demo_org_tiling
+    world_tile_acset, world_org_tiling
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Core PRNG (SPI compliant)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const GOLDEN_ANGLE = 137.50776405003785  # degrees
 
 @inline function splitmix64(state::UInt64)::Tuple{UInt64, UInt64}
@@ -81,7 +81,7 @@ end
     RGB((r >> 56) / 255.0, (g >> 56) / 255.0, (b >> 56) / 255.0)
 end
 
-@inline function color_from_position(pos::Tuple{Float64, Float64}; seed::UInt64=GAY_SEED)
+@inline function color_from_position(pos::Tuple{Float64, Float64}; seed::UInt64=JOY_SEED)
     # Hash position to seed
     x_bits = reinterpret(UInt64, pos[1])
     y_bits = reinterpret(UInt64, pos[2])
@@ -139,29 +139,29 @@ struct TileInstance
     tile_type::TileType
     position::Tuple{Float64, Float64}
     rotation::Float64  # radians
-    
+
     # Chromatic identity from position (SPI)
     seed::UInt64
     color::RGB{Float64}
-    
+
     # Boundary information for matching
     boundary_colors::Vector{RGB{Float64}}  # One per edge
-    
+
     # Neighbors (by tile ID)
     neighbors::Vector{Int64}
 end
 
-function TileInstance(id::Int64, tile_type::TileType, 
+function TileInstance(id::Int64, tile_type::TileType,
                       position::Tuple{Float64, Float64}, rotation::Float64;
-                      base_seed::UInt64=GAY_SEED)
-    seed = base_seed ⊻ UInt64(id) ⊻ reinterpret(UInt64, position[1]) ⊻ 
+                      base_seed::UInt64=JOY_SEED)
+    seed = base_seed ⊻ UInt64(id) ⊻ reinterpret(UInt64, position[1]) ⊻
            (reinterpret(UInt64, position[2]) >> 32)
     color = color_from_seed(seed)
-    
+
     # Boundary colors: one per edge (varies by tile type)
     n_edges = tile_type isa HatTile ? 13 : tile_type isa SpectreTile ? 14 : 4
     boundary_colors = [color_from_seed(seed ⊻ UInt64(i * 7919)) for i in 1:n_edges]
-    
+
     TileInstance(id, tile_type, position, rotation, seed, color, boundary_colors, Int64[])
 end
 
@@ -175,17 +175,17 @@ mutable struct TileLattice
     tiles::Dict{Int64, TileInstance}
     adjacencies::Vector{Tuple{Int64, Int64, Int}}  # (tile1, tile2, edge_idx)
     seed::UInt64
-    
+
     # Hierarchy levels (for inflation)
     level::Int
     parent_lattice::Union{Nothing, TileLattice}
-    
+
     # Spectral properties
     fingerprint::UInt64
     spectral_gap::Float64
 end
 
-function TileLattice(; seed::UInt64=GAY_SEED, level::Int=0)
+function TileLattice(; seed::UInt64=JOY_SEED, level::Int=0)
     TileLattice(
         Dict{Int64, TileInstance}(),
         Tuple{Int64, Int64, Int}[],
@@ -247,19 +247,19 @@ end
 
 Apply a substitution rule to a tile, producing children.
 """
-function apply_substitution(tile::TileInstance, rule::SubstitutionRule; 
-                            seed::UInt64=GAY_SEED)
+function apply_substitution(tile::TileInstance, rule::SubstitutionRule;
+                            seed::UInt64=JOY_SEED)
     children = TileInstance[]
-    
-    for (i, (typ, rel_pos, rot)) in enumerate(zip(rule.output_types, 
-                                                   rule.output_positions, 
+
+    for (i, (typ, rel_pos, rot)) in enumerate(zip(rule.output_types,
+                                                   rule.output_positions,
                                                    rule.output_rotations))
         # Transform relative position by tile's position and rotation
         cos_θ, sin_θ = cos(tile.rotation), sin(tile.rotation)
         new_x = tile.position[1] + rel_pos[1] * cos_θ - rel_pos[2] * sin_θ
         new_y = tile.position[2] + rel_pos[1] * sin_θ + rel_pos[2] * cos_θ
         new_rot = tile.rotation + rot
-        
+
         child = TileInstance(
             tile.id * 100 + i,  # Hierarchical ID
             typ,
@@ -269,7 +269,7 @@ function apply_substitution(tile::TileInstance, rule::SubstitutionRule;
         )
         push!(children, child)
     end
-    
+
     children
 end
 
@@ -296,7 +296,7 @@ end
 
 Convert free monad to substitution interpretation.
 """
-function free_monad_to_substitution(fm; tile_type::TileType=HatTile(false), seed::UInt64=GAY_SEED)
+function free_monad_to_substitution(fm; tile_type::TileType=HatTile(false), seed::UInt64=JOY_SEED)
     # Interpret free monad as substitution tree
     function build_tree(depth::Int, s::UInt64)
         color = color_from_seed(s)
@@ -313,17 +313,17 @@ function free_monad_to_substitution(fm; tile_type::TileType=HatTile(false), seed
                 [Float64(k) * π/6 for k in 1:n_children],
                 color
             )
-            
+
             children = SubstitutionNode[]
             for i in 1:n_children
                 s_new, _ = splitmix64(s ⊻ UInt64(i))
                 push!(children, build_tree(depth - 1, s_new))
             end
-            
+
             SubstitutionBranch(rule, children, color)
         end
     end
-    
+
     SubstitutionTree(build_tree(fm.depth, seed), fm.depth, seed)
 end
 
@@ -365,10 +365,10 @@ Corresponds to comonad extract + duplicate.
 function inflate!(lattice::TileLattice)
     new_lattice = TileLattice(seed=lattice.seed, level=lattice.level + 1)
     new_lattice.parent_lattice = lattice
-    
+
     # Scale factor (typically golden ratio for Penrose)
     φ = 1.618033988749895
-    
+
     for (id, tile) in lattice.tiles
         # Scale up position
         new_pos = (tile.position[1] * φ, tile.position[2] * φ)
@@ -382,10 +382,10 @@ function inflate!(lattice::TileLattice)
         new_lattice.tiles[id] = new_tile
         new_lattice.fingerprint ⊻= new_tile.seed
     end
-    
+
     # Copy adjacencies
     append!(new_lattice.adjacencies, lattice.adjacencies)
-    
+
     new_lattice
 end
 
@@ -419,23 +419,23 @@ end
 
 Convert cofree comonad to inflation interpretation.
 """
-function cofree_to_inflation(cc; tile_type::TileType=HatTile(false), seed::UInt64=GAY_SEED)
+function cofree_to_inflation(cc; tile_type::TileType=HatTile(false), seed::UInt64=JOY_SEED)
     levels = InflationLevel[]
-    
+
     base_lattice = TileLattice(seed=seed, level=0)
     base_tile = TileInstance(1, tile_type, (0.0, 0.0), 0.0; base_seed=seed)
     base_lattice.tiles[1] = base_tile
     base_lattice.fingerprint = base_tile.seed
-    
+
     head = InflationLevel(0, base_lattice, 1.0, color_from_seed(seed))
-    
+
     current = base_lattice
     for i in 1:cc.stream_length
         current = inflate!(current)
         level_color = color_from_seed(seed ⊻ UInt64(i))
         push!(levels, InflationLevel(i, current, 1.618^i, level_color))
     end
-    
+
     InflationStream(head, levels, seed)
 end
 
@@ -492,19 +492,19 @@ Outcomes = edge types of tile2 that could receive from tile1
 """
 function boundary_hom(tile1::TileInstance, tile2::TileInstance)
     matching_edges = Tuple{Int, Int}[]
-    
+
     for (i, c1) in enumerate(tile1.boundary_colors)
         for (j, c2) in enumerate(tile2.boundary_colors)
             # Create edge colors (primary/secondary based on direction)
             e1 = EdgeColor(c1, color_from_seed(tile1.seed ⊻ UInt64(i * 1000)))
             e2 = EdgeColor(color_from_seed(tile2.seed ⊻ UInt64(j * 1000)), c2)
-            
+
             if boundary_match(e1, e2)
                 push!(matching_edges, (i, j))
             end
         end
     end
-    
+
     (
         domain = tile1.id,
         codomain = tile2.id,
@@ -555,27 +555,27 @@ Create a superposition of tile configurations.
 """
 function superpose_tiles(configs::Vector{TileLattice})
     isempty(configs) && error("Cannot superpose empty configurations")
-    
+
     seed = reduce(⊻, c.seed for c in configs)
     color = color_from_seed(seed)
-    
+
     # Equal amplitudes initially
     amplitudes = fill(1.0 / length(configs), length(configs))
-    
+
     TileSuperposition(configs, amplitudes, seed, color)
 end
 
 """
-    collapse_to_classical(sup::TileSuperposition; seed::UInt64=GAY_SEED) -> TileLattice
+    collapse_to_classical(sup::TileSuperposition; seed::UInt64=JOY_SEED) -> TileLattice
 
 Collapse superposition to a single classical configuration.
 Uses SPI for deterministic "measurement".
 """
-function collapse_to_classical(sup::TileSuperposition; seed::UInt64=GAY_SEED)
+function collapse_to_classical(sup::TileSuperposition; seed::UInt64=JOY_SEED)
     # Use seed to deterministically select configuration
     r, _ = splitmix64(seed ⊻ sup.seed)
     p = (r & 0xFFFF) / 65535.0
-    
+
     # Sample from cumulative distribution
     cumsum = 0.0
     for (i, amp) in enumerate(sup.amplitudes)
@@ -584,7 +584,7 @@ function collapse_to_classical(sup::TileSuperposition; seed::UInt64=GAY_SEED)
             return sup.configurations[i]
         end
     end
-    
+
     # Fallback
     sup.configurations[end]
 end
@@ -609,7 +609,7 @@ function TileGraph(lattice::TileLattice)
     tiles = collect(values(lattice.tiles))
     n = length(tiles)
     id_to_idx = Dict(t.id => i for (i, t) in enumerate(tiles))
-    
+
     adj = [Int64[] for _ in 1:n]
     for (t1, t2, _) in lattice.adjacencies
         if haskey(id_to_idx, t1) && haskey(id_to_idx, t2)
@@ -618,9 +618,9 @@ function TileGraph(lattice::TileLattice)
             push!(adj[j], i)
         end
     end
-    
+
     colors = [t.color for t in tiles]
-    
+
     TileGraph(n, adj, colors)
 end
 
@@ -632,15 +632,15 @@ Gap > 0 implies expander properties and fast mixing.
 """
 function spectral_gap(g::TileGraph)
     g.n_vertices == 0 && return 0.0
-    
+
     # Power iteration to estimate second eigenvalue
     n = g.n_vertices
     v = randn(n)
     v ./= sqrt(sum(v.^2))
-    
+
     # Project out first eigenvector (all ones for regular graph)
     ones_vec = fill(1.0/sqrt(n), n)
-    
+
     for _ in 1:100
         # Matrix-vector multiply (normalized Laplacian style)
         new_v = zeros(n)
@@ -653,16 +653,16 @@ function spectral_gap(g::TileGraph)
                 new_v[i] += v[j] / sqrt(deg * deg_j)
             end
         end
-        
+
         # Project out first eigenvector
         new_v .-= dot(new_v, ones_vec) .* ones_vec
-        
+
         # Normalize
         norm = sqrt(sum(new_v.^2))
         norm < 1e-10 && break
         v = new_v ./ norm
     end
-    
+
     # Compute Rayleigh quotient
     Av = zeros(n)
     for i in 1:n
@@ -674,7 +674,7 @@ function spectral_gap(g::TileGraph)
             Av[i] += v[j] / sqrt(deg * deg_j)
         end
     end
-    
+
     λ2 = dot(v, Av)
     1.0 - abs(λ2)  # Gap = 1 - |λ₂|
 end
@@ -703,22 +703,22 @@ Higher = more aperiodic (no repeating patterns).
 function aperiodicity_measure(lattice::TileLattice)
     n = length(lattice.tiles)
     n < 2 && return 1.0
-    
+
     # Check for translation invariance violations
     tiles = collect(values(lattice.tiles))
-    
+
     # Sample random translation vectors
     violations = 0
     tests = 0
-    
+
     for i in 1:min(n, 20)
         for j in (i+1):min(n, 20)
             t1, t2 = tiles[i], tiles[j]
-            
+
             # Translation vector
             dx = t2.position[1] - t1.position[1]
             dy = t2.position[2] - t1.position[2]
-            
+
             # Check if this translation maps other tiles correctly
             matches = 0
             for t in tiles
@@ -732,7 +732,7 @@ function aperiodicity_measure(lattice::TileLattice)
                     end
                 end
             end
-            
+
             # If translation maps most tiles, that's periodic
             if matches > n * 0.9
                 violations += 1
@@ -740,7 +740,7 @@ function aperiodicity_measure(lattice::TileLattice)
             tests += 1
         end
     end
-    
+
     tests == 0 && return 1.0
     1.0 - violations / tests
 end
@@ -758,17 +758,17 @@ struct OrgTileCorrespondence
     # Substitution ↔ FreeMonad
     substitution_tree::SubstitutionTree
     free_monad_depth::Int
-    
+
     # Inflation ↔ CofreeComonad
     inflation_stream::InflationStream
     cofree_stream_length::Int
-    
+
     # Boundary ↔ InternalHom
     boundary_matches::Vector{Tuple{Int64, Int64}}
-    
+
     # Superposition ↔ MonoidalSum
     tile_superposition::Union{TileSuperposition, Nothing}
-    
+
     seed::UInt64
 end
 
@@ -788,11 +788,11 @@ function tile_to_agent(tile::TileInstance)
 end
 
 """
-    agent_to_tile(agent; seed::UInt64=GAY_SEED)
+    agent_to_tile(agent; seed::UInt64=JOY_SEED)
 
 Convert an "agent" to a tile.
 """
-function agent_to_tile(agent; seed::UInt64=GAY_SEED)
+function agent_to_tile(agent; seed::UInt64=JOY_SEED)
     TileInstance(
         agent.id,
         HatTile(false),  # Default tile type
@@ -834,18 +834,18 @@ end
 # Demo
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_tile_acset()
+function world_tile_acset()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║  TileACSet: Aperiodic Tilings as Attributed C-Sets                        ║")
     println("║  Geometric Realization of Org Monad: Substitution, Inflation, Boundary    ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # ─── Create Tile Lattice ───
     println("─── TileLattice: Hat Monotile Tiling ───")
-    lattice = TileLattice(seed=GAY_SEED, level=0)
-    
+    lattice = TileLattice(seed=JOY_SEED, level=0)
+
     # Add tiles in a cluster
     for i in 1:5
         for j in 1:5
@@ -862,7 +862,7 @@ function demo_tile_acset()
             lattice.fingerprint ⊻= tile.seed
         end
     end
-    
+
     # Add adjacencies
     for i in 1:5
         for j in 1:4
@@ -874,12 +874,12 @@ function demo_tile_acset()
             push!(lattice.adjacencies, (i * 10 + j, (i + 1) * 10 + j, 2))
         end
     end
-    
+
     println("  Tiles: $(length(lattice.tiles))")
     println("  Adjacencies: $(length(lattice.adjacencies))")
     println("  Fingerprint: 0x$(string(lattice.fingerprint, base=16))")
     println("  Level: $(lattice.level)")
-    
+
     # Show some tile colors
     for id in [11, 22, 33]
         if haskey(lattice.tiles, id)
@@ -889,49 +889,49 @@ function demo_tile_acset()
         end
     end
     println()
-    
+
     # ─── Substitution as Free Monad ───
     println("─── Substitution ↔ Free Monad 𝔪 ───")
-    
+
     base_tile = lattice.tiles[11]
     rule = SubstitutionRule(
         HatTile(false),
         [HatTile(false), HatTile(true), HatTile(false), HatTile(true)],
         [(0.0, 0.0), (0.5, 0.0), (0.0, 0.5), (0.5, 0.5)],
         [0.0, π/3, 2π/3, π],
-        color_from_seed(GAY_SEED)
+        color_from_seed(JOY_SEED)
     )
-    
-    children = apply_substitution(base_tile, rule; seed=GAY_SEED)
+
+    children = apply_substitution(base_tile, rule; seed=JOY_SEED)
     println("  Substitution: 1 hat → $(length(children)) children")
     for (i, child) in enumerate(children)
         println("    Child $i: pos=$(round.(child.position, digits=2)), reflected=$(child.tile_type.reflected)")
     end
-    
-    sub_tree = free_monad_to_substitution((depth=2,); tile_type=HatTile(false), seed=GAY_SEED)
+
+    sub_tree = free_monad_to_substitution((depth=2,); tile_type=HatTile(false), seed=JOY_SEED)
     println("  SubstitutionTree depth: $(sub_tree.depth)")
     fm_info = substitution_to_free_monad(sub_tree)
     println("  Correspondence: $(fm_info.structure)")
     println()
-    
+
     # ─── Inflation as Cofree Comonad ───
     println("─── Inflation ↔ Cofree Comonad 𝔠 ───")
-    
+
     inflated = inflate!(lattice)
     println("  Original level: $(lattice.level)")
     println("  Inflated level: $(inflated.level)")
     println("  Inflated tiles: $(length(inflated.tiles))")
-    
+
     # Create inflation stream
-    stream = cofree_to_inflation((stream_length=3,); tile_type=HatTile(false), seed=GAY_SEED)
+    stream = cofree_to_inflation((stream_length=3,); tile_type=HatTile(false), seed=JOY_SEED)
     println("  InflationStream: $(1 + length(stream.tail)) levels")
     cc_info = inflation_to_cofree(stream)
     println("  Correspondence: $(cc_info.structure)")
     println()
-    
+
     # ─── Boundary Matching as Internal Hom ───
     println("─── Boundary Matching ↔ Internal Hom [-,-] ───")
-    
+
     if length(lattice.tiles) >= 2
         t1 = lattice.tiles[11]
         t2 = lattice.tiles[12]
@@ -939,61 +939,61 @@ function demo_tile_acset()
         println("  Tile $(hom.domain) → Tile $(hom.codomain)")
         println("  Matching edges: $(length(hom.matches))")
         println("  Correspondence: $(hom.structure)")
-        
+
         tasks = tasks_forward(t1)
         outcomes = outcomes_backward(t2)
         println("  Tasks forward: $(length(tasks)) edges")
         println("  Outcomes backward: $(length(outcomes)) edges")
     end
     println()
-    
+
     # ─── Tile Superposition as Monoidal ∨ ───
     println("─── Tile Superposition ↔ Monoidal ∨ ───")
-    
-    config1 = TileLattice(seed=GAY_SEED, level=0)
-    config2 = TileLattice(seed=GAY_SEED ⊻ UInt64(42), level=0)
-    
+
+    config1 = TileLattice(seed=JOY_SEED, level=0)
+    config2 = TileLattice(seed=JOY_SEED ⊻ UInt64(42), level=0)
+
     # Add different tiles to each config
     config1.tiles[1] = TileInstance(1, HatTile(false), (0.0, 0.0), 0.0; base_seed=config1.seed)
     config2.tiles[1] = TileInstance(1, HatTile(true), (0.5, 0.5), π/6; base_seed=config2.seed)
-    
+
     sup = superpose_tiles([config1, config2])
     println("  Superposition of $(length(sup.configurations)) configurations")
     println("  Amplitudes: $(round.(sup.amplitudes, digits=3))")
     println("  Superposition color: RGB($(round(sup.color.r, digits=2)), $(round(sup.color.g, digits=2)), $(round(sup.color.b, digits=2)))")
-    
+
     collapsed = collapse_to_classical(sup)
     println("  Collapsed to configuration with seed: 0x$(string(collapsed.seed, base=16))")
     println()
-    
+
     # ─── Spectral Properties ───
     println("─── Spectral Properties ───")
-    
+
     graph = TileGraph(lattice)
     gap = spectral_gap(graph)
     mix_time = mixing_time(gap, graph.n_vertices)
     aperiod = aperiodicity_measure(lattice)
-    
+
     println("  Graph: $(graph.n_vertices) vertices")
     println("  Spectral gap: $(round(gap, digits=4))")
     println("  Mixing time: $(round(mix_time, digits=2))")
     println("  Aperiodicity: $(round(aperiod, digits=4))")
     println()
-    
+
     (lattice=lattice, inflated=inflated, stream=stream, superposition=sup, graph=graph)
 end
 
-function demo_org_tiling()
+function world_org_tiling()
     println()
     println("═══════════════════════════════════════════════════════════════════════════")
     println("  ORG MONAD ↔ TILING CORRESPONDENCE")
     println("═══════════════════════════════════════════════════════════════════════════")
     println()
-    
+
     println("─── The Correspondences ───")
     println()
     println("  ┌────────────────────────┬────────────────────────┬─────────────────────┐")
-    println("  │ TileACSet              │ GayACSet               │ Org Monad           │")
+    println("  │ TileACSet              │ JoyACSet               │ Org Monad           │")
     println("  ├────────────────────────┼────────────────────────┼─────────────────────┤")
     println("  │ Tile (cell)            │ Vertex (object)        │ Agent               │")
     println("  │ Adjacency (gluing)     │ Edge (morphism)        │ Delegation edge     │")
@@ -1006,7 +1006,7 @@ function demo_org_tiling()
     println("  │ Aperiodicity           │ Derangeability        │ No fixed points     │")
     println("  └────────────────────────┴────────────────────────┴─────────────────────┘")
     println()
-    
+
     println("─── Key Insight ───")
     println("  Tilings are GEOMETRIC PROOFS of the Org monad structure.")
     println("  The aperiodic hat monotile demonstrates y² → 𝔪_{y²∨y²∨y²}:")
@@ -1015,7 +1015,7 @@ function demo_org_tiling()
     println("    • Boundary matching = tie-breaker resolution")
     println("    • Aperiodicity = no fixed points (derangeable)")
     println()
-    
+
     println("─── Mathematical Structure ───")
     println("  Org_𝔪^♯(p; q₁,...,qₖ) := 𝔠_{[p, 𝔪_{q₁∨...∨qₖ}]}")
     println()
@@ -1027,7 +1027,7 @@ function demo_org_tiling()
     println("    [-,-]      = boundary matching (task↔outcome)")
     println("    𝔠          = inflation stream (temporal)")
     println()
-    
+
     return nothing
 end
 

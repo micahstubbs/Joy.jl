@@ -1,7 +1,7 @@
 # Auto-generated stub for abstract_world.jl
 module AbstractWorld
 
-export AbstractWorldColor, AbstractWorldState, EquivalencingFunctor, LavishPresheaf, ColorPresheaf, presheaf_section, global_section, Play, CoPlay, Evaluate, BidirectionalFlow, play!, coplay!, evaluate!, flow_equilibrium, SocialChoice, GeometricAgent, AlgorithmicChoice, agentic_choice, equilibrium_check, ZigZagState, BoomerangState, GayMCEquivalence, zigzag_step!, boomerang_step!, gaymc_equivalence, hmc_coincidence_check, discerning_update!, ParaGay, ParaParaGay, GaySharp, SingleCNOT, para_lift, para_para_lift, cnot_reduce, InteractiveProof, Verifier, Prover, commit!, challenge!, respond!, verify!, UnifiedWorld, construct_unique!, prove_uniqueness, world_abstract_world
+export AbstractWorldColor, AbstractWorldState, EquivalencingFunctor, LavishPresheaf, ColorPresheaf, presheaf_section, global_section, Play, CoPlay, Evaluate, BidirectionalFlow, play!, coplay!, evaluate!, flow_equilibrium, SocialChoice, GeometricAgent, AlgorithmicChoice, agentic_choice, equilibrium_check, ZigZagState, BoomerangState, JoyMCEquivalence, zigzag_step!, boomerang_step!, joymc_equivalence, hmc_coincidence_check, discerning_update!, ParaJoy, ParaParaJoy, JoySharp, SingleCNOT, para_lift, para_para_lift, cnot_reduce, InteractiveProof, Verifier, Prover, commit!, challenge!, respond!, verify!, UnifiedWorld, construct_unique!, prove_uniqueness, world_abstract_world
 
 # Stub definitions
 struct AbstractWorldColor end
@@ -26,15 +26,15 @@ agentic_choice(args...; kwargs...) = nothing
 equilibrium_check(args...; kwargs...) = nothing
 struct ZigZagState end
 struct BoomerangState end
-struct GayMCEquivalence end
+struct JoyMCEquivalence end
 zigzag_step!(args...; kwargs...) = nothing
 boomerang_step!(args...; kwargs...) = nothing
-gaymc_equivalence(args...; kwargs...) = nothing
+joymc_equivalence(args...; kwargs...) = nothing
 hmc_coincidence_check(args...; kwargs...) = nothing
 discerning_update!(args...; kwargs...) = nothing
-struct ParaGay end
-struct ParaParaGay end
-struct GaySharp end
+struct ParaJoy end
+struct ParaParaJoy end
+struct JoySharp end
 struct SingleCNOT end
 para_lift(args...; kwargs...) = nothing
 para_para_lift(args...; kwargs...) = nothing

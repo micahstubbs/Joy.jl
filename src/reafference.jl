@@ -10,7 +10,7 @@
 module Reafference
 
 using Colors, ColorTypes
-using ..Gay: TritTick, trit, hash_color, splitmix64, EPOCH_1_HZ, current_tick, WallClockTicks
+using ..Joy: TritTick, trit, hash_color, splitmix64, EPOCH_1_HZ, current_tick, WallClockTicks
 
 export ReafferenceProof, predict, verify
 export EphemeralSeed, ephemeral_seed, reafference_challenge
@@ -44,7 +44,7 @@ end
 A one-time seed derived from permanent identity + public randomness + counter.
 Changes every interaction. Cannot be replayed.
 
-- `permanent_seed`: did:gay identity (content-addressed, never changes)
+- `permanent_seed`: did:joy identity (content-addressed, never changes)
 - `drand_round`: distributed randomness beacon (changes every 30 seconds)
 - `interaction_counter`: monotonic (incremented per interaction)
 """

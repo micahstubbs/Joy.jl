@@ -1,4 +1,4 @@
-# Gay.jl Binary Analysis: Growing the Gay Binary
+# Joy.jl Binary Analysis: Growing the Joy Binary
 #
 # Enhanced binary analysis combining:
 # - Radare2 MCP for disassembly, decompilation, xrefs
@@ -12,7 +12,7 @@
 # - Peirce's semiotic triangle: binary → sign → interpretant
 # - Heisenberg exchange: XOR parity for parallel CFG analysis
 
-export GayBinary, BinaryAnalysis, ASTHash, FunctionSignature
+export JoyBinary, BinaryAnalysis, ASTHash, FunctionSignature
 export analyze_binary!, parse_pseudocode, hash_ast_primes
 export abduce_function_match, abduce_binary_seed
 export render_cfg_graph, render_call_graph
@@ -71,30 +71,30 @@ struct ASTHash
 end
 
 """
-    hash_ast_primes(nodes::Vector{Symbol}; seed=GAY_SEED) -> ASTHash
+    hash_ast_primes(nodes::Vector{Symbol}; seed=JOY_SEED) -> ASTHash
 
 Compute AST hash from node type sequence.
 Product of primes is invariant to some code transformations.
 """
-function hash_ast_primes(nodes::Vector{Symbol}; seed::Integer=GAY_SEED)
+function hash_ast_primes(nodes::Vector{Symbol}; seed::Integer=JOY_SEED)
     product = UInt64(1)
     call_count = 0
     branch_count = 0
-    
+
     for node in nodes
         prime = get(AST_PRIMES, node, UInt64(127))  # Default prime for unknown
         product = (product * prime) % (UInt64(1) << 63)  # Prevent overflow
-        
+
         if node == :call_expression
             call_count += 1
         elseif node in [:if_statement, :switch_statement, :while_statement, :for_statement]
             branch_count += 1
         end
     end
-    
+
     # Color from hash
     color = color_at(Int(product % 0xFFFF), SRGB(); seed=UInt64(seed))
-    
+
     ASTHash(product, length(nodes), 0, call_count, branch_count, color)
 end
 
@@ -112,17 +112,17 @@ struct FunctionSignature
     address::UInt64
     name::Union{String, Nothing}
     size::Int
-    
+
     # Hashes for matching
     ast_hash::Union{ASTHash, Nothing}       # AST prime product
     bytes_hash::Union{UInt64, Nothing}      # First N bytes hash
     constants_hash::Union{UInt64, Nothing}  # Referenced constants
     strings_hash::Union{UInt64, Nothing}    # Referenced strings
-    
+
     # Metrics
     cyclomatic::Int                         # Cyclomatic complexity
     basic_blocks::Int                       # Number of basic blocks
-    
+
     # SPI coloring
     color::RGB
     spin::Int  # ±1 based on address parity
@@ -140,17 +140,17 @@ function function_signature(addr::UInt64, name::Union{String,Nothing}, size::Int
                            strings::Vector{String}=String[])
     # AST hash if nodes provided
     ast_hash = isnothing(ast_nodes) ? nothing : hash_ast_primes(ast_nodes; seed=seed)
-    
+
     # Constants hash via FNV-1a
     constants_hash = isempty(constants) ? nothing : fnv1a_hash(constants)
-    
+
     # Strings hash
     strings_hash = isempty(strings) ? nothing : fnv1a_hash(strings)
-    
+
     # Color and spin
     color = r2_color_at(addr; seed=seed)
     spin = (addr & 1) == 0 ? 1 : -1
-    
+
     FunctionSignature(
         addr, name, size,
         ast_hash, nothing, constants_hash, strings_hash,
@@ -192,46 +192,46 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    GayBinary
+    JoyBinary
 
 Complete binary analysis with SPI coloring throughout.
-The "gay binary" - a colored, signed, abducible representation.
+The "joy binary" - a colored, signed, abducible representation.
 """
-mutable struct GayBinary
+mutable struct JoyBinary
     path::String
     seed::UInt64
-    
+
     # Core analysis
     functions::Dict{UInt64, FunctionSignature}
     xrefs::Vector{ColoredXref}
     strings::Vector{Tuple{UInt64, String, RGB}}
-    
+
     # Derived data
     call_graph::Dict{UInt64, Vector{UInt64}}  # caller → callees
     cfg_blocks::Dict{UInt64, Vector{ColoredBlock}}  # func → blocks
-    
+
     # Abduction state
-    abducer::GayAbducer
+    abducer::JoyAbducer
     inferred_patterns::Vector{Symbol}
-    
+
     # Analysis level
     level::Int  # 0=headers, 1=symbols, 2=functions, 3=xrefs, 4=deep
 end
 
 """
-    GayBinary(path; seed=R2_SEED)
+    JoyBinary(path; seed=R2_SEED)
 
 Create empty binary analysis container.
 """
-function GayBinary(path::String; seed::Integer=R2_SEED)
-    GayBinary(
+function JoyBinary(path::String; seed::Integer=R2_SEED)
+    JoyBinary(
         path, UInt64(seed),
         Dict{UInt64, FunctionSignature}(),
         ColoredXref[],
         Tuple{UInt64, String, RGB}[],
         Dict{UInt64, Vector{UInt64}}(),
         Dict{UInt64, Vector{ColoredBlock}}(),
-        GayAbducer(),
+        JoyAbducer(),
         Symbol[],
         0
     )
@@ -252,7 +252,7 @@ Full implementation would use tree-sitter-c via TreeSitter.jl or MCP.
 """
 function parse_pseudocode(code::String)
     nodes = Symbol[]
-    
+
     # Control flow patterns
     for m in eachmatch(r"\bif\s*\(", code)
         push!(nodes, :if_statement)
@@ -284,7 +284,7 @@ function parse_pseudocode(code::String)
     for m in eachmatch(r"\bgoto\b", code)
         push!(nodes, :goto_statement)
     end
-    
+
     # Expressions
     for m in eachmatch(r"\w+\s*\([^)]*\)\s*[;{]", code)  # Function calls
         push!(nodes, :call_expression)
@@ -295,7 +295,7 @@ function parse_pseudocode(code::String)
     for m in eachmatch(r"\w+\s*=\s*[^=]", code)  # Simple assignment
         push!(nodes, :assignment_expression)
     end
-    
+
     # Literals
     for m in eachmatch(r"\"[^\"]*\"", code)
         push!(nodes, :string_literal)
@@ -306,7 +306,7 @@ function parse_pseudocode(code::String)
     for m in eachmatch(r"\b\d+\b", code)
         push!(nodes, :number_literal)
     end
-    
+
     return nodes
 end
 
@@ -327,15 +327,15 @@ function parse_pseudocode_with_treesitter(code::String, mcp_query_fn::Function)
     (call_expression) @call
     (assignment_expression) @assign
     """
-    
+
     results = mcp_query_fn(code, "c", query)
-    
+
     # Convert results to symbols
     nodes = Symbol[]
     for (capture_name, _) in results
         push!(nodes, Symbol(replace(capture_name, "@" => "") * "_statement"))
     end
-    
+
     return nodes
 end
 
@@ -352,20 +352,20 @@ Returns 0.0 to 1.0 (1.0 = identical).
 function abduce_function_match(sig1::FunctionSignature, sig2::FunctionSignature)
     score = 0.0
     weight_sum = 0.0
-    
+
     # AST hash match (highest weight)
     if !isnothing(sig1.ast_hash) && !isnothing(sig2.ast_hash)
         if sig1.ast_hash.prime_product == sig2.ast_hash.prime_product
             score += 0.5  # 50% weight for AST match
         else
             # Partial match based on node counts
-            node_sim = 1.0 - abs(sig1.ast_hash.node_count - sig2.ast_hash.node_count) / 
+            node_sim = 1.0 - abs(sig1.ast_hash.node_count - sig2.ast_hash.node_count) /
                             max(sig1.ast_hash.node_count, sig2.ast_hash.node_count, 1)
             score += 0.2 * node_sim
         end
         weight_sum += 0.5
     end
-    
+
     # Constants hash
     if !isnothing(sig1.constants_hash) && !isnothing(sig2.constants_hash)
         if sig1.constants_hash == sig2.constants_hash
@@ -373,7 +373,7 @@ function abduce_function_match(sig1::FunctionSignature, sig2::FunctionSignature)
         end
         weight_sum += 0.25
     end
-    
+
     # Strings hash
     if !isnothing(sig1.strings_hash) && !isnothing(sig2.strings_hash)
         if sig1.strings_hash == sig2.strings_hash
@@ -381,32 +381,32 @@ function abduce_function_match(sig1::FunctionSignature, sig2::FunctionSignature)
         end
         weight_sum += 0.15
     end
-    
+
     # Size similarity
     size_sim = 1.0 - abs(sig1.size - sig2.size) / max(sig1.size, sig2.size, 1)
     score += 0.1 * size_sim
     weight_sum += 0.1
-    
+
     return weight_sum > 0 ? score / weight_sum : 0.0
 end
 
 """
-    abduce_binary_seed(binary::GayBinary, reference_colors)
+    abduce_binary_seed(binary::JoyBinary, reference_colors)
 
 Infer the seed used to color a binary by matching against known function colors.
 """
-function abduce_binary_seed(binary::GayBinary, reference_colors::Vector{<:Tuple{UInt64, <:Any}})
-    abducer = GayAbducer()
-    
+function abduce_binary_seed(binary::JoyBinary, reference_colors::Vector{<:Tuple{UInt64, <:Any}})
+    abducer = JoyAbducer()
+
     for (addr, expected_color) in reference_colors
         # Convert address to index
         idx = Int(addr % 0xFFFF)
         register_observation!(abducer, expected_color; index=idx)
     end
-    
+
     inferred_seed = infer_seed(abducer)
     binary.abducer = abducer
-    
+
     return (inferred_seed, abducer.confidence)
 end
 
@@ -415,31 +415,31 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    render_call_graph(binary::GayBinary; max_nodes=50) -> String
+    render_call_graph(binary::JoyBinary; max_nodes=50) -> String
 
 Render call graph as Mermaid diagram with SPI colors.
 """
-function render_call_graph(binary::GayBinary; max_nodes::Int=50)
+function render_call_graph(binary::JoyBinary; max_nodes::Int=50)
     lines = ["graph TD"]
-    
+
     node_count = 0
     for (caller, callees) in binary.call_graph
         node_count >= max_nodes && break
-        
+
         caller_sig = get(binary.functions, caller, nothing)
-        caller_name = isnothing(caller_sig) ? "sub_$(string(caller, base=16))" : 
+        caller_name = isnothing(caller_sig) ? "sub_$(string(caller, base=16))" :
                       something(caller_sig.name, "sub_$(string(caller, base=16))")
-        
+
         for callee in callees
             callee_sig = get(binary.functions, callee, nothing)
-            callee_name = isnothing(callee_sig) ? "sub_$(string(callee, base=16))" : 
+            callee_name = isnothing(callee_sig) ? "sub_$(string(callee, base=16))" :
                           something(callee_sig.name, "sub_$(string(callee, base=16))")
-            
+
             push!(lines, "    $(caller_name) --> $(callee_name)")
             node_count += 1
         end
     end
-    
+
     return join(lines, "\n")
 end
 
@@ -450,22 +450,22 @@ Render CFG as Mermaid diagram with checkerboard coloring.
 """
 function render_cfg_graph(blocks::Vector{ColoredBlock}; func_name::String="function")
     lines = ["graph TD", "    subgraph $(func_name)"]
-    
+
     for block in blocks
         addr_str = string(block.address, base=16)
         parity_class = block.parity == 0 ? "even" : "odd"
         push!(lines, "    bb_$(addr_str)[\"0x$(addr_str)\"]:::$(parity_class)")
-        
+
         for succ in block.successors
             succ_str = string(succ, base=16)
             push!(lines, "    bb_$(addr_str) --> bb_$(succ_str)")
         end
     end
-    
+
     push!(lines, "    end")
     push!(lines, "    classDef even fill:#4a9,stroke:#2a7,color:#fff")
     push!(lines, "    classDef odd fill:#a49,stroke:#72a,color:#fff")
-    
+
     return join(lines, "\n")
 end
 
@@ -516,7 +516,7 @@ function world_binary_analysis(; seed::UInt64=UInt64(0xDEADBEEF))
 
     similarity = abduce_function_match(sig1, sig2)
 
-    binary = GayBinary("/example/binary"; seed=seed)
+    binary = JoyBinary("/example/binary"; seed=seed)
     reference = [
         (UInt64(0x401000), r2_color_at(UInt64(0x401000); seed=seed)),
         (UInt64(0x401100), r2_color_at(UInt64(0x401100); seed=seed)),

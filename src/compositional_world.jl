@@ -1,6 +1,6 @@
 # compositional_world.jl - Bridge to Topos Institute's Compositional World-Modeling Research Program
 #
-# Maps the Gay.jl SPI tower to davidad/Owen Lynch's vision for category-theoretic
+# Maps the Joy.jl SPI tower to davidad/Owen Lynch's vision for category-theoretic
 # modeling of complex systems. The tower layers correspond to different aspects
 # of the 8 system properties they identify.
 #
@@ -148,7 +148,7 @@ struct DynamicalDoctrine
 end
 
 """
-Doctrines implemented in the Gay.jl tower.
+Doctrines implemented in the Joy.jl tower.
 """
 const DOCTRINES = [
     DynamicalDoctrine(
@@ -252,16 +252,16 @@ end
 function CompositionalBridge(src::Int, tgt::Int, adapter::Symbol)
     src_idx = findfirst(d -> d.tower_layer == src, DOCTRINES)
     tgt_idx = findfirst(d -> d.tower_layer == tgt, DOCTRINES)
-    
+
     src_name = isnothing(src_idx) ? Symbol("layer_$src") : DOCTRINES[src_idx].name
     tgt_name = isnothing(tgt_idx) ? Symbol("layer_$tgt") : DOCTRINES[tgt_idx].name
-    
+
     src_fp = isnothing(src_idx) ? UInt64(src) : DOCTRINES[src_idx].fingerprint
     tgt_fp = isnothing(tgt_idx) ? UInt64(tgt) : DOCTRINES[tgt_idx].fingerprint
-    
+
     fp = xor(src_fp, tgt_fp)
     fp = xor(fp, hash(adapter))
-    
+
     CompositionalBridge(src, tgt, src_name, tgt_name, adapter, fp)
 end
 
@@ -297,52 +297,52 @@ end
     world_compositional_world(; verbose=true)
 
 Demonstrate the bridge between Topos compositional world-modeling
-research program and the Gay.jl SPI tower.
+research program and the Joy.jl SPI tower.
 """
 function world_compositional_world(; verbose=true)
     verbose && println()
     verbose && println("🌍 Compositional World-Modeling Bridge")
     verbose && println("═" ^ 65)
     verbose && println()
-    verbose && println("Connecting davidad/Owen Lynch's research program to Gay.jl tower")
+    verbose && println("Connecting davidad/Owen Lynch's research program to Joy.jl tower")
     verbose && println("Reference: topos.institute/blog/2023-06-15-compositional-world-modeling/")
-    
+
     # Show the 8 system properties
     verbose && println("\n📋 The 8 System Properties → Tower Layers:")
     verbose && println("─" ^ 65)
-    
+
     for sp in SYSTEM_PROPERTIES
         layers = join(sp.tower_layers, ",")
         verbose && println("  $(rpad(sp.name, 20)) → Layer(s) $(rpad(layers, 6)) │ $(sp.category_concept)")
     end
-    
+
     # Show doctrines
     verbose && println("\n📐 Dynamical Systems Doctrines (Myers 2022):")
     verbose && println("─" ^ 65)
-    
+
     for d in DOCTRINES
         verbose && println("  Layer $(d.tower_layer): $(rpad(d.name, 18)) │ $(d.system_type[1:min(40, end)])")
     end
-    
+
     # Demonstrate compositional bridges
     verbose && println("\n🌉 Compositional Bridges (cross-layer adapters):")
     verbose && println("─" ^ 65)
-    
+
     bridges = [
         CompositionalBridge(0, 3, :functor),      # Concept → Traced
         CompositionalBridge(3, 6, :adjunction),   # Traced → Kripke
         CompositionalBridge(6, 9, :natural_transformation), # Kripke → Probability
         CompositionalBridge(9, 11, :functor),     # Probability → Synthetic
     ]
-    
+
     for b in bridges
         verbose && println("  $(b.source_doctrine) ──$(b.adapter_type)──▶ $(b.target_doctrine)")
     end
-    
+
     # Compute collective fingerprint
     result = compose_systems(bridges)
     verbose && println("\n  Collective fingerprint: $(string(result.fingerprint, base=16))")
-    
+
     # The Big Tent conjecture
     verbose && println("\n🎪 The Big Tent Conjecture:")
     verbose && println("─" ^ 65)
@@ -350,27 +350,27 @@ function world_compositional_world(; verbose=true)
     verbose && println("   semantics for [all system types] and enables nontrivial")
     verbose && println("   forms of composition between them.\"")
     verbose && println()
-    verbose && println("  Gay.jl tower attempt: 12 layers with XOR-based SPI guarantee")
+    verbose && println("  Joy.jl tower attempt: 12 layers with XOR-based SPI guarantee")
     verbose && println("  ├─ Layers 0-2:  Compositional semantics (concept tensor)")
     verbose && println("  ├─ Layers 3-5:  Open systems (traced, tensor, two-monad)")
     verbose && println("  ├─ Layers 6-8:  Modal/sheaf (Kripke, □◇, local→global)")
     verbose && println("  └─ Layers 9-11: Probabilistic (Giry, random topos, synthetic)")
-    
+
     # Behavioral approach demonstration
     verbose && println("\n📊 Behavioral Approach: Intersection Composition")
     verbose && println("─" ^ 65)
-    
+
     behaviors = [
         UInt64(0xdeadbeef),
         UInt64(0xcafebabe),
         UInt64(0x12345678),
     ]
-    
+
     intersection_fp = behavioral_intersection(behaviors)
     verbose && println("  System behaviors: $(join(string.(behaviors, base=16), ", "))")
     verbose && println("  Intersection (XOR): $(string(intersection_fp, base=16))")
     verbose && println("  (Order-independent due to XOR commutativity)")
-    
+
     # Key insight
     verbose && println("\n💡 Key Insight:")
     verbose && println("─" ^ 65)
@@ -381,11 +381,11 @@ function world_compositional_world(; verbose=true)
     verbose && println("  XOR fingerprints = behavioral equivalence classes")
     verbose && println("  Order independence = commutativity of system composition")
     verbose && println("  Tower layers = different ontologies with formal adapters")
-    
+
     # Doctrine fingerprint
     all_fp = doctrine_fingerprint(DOCTRINES)
     verbose && println("\n🔐 All-Doctrine Fingerprint: $(string(all_fp, base=16))")
-    
+
     return (
         properties=SYSTEM_PROPERTIES,
         doctrines=DOCTRINES,

@@ -1,6 +1,6 @@
 # Black Hole Imaging
 
-Gay.jl includes a black hole visualization demo inspired by [Comrade.jl](https://github.com/ptiede/Comrade.jl), the Julia package used by the Event Horizon Telescope collaboration.
+Joy.jl includes a black hole visualization demo inspired by [Comrade.jl](https://github.com/ptiede/Comrade.jl), the Julia package used by the Event Horizon Telescope collaboration.
 
 ## Running the Demo
 
@@ -38,7 +38,7 @@ This creates the characteristic **crescent** shape seen in EHT images.
 ## Model Components
 
 ```julia
-gay_seed!(1337)
+joy_seed!(1337)
 
 # n=1 ring (direct emission)
 ring1 = comrade_ring(0.8, 0.15)
@@ -94,4 +94,4 @@ The Event Horizon Telescope captured the first image of a black hole (M87*) in 2
 2. **Photon ring**: Bright ring of light bent around the black hole
 3. **Asymmetry**: Doppler boosting makes one side brighter
 
-Gay.jl's sky models provide a simplified but visually accurate representation of these features with deterministic, reproducible colors.
+Joy.jl's sky models provide a simplified but visually accurate representation of these features with deterministic, reproducible colors.

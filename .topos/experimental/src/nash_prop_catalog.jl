@@ -1,17 +1,17 @@
-# nash_prop_catalog.jl - Catalog of Gay Seeds within NashProp Framework
-# 
+# nash_prop_catalog.jl - Catalog of Joy Seeds within NashProp Framework
+#
 # THEORETICAL FOUNDATION:
 # - 2-Monad Galois Connection: adjunction between Event ⊣ Color monads
-# - Geometric Morphism: (f*, f_*) : Sh(Color) → Sh(Event) 
+# - Geometric Morphism: (f*, f_*) : Sh(Color) → Sh(Event)
 # - NashProp: game-theoretic propositions verified by equilibrium conditions
 #
 # This catalog indexes amp threads by:
-# 1. Gay seed used
+# 1. Joy seed used
 # 2. Categorical structure (Galois connection, geometric morphism, monad)
 # 3. CRDT type (if applicable)
 # 4. NashProp (equilibrium condition)
 
-export GaySeedCatalog, NashProp, GeometricMorphism, TwoMonadGalois
+export JoySeedCatalog, NashProp, GeometricMorphism, TwoMonadGalois
 export catalog_from_threads, verify_morphism, nash_equilibrium_check
 
 using Dates
@@ -20,7 +20,7 @@ using Dates
 # Constants
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = 0x6761795f636f6c6f          # "gay_colo"
+const JOY_SEED = 0x6761795f636f6c6f          # "joy_colo"
 const GOLDEN = 0x9e3779b97f4a7c15
 const MASK64 = 0xffffffffffffffff
 
@@ -42,9 +42,9 @@ end
 
 A game-theoretic proposition verified by equilibrium conditions.
 
-In the Gay.jl context:
+In the Joy.jl context:
 - Players = threads (or peers)
-- Strategies = color choices (from gay seed)
+- Strategies = color choices (from joy seed)
 - Payoff = synergy score (1 / (1 + σ_H / 60))
 - Equilibrium = no player can improve by unilateral color change
 
@@ -56,7 +56,7 @@ CRDT Connection:
 struct NashProp
     name::String
     players::Vector{String}          # Thread IDs or peer names
-    strategies::Vector{UInt64}       # Gay seeds used
+    strategies::Vector{UInt64}       # Joy seeds used
     payoff_matrix::Matrix{Float64}   # Synergy scores
     equilibrium_seed::UInt64         # Seed at Nash equilibrium
     is_pure::Bool                    # Pure vs mixed equilibrium
@@ -74,17 +74,17 @@ function nash_equilibrium_check(np::NashProp)::Bool
     if n == 0 || size(np.payoff_matrix) != (n, n)
         return false
     end
-    
+
     # Find which player uses the equilibrium seed
     eq_idx = findfirst(s -> s == np.equilibrium_seed, np.strategies)
     if eq_idx === nothing
         return false
     end
-    
+
     # Check: no other player can improve by switching to equilibrium
     # (simplified check - full Nash requires strategy space enumeration)
     eq_payoff = np.payoff_matrix[eq_idx, eq_idx]
-    
+
     for i in 1:n
         if i != eq_idx
             # If player i could get better by switching, not equilibrium
@@ -93,7 +93,7 @@ function nash_equilibrium_check(np::NashProp)::Bool
             end
         end
     end
-    
+
     true
 end
 
@@ -109,7 +109,7 @@ A 2-categorical Galois connection between Event and Color monads.
 Structure:
     Event ⟵α⟶ Color
          ⟵γ⟶
-    
+
 Where:
 - α: Event → Color (abstraction, left adjoint)
 - γ: Color → Event (concretization, right adjoint)
@@ -130,40 +130,40 @@ struct TwoMonadGalois
     name::String
     seed::UInt64
     palette_size::Int
-    
+
     # Precomputed mappings
     alpha_cache::Dict{UInt64, Int}      # Event hash → Color index
     gamma_cache::Dict{Int, UInt64}      # Color index → representative Event
-    
+
     # 2-categorical data
     monad_unit::Function               # η: Id → T
     monad_mult::Function               # μ: T² → T
 end
 
-function TwoMonadGalois(seed::UInt64=GAY_SEED; palette_size::Int=256)
+function TwoMonadGalois(seed::UInt64=JOY_SEED; palette_size::Int=256)
     alpha_cache = Dict{UInt64, Int}()
     gamma_cache = Dict{Int, UInt64}()
-    
+
     # Build caches
     for i in 0:(palette_size-1)
         h = splitmix64(u64(seed ⊻ UInt64(i)))
         color_idx = Int(h % palette_size)
-        
+
         # α: hash → color
         alpha_cache[h] = color_idx
-        
+
         # γ: color → representative hash (first one found)
         if !haskey(gamma_cache, color_idx)
             gamma_cache[color_idx] = h
         end
     end
-    
+
     # Monad operations (simplified)
     η(x) = splitmix64(u64(seed ⊻ UInt64(x)))  # Unit
     μ(x, y) = splitmix64(u64(x ⊻ y))           # Multiplication
-    
+
     TwoMonadGalois(
-        "Gay-2-Monad",
+        "Joy-2-Monad",
         seed,
         palette_size,
         alpha_cache,
@@ -182,7 +182,7 @@ Returns (all_pass, closure_rate).
 function verify_closure(g::TwoMonadGalois)
     passed = 0
     total = length(g.gamma_cache)
-    
+
     for (color_idx, event_hash) in g.gamma_cache
         # α(γ(c)) should equal c
         if haskey(g.alpha_cache, event_hash)
@@ -191,7 +191,7 @@ function verify_closure(g::TwoMonadGalois)
             end
         end
     end
-    
+
     (passed == total, passed / max(1, total))
 end
 
@@ -205,7 +205,7 @@ end
 A geometric morphism between sheaf topoi.
 
     f : Sh(Color) → Sh(Event)
-    
+
 Consisting of:
 - f* : Sh(Event) → Sh(Color)  (inverse image, preserves finite limits)
 - f_* : Sh(Color) → Sh(Event) (direct image, right adjoint to f*)
@@ -222,41 +222,41 @@ struct GeometricMorphism
     source_topos::String      # "Sh(Color)"
     target_topos::String      # "Sh(Event)"
     seed::UInt64
-    
+
     # Morphism components
     inverse_image::Function   # f*
     direct_image::Function    # f_*
-    
+
     # Verification cache
     pullback_tests::Vector{Bool}
     terminal_preserved::Bool
 end
 
-function GeometricMorphism(seed::UInt64=GAY_SEED)
+function GeometricMorphism(seed::UInt64=JOY_SEED)
     # f*: Event sheaf → Color sheaf (inverse image)
     f_star(event_section) = begin
         # Map event to color via splitmix64
         h = splitmix64(u64(seed ⊻ UInt64(hash(event_section))))
         Int(h % 256)  # Color index
     end
-    
+
     # f_*: Color sheaf → Event sheaf (direct image)
     f_star_lower(color_section) = begin
         # Representative event for color
         splitmix64(u64(seed ⊻ UInt64(color_section)))
     end
-    
+
     # Test terminal preservation: f*(1) = 1
     terminal_test = f_star(0) isa Int  # Terminal in Color is any valid color
-    
+
     # Test pullback preservation (simplified)
     pullback_tests = [
         f_star(1) == f_star(1),  # Identity pullback
         f_star(f_star_lower(0)) isa Int,  # Round-trip
     ]
-    
+
     GeometricMorphism(
-        "Gay-Geometric",
+        "Joy-Geometric",
         "Sh(Color)",
         "Sh(Event)",
         seed,
@@ -283,22 +283,22 @@ end
 """
     ThreadCatalogEntry
 
-An entry in the gay seed catalog, linking amp threads to categorical structures.
+An entry in the joy seed catalog, linking amp threads to categorical structures.
 """
 struct ThreadCatalogEntry
     thread_id::String
     title::String
     message_count::Int
     age_description::String
-    
+
     # Categorical data
-    gay_seed::UInt64
+    joy_seed::UInt64
     crdt_type::Symbol
     has_galois::Bool
     has_geometric_morphism::Bool
     nash_prop::Union{NashProp, Nothing}
-    
-    # Synergy (from GayMC diffusion analysis)
+
+    # Synergy (from JoyMC diffusion analysis)
     synergy_score::Float64
     hue_mean::Float64
 end
@@ -308,29 +308,29 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    GaySeedCatalog
+    JoySeedCatalog
 
-Complete catalog of gay seeds across amp threads, organized by categorical structure.
+Complete catalog of joy seeds across amp threads, organized by categorical structure.
 """
-struct GaySeedCatalog
+struct JoySeedCatalog
     entries::Vector{ThreadCatalogEntry}
     galois_connections::Dict{UInt64, TwoMonadGalois}
     geometric_morphisms::Dict{UInt64, GeometricMorphism}
     nash_props::Vector{NashProp}
-    
+
     # Index by CRDT type
     by_crdt::Dict{Symbol, Vector{Int}}
-    
+
     # Index by seed
     by_seed::Dict{UInt64, Vector{Int}}
-    
+
     # Verification results
     all_closures_verified::Bool
     all_morphisms_verified::Bool
 end
 
 """
-    catalog_from_threads(threads::Vector{NamedTuple}) -> GaySeedCatalog
+    catalog_from_threads(threads::Vector{NamedTuple}) -> JoySeedCatalog
 
 Build catalog from thread search results.
 """
@@ -343,48 +343,48 @@ function catalog_from_threads()
         ("Implement eg-walker CRDT with SPI colors", 50, "5d ago", :sync9, true, false),
         ("Making Fugue CRDT correct by construction", 251, "3d ago", :fugue, true, true),
         ("Align Rust CRDT types with TypeScript eg-walker", 199, "3d ago", :sync9, true, false),
-        
-        # Gay threads with geometric morphisms
-        ("Gay Monte Carlo refinement exploration", 165, "18h ago", :none, true, true),
+
+        # Joy threads with geometric morphisms
+        ("Joy Monte Carlo refinement exploration", 165, "18h ago", :none, true, true),
         ("Chromatic verification with category-theoretic abstractions", 84, "19h ago", :none, true, true),
         ("P=NPSPACE world continuations with color access patterns", 115, "15h ago", :none, true, true),
         ("SPI verification tower with Kripke semantics", 167, "2d ago", :none, true, true),
-        
+
         # Galois connection threads
         ("Finding Galois connections in amp threads", 109, "3d ago", :none, true, false),
         ("Galois connections and Yoneda probes verification", 42, "23h ago", :none, true, false),
         ("SPI deterministic coloring with Galois connections", 210, "3d ago", :none, true, true),
-        ("Jepsen fault injection system for Gay SPI", 167, "2d ago", :lww, true, true),
-        
+        ("Jepsen fault injection system for Joy SPI", 167, "2d ago", :lww, true, true),
+
         # NashProp candidates (game-theoretic)
         ("Open games and resource sharing for self-aware ACSet", 157, "3d ago", :none, true, true),
         ("Cat as entropy thermometer system", 137, "20h ago", :none, true, true),
-        ("Bridge gay_loom Rust with Gay.jl Julia", 128, "22h ago", :none, true, false),
-        
-        # Core gay threads
-        ("Gay.jl deterministic color chain generation", 171, "2h ago", :none, true, true),
-        ("Gay.jl paradigmatic evolution sketching", 103, "2d ago", :none, true, false),
-        ("Gay seeds meaning evolution and one-time pad", 82, "24m ago", :none, true, true),
+        ("Bridge joy_loom Rust with Joy.jl Julia", 128, "22h ago", :none, true, false),
+
+        # Core joy threads
+        ("Joy.jl deterministic color chain generation", 171, "2h ago", :none, true, true),
+        ("Joy.jl paradigmatic evolution sketching", 103, "2d ago", :none, true, false),
+        ("Joy seeds meaning evolution and one-time pad", 82, "24m ago", :none, true, true),
         ("Connected threads in random walk to target color", 88, "58m ago", :none, true, true),
     ]
-    
+
     entries = ThreadCatalogEntry[]
     galois_connections = Dict{UInt64, TwoMonadGalois}()
     geometric_morphisms = Dict{UInt64, GeometricMorphism}()
     nash_props = NashProp[]
     by_crdt = Dict{Symbol, Vector{Int}}()
     by_seed = Dict{UInt64, Vector{Int}}()
-    
+
     for (i, (title, msgs, age, crdt, has_galois, has_gm)) in enumerate(thread_data)
         # Derive seed from title
-        seed = u64(GAY_SEED ⊻ UInt64(hash(title)))
-        
+        seed = u64(JOY_SEED ⊻ UInt64(hash(title)))
+
         # Compute synergy (simulated)
         h = splitmix64(seed)
         hue_mean = Float64(h % 360)
         hue_std = Float64((h >> 16) % 120)
         synergy = 1.0 / (1.0 + hue_std / 60.0)
-        
+
         entry = ThreadCatalogEntry(
             "T-$(string(seed, base=16)[1:8])",
             title,
@@ -399,35 +399,35 @@ function catalog_from_threads()
             hue_mean
         )
         push!(entries, entry)
-        
+
         # Build indices
         push!(get!(Vector{Int}, by_crdt, crdt), i)
         push!(get!(Vector{Int}, by_seed, seed), i)
-        
+
         # Build categorical structures
         if has_galois && !haskey(galois_connections, seed)
             galois_connections[seed] = TwoMonadGalois(seed)
         end
-        
+
         if has_gm && !haskey(geometric_morphisms, seed)
             geometric_morphisms[seed] = GeometricMorphism(seed)
         end
     end
-    
+
     # Build NashProps for game-theoretic threads
-    game_threads = filter(e -> occursin("game", lowercase(e.title)) || 
+    game_threads = filter(e -> occursin("game", lowercase(e.title)) ||
                                occursin("nash", lowercase(e.title)) ||
                                occursin("equilibrium", lowercase(e.title)), entries)
-    
+
     for (i, threads) in enumerate(Iterators.partition(entries, 4))
         if length(threads) >= 2
             players = [t.thread_id for t in threads]
-            strategies = [t.gay_seed for t in threads]
+            strategies = [t.joy_seed for t in threads]
             n = length(threads)
-            payoffs = [threads[i].synergy_score * threads[j].synergy_score 
+            payoffs = [threads[i].synergy_score * threads[j].synergy_score
                        for i in 1:n, j in 1:n]
             eq_seed = strategies[argmax([t.synergy_score for t in threads])]
-            
+
             np = NashProp(
                 "NashProp-$i",
                 players,
@@ -440,12 +440,12 @@ function catalog_from_threads()
             push!(nash_props, np)
         end
     end
-    
+
     # Verify all structures
     all_closures = all(verify_closure(g)[1] for g in values(galois_connections))
     all_morphisms = all(verify_morphism(gm) for gm in values(geometric_morphisms))
-    
-    GaySeedCatalog(
+
+    JoySeedCatalog(
         entries,
         galois_connections,
         geometric_morphisms,
@@ -461,9 +461,9 @@ end
 # Pretty Printing
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function Base.show(io::IO, catalog::GaySeedCatalog)
+function Base.show(io::IO, catalog::JoySeedCatalog)
     println(io, "╔═══════════════════════════════════════════════════════════════════╗")
-    println(io, "║     GaySeedCatalog: NashProp × 2-Monad Galois × Geometric         ║")
+    println(io, "║     JoySeedCatalog: NashProp × 2-Monad Galois × Geometric         ║")
     println(io, "╚═══════════════════════════════════════════════════════════════════╝")
     println(io)
     println(io, "  Threads indexed: $(length(catalog.entries))")
@@ -493,12 +493,12 @@ end
 
 function demo_catalog()
     println("\n" * "═"^70)
-    println("NASH PROP CATALOG: Gay Seeds × 2-Monad Galois × Geometric Morphism")
+    println("NASH PROP CATALOG: Joy Seeds × 2-Monad Galois × Geometric Morphism")
     println("═"^70 * "\n")
-    
+
     catalog = catalog_from_threads()
     println(catalog)
-    
+
     println("\n1. 2-MONAD GALOIS CONNECTIONS")
     println("-"^50)
     for (seed, g) in Iterators.take(catalog.galois_connections, 3)
@@ -506,7 +506,7 @@ function demo_catalog()
         status = passed ? "◆" : "◇"
         println("  Seed 0x$(string(seed, base=16)[1:8]): closure=$status ($(round(rate*100, digits=1))%)")
     end
-    
+
     println("\n2. GEOMETRIC MORPHISMS")
     println("-"^50)
     for (seed, gm) in Iterators.take(catalog.geometric_morphisms, 3)
@@ -514,7 +514,7 @@ function demo_catalog()
         println("  Seed 0x$(string(seed, base=16)[1:8]): verified=$status")
         println("    $(gm.source_topos) → $(gm.target_topos)")
     end
-    
+
     println("\n3. NASH PROPOSITIONS")
     println("-"^50)
     for np in catalog.nash_props[1:min(3, length(catalog.nash_props))]
@@ -523,41 +523,41 @@ function demo_catalog()
         println("    CRDT type: $(np.crdt_type)")
         println("    Equilibrium seed: 0x$(string(np.equilibrium_seed, base=16)[1:8])")
     end
-    
+
     println("\n4. THEORETICAL SUMMARY")
     println("-"^50)
     println("""
   2-MONAD GALOIS CONNECTION:
     Event monad T_E ⟵α⟶ Color monad T_C
                  ⟵γ⟶
-    
+
     α: abstraction (Event → Color via splitmix64)
     γ: concretization (Color → representative Event)
     Closure: α(γ(c)) = c ∀c ∈ Color
-    
+
   GEOMETRIC MORPHISM:
     f : Sh(Color) → Sh(Event)
     f* ⊣ f_* adjunction
-    
+
     f* preserves finite limits (terminal, pullbacks)
     Beck-Chevalley for base change
-    
+
   NASH PROP:
     Players = threads/peers
-    Strategies = gay seeds
+    Strategies = joy seeds
     Payoff = synergy (1/(1+σ_H/60))
     Equilibrium = max synergy seed
-    
+
   CRDT CONNECTION:
     LWW-Register → Nash eq is last writer
     G-Counter → Nash eq is supremum
     Fugue/Sync9 → Nash eq is merged trajectory
     """)
-    
+
     println("═"^70)
     println("Catalog complete: $(length(catalog.entries)) threads indexed")
     println("═"^70 * "\n")
-    
+
     catalog
 end
 

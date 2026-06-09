@@ -4,9 +4,9 @@
 cd(@__DIR__)
 using Pkg; Pkg.activate("."); Pkg.instantiate()
 
-using Gay
+using Joy
 
-const SEED = Gay.GAY_SEED
+const SEED = Joy.JOY_SEED
 const BATCH = 10_000_000
 const DURATION = 30.0
 
@@ -16,7 +16,7 @@ start = time()
 
 while (time() - start) < DURATION
     for i in 1:BATCH
-        r, g, b = Gay.hash_color(total + i, SEED)
+        r, g, b = Joy.hash_color(total + i, SEED)
         global r_sum += r
         global g_sum += g
         global b_sum += b
@@ -27,7 +27,7 @@ end
 elapsed = time() - start
 power_w = 15.0  # estimated
 energy_j = power_w * elapsed
-fp = Gay.xor_fingerprint(r_sum, g_sum, b_sum)
+fp = Joy.xor_fingerprint(r_sum, g_sum, b_sum)
 
 # EDN output
 println("""{:colors $total

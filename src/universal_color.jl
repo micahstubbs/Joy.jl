@@ -1,50 +1,50 @@
-# Universal Gay Color - Maximally flexible multiparadigm color type
+# Universal Joy Color - Maximally flexible multiparadigm color type
 # Provides abstract color types with runtime/colorspace polymorphism
 
 module UniversalColorModule
 
 using Colors
 
-export AbstractGayColorant, AbstractGayColor, AbstractGayAlpha, AbstractGaySpectral
-export GayRGB, GayHSV, GayLab, GayGray, GayRGBA, GaySpectral, UniversalGayColor
-export GayColorSpace, GaySRGB, GayP3, GayRec2020, GaySpectralSpace, GayCustomSpace
-export GayRuntime, GayCPU, GayCUDA, GayMetal, GayAMDGPU, GayoneAPI, GayTPU
-export GayEval, GayEager, GayLazy, GaySymbolic
-export gay_color, gay_rgb, gay_hsv, gay_hash, gay_fingerprint, gay_verify_spi
+export AbstractJoyColorant, AbstractJoyColor, AbstractJoyAlpha, AbstractJoySpectral
+export JoyRGB, JoyHSV, JoyLab, JoyGray, JoyRGBA, JoySpectral, UniversalJoyColor
+export JoyColorSpace, JoySRGB, JoyP3, JoyRec2020, JoySpectralSpace, JoyCustomSpace
+export JoyRuntime, JoyCPU, JoyCUDA, JoyMetal, JoyAMDGPU, JoyoneAPI, JoyTPU
+export JoyEval, JoyEager, JoyLazy, JoySymbolic
+export joy_color, joy_rgb, joy_hsv, joy_hash, joy_fingerprint, joy_verify_spi
 export to_runtime, to_colorspace, to_precision, to_eval
-export materialize, defer, force, gay_mix, gay_complement
+export materialize, defer, force, joy_mix, joy_complement
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Abstract Color Type Hierarchy
 # ═══════════════════════════════════════════════════════════════════════════
 
-abstract type AbstractGayColorant end
-abstract type AbstractGayColor <: AbstractGayColorant end
-abstract type AbstractGayAlpha <: AbstractGayColorant end
-abstract type AbstractGaySpectral <: AbstractGayColorant end
+abstract type AbstractJoyColorant end
+abstract type AbstractJoyColor <: AbstractJoyColorant end
+abstract type AbstractJoyAlpha <: AbstractJoyColorant end
+abstract type AbstractJoySpectral <: AbstractJoyColorant end
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Runtime Types
 # ═══════════════════════════════════════════════════════════════════════════
 
-abstract type GayRuntime end
-struct GayCPU <: GayRuntime end
-struct GayCUDA <: GayRuntime end
-struct GayMetal <: GayRuntime end
-struct GayAMDGPU <: GayRuntime end
-struct GayoneAPI <: GayRuntime end
-struct GayTPU <: GayRuntime end
+abstract type JoyRuntime end
+struct JoyCPU <: JoyRuntime end
+struct JoyCUDA <: JoyRuntime end
+struct JoyMetal <: JoyRuntime end
+struct JoyAMDGPU <: JoyRuntime end
+struct JoyoneAPI <: JoyRuntime end
+struct JoyTPU <: JoyRuntime end
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Color Space Types
 # ═══════════════════════════════════════════════════════════════════════════
 
-abstract type GayColorSpace end
-struct GaySRGB <: GayColorSpace end
-struct GayP3 <: GayColorSpace end
-struct GayRec2020 <: GayColorSpace end
-struct GaySpectralSpace <: GayColorSpace end
-struct GayCustomSpace <: GayColorSpace
+abstract type JoyColorSpace end
+struct JoySRGB <: JoyColorSpace end
+struct JoyP3 <: JoyColorSpace end
+struct JoyRec2020 <: JoyColorSpace end
+struct JoySpectralSpace <: JoyColorSpace end
+struct JoyCustomSpace <: JoyColorSpace
     name::String
 end
 
@@ -52,93 +52,93 @@ end
 # Evaluation Strategy Types
 # ═══════════════════════════════════════════════════════════════════════════
 
-abstract type GayEval end
-struct GayEager <: GayEval end
-struct GayLazy <: GayEval end
-struct GaySymbolic <: GayEval end
+abstract type JoyEval end
+struct JoyEager <: JoyEval end
+struct JoyLazy <: JoyEval end
+struct JoySymbolic <: JoyEval end
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Concrete Color Types
 # ═══════════════════════════════════════════════════════════════════════════
 
-struct GayRGB{T<:Real} <: AbstractGayColor
+struct JoyRGB{T<:Real} <: AbstractJoyColor
     r::T
     g::T
     b::T
 end
 
-GayRGB(r, g, b) = GayRGB{Float64}(Float64(r), Float64(g), Float64(b))
+JoyRGB(r, g, b) = JoyRGB{Float64}(Float64(r), Float64(g), Float64(b))
 
-struct GayHSV{T<:Real} <: AbstractGayColor
+struct JoyHSV{T<:Real} <: AbstractJoyColor
     h::T
     s::T
     v::T
 end
 
-GayHSV(h, s, v) = GayHSV{Float64}(Float64(h), Float64(s), Float64(v))
+JoyHSV(h, s, v) = JoyHSV{Float64}(Float64(h), Float64(s), Float64(v))
 
-struct GayLab{T<:Real} <: AbstractGayColor
+struct JoyLab{T<:Real} <: AbstractJoyColor
     l::T
     a::T
     b::T
 end
 
-GayLab(l, a, b) = GayLab{Float64}(Float64(l), Float64(a), Float64(b))
+JoyLab(l, a, b) = JoyLab{Float64}(Float64(l), Float64(a), Float64(b))
 
-struct GayGray{T<:Real} <: AbstractGayColor
+struct JoyGray{T<:Real} <: AbstractJoyColor
     val::T
 end
 
-GayGray(v) = GayGray{Float64}(Float64(v))
+JoyGray(v) = JoyGray{Float64}(Float64(v))
 
-struct GayRGBA{T<:Real} <: AbstractGayAlpha
+struct JoyRGBA{T<:Real} <: AbstractJoyAlpha
     r::T
     g::T
     b::T
     a::T
 end
 
-GayRGBA(r, g, b, a) = GayRGBA{Float64}(Float64(r), Float64(g), Float64(b), Float64(a))
+JoyRGBA(r, g, b, a) = JoyRGBA{Float64}(Float64(r), Float64(g), Float64(b), Float64(a))
 
-struct GaySpectral{N, T<:Real} <: AbstractGaySpectral
+struct JoySpectral{N, T<:Real} <: AbstractJoySpectral
     wavelengths::NTuple{N, T}
     values::NTuple{N, T}
-    
-    function GaySpectral{N, T}(wavelengths::NTuple{N, T}, values::NTuple{N, T}) where {N, T<:Real}
+
+    function JoySpectral{N, T}(wavelengths::NTuple{N, T}, values::NTuple{N, T}) where {N, T<:Real}
         new{N, T}(wavelengths, values)
     end
 end
 
 # Outer constructor with fully bound type parameters
-function GaySpectral(wavelengths::NTuple{N, T}, values::NTuple{N, T}) where {N, T<:Real}
-    GaySpectral{N, T}(wavelengths, values)
+function JoySpectral(wavelengths::NTuple{N, T}, values::NTuple{N, T}) where {N, T<:Real}
+    JoySpectral{N, T}(wavelengths, values)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Universal Gay Color - Polymorphic wrapper
+# Universal Joy Color - Polymorphic wrapper
 # ═══════════════════════════════════════════════════════════════════════════
 
-struct UniversalGayColor{C<:AbstractGayColorant, S<:GayColorSpace, R<:GayRuntime, E<:GayEval}
+struct UniversalJoyColor{C<:AbstractJoyColorant, S<:JoyColorSpace, R<:JoyRuntime, E<:JoyEval}
     color::C
     colorspace::S
     runtime::R
     eval_strategy::E
 end
 
-function UniversalGayColor(color::AbstractGayColorant)
-    UniversalGayColor(color, GaySRGB(), GayCPU(), GayEager())
+function UniversalJoyColor(color::AbstractJoyColorant)
+    UniversalJoyColor(color, JoySRGB(), JoyCPU(), JoyEager())
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Constructor Functions
 # ═══════════════════════════════════════════════════════════════════════════
 
-gay_color(r, g, b) = GayRGB(r, g, b)
-gay_rgb(r, g, b) = GayRGB(r, g, b)
-gay_hsv(h, s, v) = GayHSV(h, s, v)
+joy_color(r, g, b) = JoyRGB(r, g, b)
+joy_rgb(r, g, b) = JoyRGB(r, g, b)
+joy_hsv(h, s, v) = JoyHSV(h, s, v)
 
-function gay_hash(color::AbstractGayColor)::UInt64
-    if color isa GayRGB
+function joy_hash(color::AbstractJoyColor)::UInt64
+    if color isa JoyRGB
         bits_r = reinterpret(UInt64, Float64(color.r))
         bits_g = reinterpret(UInt64, Float64(color.g))
         bits_b = reinterpret(UInt64, Float64(color.b))
@@ -148,48 +148,48 @@ function gay_hash(color::AbstractGayColor)::UInt64
     end
 end
 
-function gay_fingerprint(colors::Vector{<:AbstractGayColor})::UInt64
+function joy_fingerprint(colors::Vector{<:AbstractJoyColor})::UInt64
     fp = UInt64(0)
     for c in colors
-        fp ⊻= gay_hash(c)
+        fp ⊻= joy_hash(c)
     end
     return fp
 end
 
-function gay_verify_spi(colors1::Vector{<:AbstractGayColor}, colors2::Vector{<:AbstractGayColor})::Bool
-    return gay_fingerprint(colors1) == gay_fingerprint(colors2)
+function joy_verify_spi(colors1::Vector{<:AbstractJoyColor}, colors2::Vector{<:AbstractJoyColor})::Bool
+    return joy_fingerprint(colors1) == joy_fingerprint(colors2)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Conversion Functions
 # ═══════════════════════════════════════════════════════════════════════════
 
-to_runtime(c::UniversalGayColor, r::GayRuntime) = UniversalGayColor(c.color, c.colorspace, r, c.eval_strategy)
-to_colorspace(c::UniversalGayColor, s::GayColorSpace) = UniversalGayColor(c.color, s, c.runtime, c.eval_strategy)
-to_precision(c::UniversalGayColor, ::Type{T}) where T = c  # Placeholder
-to_eval(c::UniversalGayColor, e::GayEval) = UniversalGayColor(c.color, c.colorspace, c.runtime, e)
+to_runtime(c::UniversalJoyColor, r::JoyRuntime) = UniversalJoyColor(c.color, c.colorspace, r, c.eval_strategy)
+to_colorspace(c::UniversalJoyColor, s::JoyColorSpace) = UniversalJoyColor(c.color, s, c.runtime, c.eval_strategy)
+to_precision(c::UniversalJoyColor, ::Type{T}) where T = c  # Placeholder
+to_eval(c::UniversalJoyColor, e::JoyEval) = UniversalJoyColor(c.color, c.colorspace, c.runtime, e)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Lazy/Eager Evaluation
 # ═══════════════════════════════════════════════════════════════════════════
 
-materialize(c::UniversalGayColor) = c
-defer(c::UniversalGayColor) = to_eval(c, GayLazy())
-force(c::UniversalGayColor) = to_eval(c, GayEager())
+materialize(c::UniversalJoyColor) = c
+defer(c::UniversalJoyColor) = to_eval(c, JoyLazy())
+force(c::UniversalJoyColor) = to_eval(c, JoyEager())
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Color Operations
 # ═══════════════════════════════════════════════════════════════════════════
 
-function gay_mix(c1::GayRGB, c2::GayRGB, t::Real)
+function joy_mix(c1::JoyRGB, c2::JoyRGB, t::Real)
     r = c1.r * (1 - t) + c2.r * t
     g = c1.g * (1 - t) + c2.g * t
     b = c1.b * (1 - t) + c2.b * t
-    return GayRGB(r, g, b)
+    return JoyRGB(r, g, b)
 end
 
-function gay_complement(c::GayRGB)
-    return GayRGB(1.0 - c.r, 1.0 - c.g, 1.0 - c.b)
+function joy_complement(c::JoyRGB)
+    return JoyRGB(1.0 - c.r, 1.0 - c.g, 1.0 - c.b)
 end
 
 end # module UniversalColorModule

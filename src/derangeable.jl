@@ -8,7 +8,7 @@ using Random: shuffle!
 
 export Derangeable, derange, derange_at, derange_colors, derange_indices
 export derange_cycle, cycle_colors, derangement_sign
-export GayDerangementStream, next_derangement, nth_derangement
+export JoyDerangementStream, next_derangement, nth_derangement
 
 """
     Derangeable{T}
@@ -41,20 +41,20 @@ mutable struct Derangeable{T}
 end
 
 """
-    Derangeable(elements; seed::Integer=GAY_SEED)
+    Derangeable(elements; seed::Integer=JOY_SEED)
 
 Create a derangeable sequence from any iterable.
 """
-function Derangeable(elements; seed::Integer=GAY_SEED)
+function Derangeable(elements; seed::Integer=JOY_SEED)
     Derangeable(collect(elements), UInt64(seed), UInt64(0))
 end
 
 """
-    Derangeable(n::Integer; seed::Integer=GAY_SEED)
+    Derangeable(n::Integer; seed::Integer=JOY_SEED)
 
 Create a derangeable sequence of 1:n.
 """
-function Derangeable(n::Integer; seed::Integer=GAY_SEED)
+function Derangeable(n::Integer; seed::Integer=JOY_SEED)
     Derangeable(collect(1:n), UInt64(seed), UInt64(0))
 end
 
@@ -85,15 +85,15 @@ Expected attempts ≈ e ≈ 2.718 per derangement.
 function fisher_yates_derangement!(arr::Vector, rng_state::UInt64)
     n = length(arr)
     n <= 1 && error("Derangement requires n ≥ 2")
-    
+
     result = collect(1:n)  # Permutation indices
     attempts = 0
     max_attempts = 1000  # Safety bound
-    
+
     while attempts < max_attempts
         attempts += 1
         rng_state = mix64(rng_state + UInt64(attempts))
-        
+
         # Fisher-Yates shuffle
         perm = collect(1:n)
         local_state = rng_state
@@ -102,7 +102,7 @@ function fisher_yates_derangement!(arr::Vector, rng_state::UInt64)
             j = 1 + (local_state % UInt64(i))
             perm[i], perm[j] = perm[j], perm[i]
         end
-        
+
         # Check for fixed points
         is_derangement = true
         for i in 1:n
@@ -111,12 +111,12 @@ function fisher_yates_derangement!(arr::Vector, rng_state::UInt64)
                 break
             end
         end
-        
+
         if is_derangement
             return (perm, rng_state)
         end
     end
-    
+
     error("Failed to generate derangement after $max_attempts attempts")
 end
 
@@ -128,14 +128,14 @@ A single cycle of length n is always a derangement.
 """
 function sattolo_derangement(n::Integer, rng_state::UInt64)
     n <= 1 && error("Derangement requires n ≥ 2")
-    
+
     perm = collect(1:n)
     for i in n:-1:2
         rng_state = mix64(rng_state)
         j = 1 + (rng_state % UInt64(i - 1))  # j ∈ [1, i-1], never i
         perm[i], perm[j] = perm[j], perm[i]
     end
-    
+
     return (perm, rng_state)
 end
 
@@ -185,29 +185,29 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    derange_colors(colors::Vector, seed::Integer=GAY_SEED; index::Integer=1)
+    derange_colors(colors::Vector, seed::Integer=JOY_SEED; index::Integer=1)
 
 Derange a vector of colors: no color remains in its original position.
 Useful for ensuring visual contrast in adjacent elements.
 
 # Example
 ```julia
-palette = gay_palette(6)
+palette = joy_palette(6)
 shuffled = derange_colors(palette, seed=42)
 # shuffled[i] ≠ palette[i] for all i
 ```
 """
-function derange_colors(colors::Vector, seed::Integer=GAY_SEED; index::Integer=1)
+function derange_colors(colors::Vector, seed::Integer=JOY_SEED; index::Integer=1)
     d = Derangeable(colors; seed=seed)
     return derange_at(d, index)
 end
 
 """
-    derange_colors(n::Integer, seed::Integer=GAY_SEED; index::Integer=1)
+    derange_colors(n::Integer, seed::Integer=JOY_SEED; index::Integer=1)
 
 Generate n colors and return a deranged version.
 """
-function derange_colors(n::Integer, seed::Integer=GAY_SEED; index::Integer=1)
+function derange_colors(n::Integer, seed::Integer=JOY_SEED; index::Integer=1)
     colors = [color_at(i, SRGB(); seed=seed) for i in 1:n]
     return derange_colors(colors, seed; index=index)
 end
@@ -233,12 +233,12 @@ function derange_cycle(d::Derangeable, index::Integer)
     n = length(perm)
     visited = falses(n)
     cycles = Vector{Vector{Int}}()
-    
+
     for start in 1:n
         if visited[start]
             continue
         end
-        
+
         cycle = Int[]
         i = start
         while !visited[i]
@@ -246,32 +246,32 @@ function derange_cycle(d::Derangeable, index::Integer)
             push!(cycle, i)
             i = perm[i]
         end
-        
+
         if length(cycle) > 0
             push!(cycles, cycle)
         end
     end
-    
+
     return cycles
 end
 
 """
-    cycle_colors(d::Derangeable, index::Integer; seed::Integer=GAY_SEED)
+    cycle_colors(d::Derangeable, index::Integer; seed::Integer=JOY_SEED)
 
 Color each cycle of a derangement with its own color.
 Returns vector of (element_index, cycle_id, color) tuples.
 """
-function cycle_colors(d::Derangeable, index::Integer; seed::Integer=GAY_SEED)
+function cycle_colors(d::Derangeable, index::Integer; seed::Integer=JOY_SEED)
     cycles = derange_cycle(d, index)
     result = Vector{Tuple{Int, Int, Any}}()
-    
+
     for (cycle_id, cycle) in enumerate(cycles)
         c = color_at(cycle_id, SRGB(); seed=seed)
         for elem_idx in cycle
             push!(result, (elem_idx, cycle_id, c))
         end
     end
-    
+
     return sort(result, by=x->x[1])
 end
 
@@ -295,16 +295,16 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    GayDerangementStream
+    JoyDerangementStream
 
-A stream of derangements with SPI properties, like GayInterleaver but for permutations.
+A stream of derangements with SPI properties, like JoyInterleaver but for permutations.
 
 # Use cases
 - Monte Carlo: need random shuffles that guarantee displacement
 - Parallel tempering: exchange configurations with no element staying put
 - Color cycling: ensure every color moves in each "frame"
 """
-mutable struct GayDerangementStream
+mutable struct JoyDerangementStream
     seed::UInt64
     n::Int                  # Size of each derangement
     current::UInt64         # Current invocation
@@ -312,69 +312,69 @@ mutable struct GayDerangementStream
 end
 
 """
-    GayDerangementStream(n::Integer; seed::Integer=GAY_SEED, sattolo::Bool=false)
+    JoyDerangementStream(n::Integer; seed::Integer=JOY_SEED, sattolo::Bool=false)
 
 Create a derangement stream for n elements.
 If sattolo=true, all derangements are single cycles (cyclic permutations).
 """
-function GayDerangementStream(n::Integer; seed::Integer=GAY_SEED, sattolo::Bool=false)
-    GayDerangementStream(UInt64(seed), n, UInt64(0), sattolo)
+function JoyDerangementStream(n::Integer; seed::Integer=JOY_SEED, sattolo::Bool=false)
+    JoyDerangementStream(UInt64(seed), n, UInt64(0), sattolo)
 end
 
 """
-    next_derangement(stream::GayDerangementStream) -> Vector{Int}
+    next_derangement(stream::JoyDerangementStream) -> Vector{Int}
 
 Get the next derangement from the stream.
 """
-function next_derangement(stream::GayDerangementStream)
+function next_derangement(stream::JoyDerangementStream)
     stream.current += 1
     rng_state = mix64(stream.seed ⊻ stream.current)
-    
+
     if stream.use_sattolo
         perm, _ = sattolo_derangement(stream.n, rng_state)
     else
         perm, _ = fisher_yates_derangement!(collect(1:stream.n), rng_state)
     end
-    
+
     return perm
 end
 
 """
-    nth_derangement(stream::GayDerangementStream, n::Integer) -> Vector{Int}
+    nth_derangement(stream::JoyDerangementStream, n::Integer) -> Vector{Int}
 
 Get the nth derangement without advancing the stream (O(1) access).
 """
-function nth_derangement(stream::GayDerangementStream, n::Integer)
+function nth_derangement(stream::JoyDerangementStream, n::Integer)
     rng_state = mix64(stream.seed ⊻ UInt64(n))
-    
+
     if stream.use_sattolo
         perm, _ = sattolo_derangement(stream.n, rng_state)
     else
         perm, _ = fisher_yates_derangement!(collect(1:stream.n), rng_state)
     end
-    
+
     return perm
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Integration with GayInterleaver: parity-respecting derangements
+# Integration with JoyInterleaver: parity-respecting derangements
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    gay_parity_derangement(il::GayInterleaver, parity::Int, index::Integer)
+    joy_parity_derangement(il::JoyInterleaver, parity::Int, index::Integer)
 
 Get a derangement that respects sublattice parity.
 The derangement maps even indices to even, odd to odd (parity-preserving)
 or even to odd, odd to even (parity-flipping) based on parity argument.
 """
-function gay_parity_derangement(il::GayInterleaver, parity::Int, index::Integer)
+function joy_parity_derangement(il::JoyInterleaver, parity::Int, index::Integer)
     stream = il.streams[mod1(parity + 1, il.n_streams)]
     n = il.n_streams * 2  # Derange within sublattice
-    
+
     rng_state = mix64(stream.seed ⊻ UInt64(index))
     perm, _ = fisher_yates_derangement!(collect(1:n), rng_state)
-    
+
     return perm
 end
 
-export gay_parity_derangement
+export joy_parity_derangement

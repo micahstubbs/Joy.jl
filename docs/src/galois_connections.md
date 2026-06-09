@@ -2,7 +2,7 @@
 
 **Mathematical foundations of SPI color verification**
 
-Gay.jl's color verification is grounded in **Galois connections** — adjoint pairs of functions between ordered sets that preserve structure across abstraction levels.
+Joy.jl's color verification is grounded in **Galois connections** — adjoint pairs of functions between ordered sets that preserve structure across abstraction levels.
 
 ## The Galois Connection
 
@@ -28,9 +28,9 @@ The fundamental invariant:
 This means: abstracting a color's representative gives back the same color.
 
 ```julia
-using Gay: GaloisConnection, alpha, gamma, verify_all_closures
+using Joy: GaloisConnection, alpha, gamma, verify_all_closures
 
-gc = GaloisConnection(GAY_SEED)
+gc = GaloisConnection(JOY_SEED)
 
 # Verify closure for all 226 colors
 @assert verify_all_closures(gc)
@@ -87,7 +87,7 @@ The composed connection is:
 - **α_composed** = α₂ ∘ α₁
 - **γ_composed** = γ₁ ∘ γ₂
 
-This is proven in [`spi_galois.dfy`](https://github.com/bmorphism/Gay.jl/blob/gay/spi_galois.dfy):
+This is proven in [`spi_galois.dfy`](https://github.com/micahstubbs/Joy.jl/blob/joy/spi_galois.dfy):
 
 ```dafny
 lemma HandoffContinuity()
@@ -147,7 +147,7 @@ The Galois connection framework originates from **abstract interpretation** (Cou
 - Compiler optimizations
 - Security verification
 
-In Gay.jl, we apply it to:
+In Joy.jl, we apply it to:
 - **Color abstraction**: Events → Colors
 - **Fingerprint abstraction**: Tensors → 32-bit hashes
 - **Distributed verification**: Local → Global invariants
@@ -161,7 +161,7 @@ Why 226 colors? It's the largest palette where:
 3. Fits comfortably in one byte with room for special values
 
 ```julia
-gc = GaloisConnection(GAY_SEED)
+gc = GaloisConnection(JOY_SEED)
 @assert gc.palette_size == 226
 @assert verify_all_closures(gc)  # All 226 satisfy α(γ(c)) = c
 ```
@@ -171,7 +171,7 @@ gc = GaloisConnection(GAY_SEED)
 - Cousot & Cousot, "Abstract Interpretation: A Unified Lattice Model" (POPL 1977)
 - Mac Lane, "Categories for the Working Mathematician"
 - Abramsky & Jung, "Domain Theory" in Handbook of Logic in CS
-- [`spi_galois.dfy`](https://github.com/bmorphism/Gay.jl/blob/gay/spi_galois.dfy) — Formal Dafny proofs
+- [`spi_galois.dfy`](https://github.com/micahstubbs/Joy.jl/blob/joy/spi_galois.dfy) — Formal Dafny proofs
 
 See also:
 - [Theory](theory.md) — SPI and color theory foundations

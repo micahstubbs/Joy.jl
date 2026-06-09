@@ -40,42 +40,42 @@ export
     # Core types
     GhristNode, GhristEdge, ExpanderConnectome,
     TripartiteArrangement, CurrentThought, ObserverPerspective,
-    
+
     # Ghrist sheaf structure
     GhristSheaf, LocalSection, GlobalSection,
     sheaf_condition, cech_obstruction, recovery_possible,
-    
+
     # Learnable colorspaces
     LearnableColorSpace, ColorSpaceFamily,
     maximize_gamut!, differentiation_capacity,
-    
+
     # Expander properties
     spectral_gap, mixing_time, expansion_factor,
     ramanujan_quality, cheeger_constant,
-    
+
     # Connectome building
     build_ai_connectome, add_researcher!, add_connection!,
     immediate_neighborhood, reach_via_expansion,
-    
+
     # 3-partite verification
     verify_tripartite, multi_observer_consensus,
     current_thought_verified, perspective_agreement,
-    
+
     # Demo
-    demo_ghrist_expander
+    world_ghrist_expander
 
 # ══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const GHRIST_SEED = UInt64(0x6817)  # "GH" + "RI" approximation
 const OBSERVER_SEED = UInt64(0x0B5E)  # "OBSE" approximation
 const WITNESS_SEED = UInt64(0x57E5)  # "WITES" approximation
 
 # Balanced ternary
 const TRIT_NEG = Int8(-1)   # T
-const TRIT_ZERO = Int8(0)   # 0  
+const TRIT_ZERO = Int8(0)   # 0
 const TRIT_POS = Int8(1)    # 1
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -125,8 +125,8 @@ struct GhristNode
     seed::UInt64
 end
 
-function GhristNode(name::String, role::Symbol, field::String; 
-                    partition::Int8=TRIT_ZERO, seed::UInt64=GAY_SEED)
+function GhristNode(name::String, role::Symbol, field::String;
+                    partition::Int8=TRIT_ZERO, seed::UInt64=JOY_SEED)
     id = hash(name) ⊻ seed
     color = color_from_seed(id)
     GhristNode(id, name, role, field, color, partition, UInt64[], id)
@@ -157,8 +157,8 @@ struct GhristEdge
     fingerprint::UInt64
 end
 
-function GhristEdge(source::UInt64, target::UInt64, edge_type::Symbol; 
-                    weight::Float64=1.0, seed::UInt64=GAY_SEED)
+function GhristEdge(source::UInt64, target::UInt64, edge_type::Symbol;
+                    weight::Float64=1.0, seed::UInt64=JOY_SEED)
     fp = source ⊻ target ⊻ hash(edge_type) ⊻ seed
     color = color_from_seed(fp)
     GhristEdge(source, target, edge_type, weight, color, fp)
@@ -184,7 +184,7 @@ struct CurrentThought
     fingerprint::UInt64
 end
 
-function CurrentThought(content::Any, source::UInt64; seed::UInt64=GAY_SEED)
+function CurrentThought(content::Any, source::UInt64; seed::UInt64=JOY_SEED)
     ts = time()
     fp = hash(content) ⊻ source ⊻ hash(ts) ⊻ seed
     color = color_from_seed(fp)
@@ -208,16 +208,16 @@ struct ObserverPerspective
     agrees::Bool
 end
 
-function ObserverPerspective(observer::GhristNode, thought::CurrentThought, 
+function ObserverPerspective(observer::GhristNode, thought::CurrentThought,
                               confidence::Float64=1.0)
     # Observer sees thought through their colorspace
     observed = color_from_seed(observer.seed ⊻ thought.fingerprint)
-    
+
     # Agreement if colors are close enough
     dist = sqrt(sum((thought.color[i] - observed[i])^2 for i in 1:3))
     agrees = dist < 0.5  # Perceptual threshold
-    
-    ObserverPerspective(observer.id, thought.fingerprint, observed, 
+
+    ObserverPerspective(observer.id, thought.fingerprint, observed,
                         confidence, observer.partition, agrees)
 end
 
@@ -234,7 +234,7 @@ struct TripartiteArrangement
     observers::Vector{ObserverPerspective}
     thought::CurrentThought
     witnesses::Vector{ObserverPerspective}
-    
+
     # Verification state
     consensus_reached::Bool
     obstruction::Float64  # Čech cohomology measure
@@ -246,23 +246,23 @@ function TripartiteArrangement(thought::CurrentThought,
                                 witnesses::Vector{GhristNode})
     obs_perspectives = [ObserverPerspective(o, thought) for o in observers]
     wit_perspectives = [ObserverPerspective(w, thought) for w in witnesses]
-    
+
     # Consensus requires all to agree
     obs_agree = all(p -> p.agrees, obs_perspectives)
     wit_agree = all(p -> p.agrees, wit_perspectives)
-    consensus = obs_agree && wit_agree && 
+    consensus = obs_agree && wit_agree &&
                 length(obs_perspectives) > 0 && length(wit_perspectives) > 0
-    
+
     # Obstruction = disagreement measure
     obs_disagree = count(p -> !p.agrees, obs_perspectives)
     wit_disagree = count(p -> !p.agrees, wit_perspectives)
     total = length(obs_perspectives) + length(wit_perspectives)
     obstruction = total > 0 ? (obs_disagree + wit_disagree) / total : 1.0
-    
-    fp = thought.fingerprint ⊻ 
+
+    fp = thought.fingerprint ⊻
          reduce(⊻, [p.observer_id for p in obs_perspectives]; init=UInt64(0)) ⊻
          reduce(⊻, [p.observer_id for p in wit_perspectives]; init=UInt64(0))
-    
+
     TripartiteArrangement(obs_perspectives, thought, wit_perspectives,
                           consensus, obstruction, fp)
 end
@@ -313,13 +313,13 @@ mutable struct LearnableColorSpace
     scale::Vector{Float64}
     name::Symbol
     seed::UInt64
-    
+
     # Gamut properties
     gamut_volume::Float64
     differentiation_axes::Int
 end
 
-function LearnableColorSpace(; name::Symbol=:default, seed::UInt64=GAY_SEED)
+function LearnableColorSpace(; name::Symbol=:default, seed::UInt64=JOY_SEED)
     # Initialize with identity + small random perturbation
     state = seed
     perturbations = zeros(9)
@@ -327,14 +327,14 @@ function LearnableColorSpace(; name::Symbol=:default, seed::UInt64=GAY_SEED)
         v, state = sm64(state)
         perturbations[i] = (v % 1000) / 10000.0 - 0.05
     end
-    
+
     basis = [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0] .+ reshape(perturbations, 3, 3)
     offset = [0.0, 0.0, 0.0]
     scale = [1.0, 1.0, 1.0]
-    
+
     # Gamut volume = det(basis) * prod(scale)
     gamut = abs(det(basis)) * prod(scale)
-    
+
     LearnableColorSpace(basis, offset, scale, name, seed, gamut, 3)
 end
 
@@ -359,10 +359,10 @@ Maximize gamut volume through gradient ascent on det(basis).
 """
 function maximize_gamut!(lcs::LearnableColorSpace, n_steps::Int=50)
     lr = 0.01
-    
+
     for step in 1:n_steps
         current_det = abs(det(lcs.basis))
-        
+
         # Gradient of det w.r.t. basis elements (simplified)
         grad = zeros(3, 3)
         ε = 1e-5
@@ -371,14 +371,14 @@ function maximize_gamut!(lcs::LearnableColorSpace, n_steps::Int=50)
             basis_plus[i,j] += ε
             grad[i,j] = (abs(det(basis_plus)) - current_det) / ε
         end
-        
+
         # Gradient ascent (maximize det)
         lcs.basis .+= lr .* grad
-        
+
         # Regularize to keep bounded
         lcs.basis .= clamp.(lcs.basis, -2.0, 2.0)
     end
-    
+
     lcs.gamut_volume = abs(det(lcs.basis)) * prod(lcs.scale)
     lcs
 end
@@ -404,19 +404,19 @@ struct ColorSpaceFamily
     fingerprint::UInt64
 end
 
-function ColorSpaceFamily(n::Int; seed::UInt64=GAY_SEED)
-    spaces = [LearnableColorSpace(; name=Symbol("space_$i"), seed=seed ⊻ UInt64(i)) 
+function ColorSpaceFamily(n::Int; seed::UInt64=JOY_SEED)
+    spaces = [LearnableColorSpace(; name=Symbol("space_$i"), seed=seed ⊻ UInt64(i))
               for i in 1:n]
-    
+
     # Maximize each space
     for lcs in spaces
         maximize_gamut!(lcs, 30)
     end
-    
+
     # Combined capacity (multiplicative for independent axes)
     combined = prod(differentiation_capacity(lcs) for lcs in spaces)
     fp = reduce(⊻, [lcs.seed for lcs in spaces])
-    
+
     ColorSpaceFamily(spaces, combined^(1/n), fp)  # Geometric mean
 end
 
@@ -463,7 +463,7 @@ struct GhristSheaf
     base::Any
     local_sections::Dict{UInt64, LocalSection}
     global_section::Union{GlobalSection, Nothing}
-    
+
     # Cohomology
     cech_obstruction::Float64
     recovery_possible::Bool
@@ -479,9 +479,9 @@ function sheaf_condition(sheaf::GhristSheaf)
     if length(sheaf.local_sections) < 2
         return true
     end
-    
+
     sections = collect(values(sheaf.local_sections))
-    
+
     # Check pairwise consistency
     for i in 1:length(sections)-1
         for j in i+1:length(sections)
@@ -492,7 +492,7 @@ function sheaf_condition(sheaf::GhristSheaf)
             end
         end
     end
-    
+
     true
 end
 
@@ -529,17 +529,17 @@ Anchored by Robert Ghrist for topological perspective.
 mutable struct ExpanderConnectome
     nodes::Dict{UInt64, GhristNode}
     edges::Vector{GhristEdge}
-    
+
     # Anchor
     anchor::GhristNode  # Robert Ghrist
-    
+
     # Colorspaces for differentiation
     colorspaces::ColorSpaceFamily
-    
+
     # Expander properties
     spectral_gap::Float64
     expansion_factor::Float64
-    
+
     seed::UInt64
     fingerprint::UInt64
 end
@@ -553,10 +553,10 @@ function build_ai_connectome(n_colorspaces::Int=5)
     # Create anchor: Robert Ghrist
     ghrist = GhristNode("Robert Ghrist", :anchor, "Applied Topology";
                         partition=TRIT_ZERO, seed=GHRIST_SEED)
-    
+
     nodes = Dict{UInt64, GhristNode}()
     nodes[ghrist.id] = ghrist
-    
+
     # AI Leaders (Partition T - Observers)
     ai_leaders = [
         ("Ilya Sutskever", "Deep Learning / SSI"),
@@ -565,12 +565,12 @@ function build_ai_connectome(n_colorspaces::Int=5)
         ("Sam Altman", "AI Strategy / OpenAI"),
         ("Demis Hassabis", "AGI / DeepMind"),
     ]
-    
+
     for (name, field) in ai_leaders
-        node = GhristNode(name, :ai_leader, field; partition=TRIT_NEG, seed=GAY_SEED)
+        node = GhristNode(name, :ai_leader, field; partition=TRIT_NEG, seed=JOY_SEED)
         nodes[node.id] = node
     end
-    
+
     # Topologists/Mathematicians (Partition 1 - Witnesses)
     mathematicians = [
         ("David Spivak", "Category Theory / Polynomial Functors"),
@@ -580,12 +580,12 @@ function build_ai_connectome(n_colorspaces::Int=5)
         ("Shmuel Weinberger", "Topology / Chicago"),
         ("Herbert Edelsbrunner", "Computational Topology"),
     ]
-    
+
     for (name, field) in mathematicians
-        node = GhristNode(name, :researcher, field; partition=TRIT_POS, seed=GAY_SEED)
+        node = GhristNode(name, :researcher, field; partition=TRIT_POS, seed=JOY_SEED)
         nodes[node.id] = node
     end
-    
+
     # Immediate connections to Ghrist
     ghrist_connections = [
         ("Gunnar Carlsson", :collaboration),
@@ -593,18 +593,18 @@ function build_ai_connectome(n_colorspaces::Int=5)
         ("Shmuel Weinberger", :collaboration),
         ("David Spivak", :citation),
     ]
-    
+
     edges = GhristEdge[]
-    
+
     for (name, etype) in ghrist_connections
-        target_id = hash(name) ⊻ GAY_SEED
+        target_id = hash(name) ⊻ JOY_SEED
         if haskey(nodes, target_id)
             push!(ghrist.connections, target_id)
             push!(nodes[target_id].connections, ghrist.id)
             push!(edges, GhristEdge(ghrist.id, target_id, etype))
         end
     end
-    
+
     # AI network connections
     ai_connections = [
         ("Ilya Sutskever", "Sam Altman", :employment),
@@ -612,50 +612,50 @@ function build_ai_connectome(n_colorspaces::Int=5)
         ("Dario Amodei", "Sam Altman", :employment),  # Former
         ("Dario Amodei", "Ilya Sutskever", :collaboration),
     ]
-    
+
     for (n1, n2, etype) in ai_connections
-        id1 = hash(n1) ⊻ GAY_SEED
-        id2 = hash(n2) ⊻ GAY_SEED
+        id1 = hash(n1) ⊻ JOY_SEED
+        id2 = hash(n2) ⊻ JOY_SEED
         if haskey(nodes, id1) && haskey(nodes, id2)
             push!(nodes[id1].connections, id2)
             push!(nodes[id2].connections, id1)
             push!(edges, GhristEdge(id1, id2, etype))
         end
     end
-    
+
     # Topos connections
     topos_connections = [
         ("David Spivak", "Kevin Carlson", :coauthorship),
         ("David Spivak", "Aaron Fairbanks", :coauthorship),
         ("Kevin Carlson", "Aaron Fairbanks", :coauthorship),
     ]
-    
+
     for (n1, n2, etype) in topos_connections
-        id1 = hash(n1) ⊻ GAY_SEED
-        id2 = hash(n2) ⊻ GAY_SEED
+        id1 = hash(n1) ⊻ JOY_SEED
+        id2 = hash(n2) ⊻ JOY_SEED
         if haskey(nodes, id1) && haskey(nodes, id2)
             push!(nodes[id1].connections, id2)
             push!(nodes[id2].connections, id1)
             push!(edges, GhristEdge(id1, id2, etype))
         end
     end
-    
+
     # Create colorspace family
-    colorspaces = ColorSpaceFamily(n_colorspaces; seed=GAY_SEED)
-    
+    colorspaces = ColorSpaceFamily(n_colorspaces; seed=JOY_SEED)
+
     # Estimate spectral gap (simplified)
     avg_degree = length(edges) * 2 / max(1, length(nodes))
     spectral_gap = 1.0 - 2.0 * sqrt(max(1, avg_degree - 1)) / max(1, avg_degree)
     expansion = 1.0 + spectral_gap
-    
-    fp = reduce(⊻, [n.id for n in values(nodes)]; init=GAY_SEED)
-    
-    ExpanderConnectome(nodes, edges, ghrist, colorspaces, 
-                       max(0.1, spectral_gap), expansion, GAY_SEED, fp)
+
+    fp = reduce(⊻, [n.id for n in values(nodes)]; init=JOY_SEED)
+
+    ExpanderConnectome(nodes, edges, ghrist, colorspaces,
+                       max(0.1, spectral_gap), expansion, JOY_SEED, fp)
 end
 
 """
-    add_researcher!(conn::ExpanderConnectome, name::String, field::String, 
+    add_researcher!(conn::ExpanderConnectome, name::String, field::String,
                     partition::Int8=TRIT_ZERO)
 
 Add a researcher to the connectome.
@@ -668,7 +668,7 @@ function add_researcher!(conn::ExpanderConnectome, name::String, field::String;
 end
 
 """
-    add_connection!(conn::ExpanderConnectome, n1::String, n2::String, 
+    add_connection!(conn::ExpanderConnectome, n1::String, n2::String,
                     edge_type::Symbol)
 
 Add a connection between two nodes.
@@ -677,7 +677,7 @@ function add_connection!(conn::ExpanderConnectome, n1::String, n2::String,
                          edge_type::Symbol)
     id1 = hash(n1) ⊻ conn.seed
     id2 = hash(n2) ⊻ conn.seed
-    
+
     if haskey(conn.nodes, id1) && haskey(conn.nodes, id2)
         push!(conn.nodes[id1].connections, id2)
         push!(conn.nodes[id2].connections, id1)
@@ -697,27 +697,27 @@ function immediate_neighborhood(conn::ExpanderConnectome, name::String)
     if !haskey(conn.nodes, id)
         return GhristNode[]
     end
-    
+
     node = conn.nodes[id]
     [conn.nodes[cid] for cid in node.connections if haskey(conn.nodes, cid)]
 end
 
 """
-    reach_via_expansion(conn::ExpanderConnectome, start::String, 
+    reach_via_expansion(conn::ExpanderConnectome, start::String,
                         max_hops::Int=3) -> Vector{GhristNode}
 
 Find all nodes reachable within max_hops using expansion property.
 """
-function reach_via_expansion(conn::ExpanderConnectome, start::String, 
+function reach_via_expansion(conn::ExpanderConnectome, start::String,
                               max_hops::Int=3)
     start_id = hash(start) ⊻ conn.seed
     if !haskey(conn.nodes, start_id)
         return GhristNode[]
     end
-    
+
     visited = Set{UInt64}([start_id])
     frontier = Set([start_id])
-    
+
     for hop in 1:max_hops
         new_frontier = Set{UInt64}()
         for nid in frontier
@@ -735,7 +735,7 @@ function reach_via_expansion(conn::ExpanderConnectome, start::String,
             break
         end
     end
-    
+
     [conn.nodes[id] for id in visited if haskey(conn.nodes, id)]
 end
 
@@ -769,7 +769,7 @@ expansion_factor(conn::ExpanderConnectome) = conn.expansion_factor
 # DEMO
 # ══════════════════════════════════════════════════════════════════════════════
 
-function demo_ghrist_expander()
+function world_ghrist_expander()
     println()
     println("╔═════════════════════════════════════════════════════════════════════════════╗")
     println("║  GHRIST EXPANDER CONNECTOME: Maximum Gamut Behavior Differentiation         ║")
@@ -777,7 +777,7 @@ function demo_ghrist_expander()
     println("║  Anchor: Robert Ghrist | 3-Partite Verification | Learnable Colorspaces     ║")
     println("╚═════════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # 1. Build connectome
     println("─── 1. BUILD AI/RESEARCH CONNECTOME ───")
     conn = build_ai_connectome(5)
@@ -787,7 +787,7 @@ function demo_ghrist_expander()
     println("  Spectral gap: $(round(conn.spectral_gap, digits=4))")
     println("  Mixing time: $(round(mixing_time(conn), digits=2))")
     println()
-    
+
     # 2. Colorspace family
     println("─── 2. LEARNABLE COLORSPACE FAMILY ───")
     println("  Number of spaces: $(length(conn.colorspaces.spaces))")
@@ -796,7 +796,7 @@ function demo_ghrist_expander()
     end
     println("  Combined capacity: $(round(conn.colorspaces.combined_capacity, digits=4))")
     println()
-    
+
     # 3. Immediate neighborhoods
     println("─── 3. IMMEDIATE NEIGHBORHOODS ───")
     for name in ["Robert Ghrist", "Ilya Sutskever", "David Spivak"]
@@ -807,7 +807,7 @@ function demo_ghrist_expander()
         end
     end
     println()
-    
+
     # 4. Expansion reach
     println("─── 4. EXPANSION REACHABILITY ───")
     for hops in 1:3
@@ -815,33 +815,33 @@ function demo_ghrist_expander()
         println("  From Ghrist, $hops hops: $(length(reachable)) nodes")
     end
     println()
-    
+
     # 5. 3-Partite verification
     println("─── 5. TRIPARTITE VERIFICATION ───")
-    
+
     # Create current thought
     thought = CurrentThought("Sheaf cohomology enables distributed sensing", conn.anchor.id)
     println("  Current thought: \"$(thought.content)\"")
     println("  Source: $(conn.anchor.name)")
     println("  Color: $(round.(thought.color, digits=3))")
-    
+
     # Get observers (T partition) and witnesses (1 partition)
     observers = [n for n in values(conn.nodes) if n.partition == TRIT_NEG]
     witnesses = [n for n in values(conn.nodes) if n.partition == TRIT_POS]
-    
+
     println("  Observers (T): $(length(observers))")
     println("  Witnesses (1): $(length(witnesses))")
-    
+
     # Create arrangement
-    arr = TripartiteArrangement(thought, observers[1:min(2, length(observers))], 
+    arr = TripartiteArrangement(thought, observers[1:min(2, length(observers))],
                                  witnesses[1:min(2, length(witnesses))])
-    
+
     println("  Consensus reached: $(verify_tripartite(arr))")
     println("  Agreement level: $(round(multi_observer_consensus(arr), digits=3))")
     println("  Obstruction: $(round(arr.obstruction, digits=3))")
     println("  Verified: $(current_thought_verified(arr))")
     println()
-    
+
     # 6. Summary
     println("═══════════════════════════════════════════════════════════════════════════════")
     println("  GHRIST ANCHOR → Expansion property propagates to all reachable nodes")

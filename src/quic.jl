@@ -1,7 +1,7 @@
-# Gay.jl QUIC Path Probe Coloring
+# Joy.jl QUIC Path Probe Coloring
 # ================================
 # Parallel SPI color assignment for QUIC path validation frames
-# 
+#
 # QUIC (RFC 9000) uses PATH_CHALLENGE/PATH_RESPONSE frames to validate paths.
 # Each path probe gets a deterministic color based on:
 # - Connection ID
@@ -83,23 +83,23 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    connection_color(connection_id, seed=GAY_SEED) -> RGB
+    connection_color(connection_id, seed=JOY_SEED) -> RGB
 
 Generate deterministic color for a QUIC connection.
 Same connection_id + seed always produces same color.
 """
-function connection_color(connection_id::UInt64, seed::UInt64=GAY_SEED)
+function connection_color(connection_id::UInt64, seed::UInt64=JOY_SEED)
     r, g, b = hash_color(connection_id, seed)
     RGB(Float64(r), Float64(g), Float64(b))
 end
 
 """
-    path_color(connection_id, path_id, seed=GAY_SEED) -> RGB
+    path_color(connection_id, path_id, seed=JOY_SEED) -> RGB
 
 Generate deterministic color for a QUIC path within a connection.
 Uses XOR mixing to derive path-specific color from connection color.
 """
-function path_color(connection_id::UInt64, path_id::UInt32, seed::UInt64=GAY_SEED)
+function path_color(connection_id::UInt64, path_id::UInt32, seed::UInt64=JOY_SEED)
     # Mix path_id into connection seed
     path_seed = splitmix64(seed ⊻ UInt64(path_id) ⊻ connection_id)
     r, g, b = hash_color(path_seed, seed)
@@ -107,7 +107,7 @@ function path_color(connection_id::UInt64, path_id::UInt32, seed::UInt64=GAY_SEE
 end
 
 """
-    path_probe_color(nonce, connection_id, path_id, seed=GAY_SEED) -> RGB
+    path_probe_color(nonce, connection_id, path_id, seed=JOY_SEED) -> RGB
 
 Generate deterministic color for a specific path probe.
 The 8-byte nonce provides uniqueness within a path.
@@ -116,11 +116,11 @@ function path_probe_color(
     nonce::NTuple{8, UInt8},
     connection_id::UInt64,
     path_id::UInt32,
-    seed::UInt64=GAY_SEED
+    seed::UInt64=JOY_SEED
 )
     # Convert nonce to UInt64
     nonce_u64 = reinterpret(UInt64, collect(nonce))[1]
-    
+
     # Triple XOR mixing for unique probe color
     probe_seed = splitmix64(seed ⊻ connection_id ⊻ UInt64(path_id) ⊻ nonce_u64)
     r, g, b = hash_color(probe_seed, seed)
@@ -132,7 +132,7 @@ function path_probe_color(
     nonce::Vector{UInt8},
     connection_id::UInt64,
     path_id::UInt32,
-    seed::UInt64=GAY_SEED
+    seed::UInt64=JOY_SEED
 )
     length(nonce) >= 8 || error("QUIC nonce must be 8 bytes")
     path_probe_color(NTuple{8, UInt8}(nonce[1:8]), connection_id, path_id, seed)
@@ -143,11 +143,11 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    QUICConnection(connection_id; seed=GAY_SEED) -> QUICConnection
+    QUICConnection(connection_id; seed=JOY_SEED) -> QUICConnection
 
 Create a new QUIC connection with SPI coloring.
 """
-function QUICConnection(connection_id::UInt64; seed::UInt64=GAY_SEED)
+function QUICConnection(connection_id::UInt64; seed::UInt64=JOY_SEED)
     QUICConnection(
         connection_id,
         seed,
@@ -166,7 +166,7 @@ function add_path!(conn::QUICConnection, path_id::UInt32)
     if haskey(conn.paths, path_id)
         return conn.paths[path_id]
     end
-    
+
     path = QUICPath(
         path_id,
         conn.connection_id,
@@ -178,7 +178,7 @@ function add_path!(conn::QUICConnection, path_id::UInt32)
         path_color(conn.connection_id, path_id, conn.seed),
         QUICPathProbe[]
     )
-    
+
     conn.paths[path_id] = path
     return path
 end
@@ -203,10 +203,10 @@ function probe_challenge!(conn::QUICConnection, path_id::UInt32)
     path = get!(conn.paths, path_id) do
         add_path!(conn, path_id)
     end
-    
+
     nonce = generate_nonce()
     timestamp = time_ns()
-    
+
     probe = QUICPathProbe(
         nonce,
         conn.connection_id,
@@ -215,11 +215,11 @@ function probe_challenge!(conn::QUICConnection, path_id::UInt32)
         timestamp,
         path_probe_color(nonce, conn.connection_id, path_id, conn.seed)
     )
-    
+
     push!(path.pending_challenges, probe)
     push!(conn.probe_history, probe)
     path.probes_sent += 1
-    
+
     return probe
 end
 
@@ -238,23 +238,23 @@ function probe_response!(
     if !haskey(conn.paths, path_id)
         return nothing
     end
-    
+
     path = conn.paths[path_id]
-    
+
     # Find matching challenge
     idx = findfirst(p -> p.nonce == nonce, path.pending_challenges)
     if isnothing(idx)
         return nothing
     end
-    
+
     challenge = path.pending_challenges[idx]
     deleteat!(path.pending_challenges, idx)
-    
+
     # Calculate RTT
     rtt_ns = timestamp_ns - challenge.timestamp_ns
     path.rtt_us = rtt_ns / 1000.0
     path.probes_received += 1
-    
+
     # Create response probe with same color as challenge
     response = QUICPathProbe(
         nonce,
@@ -264,9 +264,9 @@ function probe_response!(
         timestamp_ns,
         challenge.color  # Same color for matched pair
     )
-    
+
     push!(conn.probe_history, response)
-    
+
     return response
 end
 
@@ -279,13 +279,13 @@ function validate_path!(conn::QUICConnection, path_id::UInt32)
     if !haskey(conn.paths, path_id)
         return false
     end
-    
+
     path = conn.paths[path_id]
     if path.probes_received > 0
         path.validated = true
         return true
     end
-    
+
     return false
 end
 
@@ -312,11 +312,11 @@ function ka_probe_colors!(
     @assert length(path_ids) == n
     @assert length(nonces) == n
     @assert size(output, 2) == 3
-    
+
     # Use KA kernel for parallel color generation
     kernel! = probe_color_kernel!(backend, workgroup)
     kernel!(output, connection_id, path_ids, nonces, seed, ndrange=n)
-    
+
     KernelAbstractions.synchronize(backend)
     return output
 end
@@ -329,30 +329,30 @@ end
     seed::UInt64
 )
     i = @index(Global)
-    
+
     # Mix all identifiers
     path_id = path_ids[i]
     nonce = nonces[i]
     probe_seed = splitmix64(seed ⊻ connection_id ⊻ UInt64(path_id) ⊻ nonce)
-    
+
     r, g, b = hash_color(probe_seed, seed)
-    
+
     output[i, 1] = r
     output[i, 2] = g
     output[i, 3] = b
 end
 
 """
-    parallel_probe_colors(n, connection_id, seed=GAY_SEED) -> Matrix{Float32}
+    parallel_probe_colors(n, connection_id, seed=JOY_SEED) -> Matrix{Float32}
 
 Generate n probe colors for a connection in parallel.
 Simulates multipath probing with random path IDs and nonces.
 """
-function parallel_probe_colors(n::Integer, connection_id::UInt64, seed::UInt64=GAY_SEED)
+function parallel_probe_colors(n::Integer, connection_id::UInt64, seed::UInt64=JOY_SEED)
     output = zeros(Float32, n, 3)
     path_ids = rand(UInt32(0):UInt32(7), n)  # Up to 8 paths
     nonces = rand(UInt64, n)
-    
+
     ka_probe_colors!(output, connection_id, path_ids, nonces, seed)
     return output
 end
@@ -368,19 +368,19 @@ Render ANSI-colored timeline of path probes.
 """
 function visualize_probes(conn::QUICConnection; width::Int=4)
     buf = IOBuffer()
-    
+
     println(buf, "╔═══════════════════════════════════════════════════════════════╗")
     println(buf, "║  QUIC Connection $(conn.connection_id) - Path Probes          ║")
     println(buf, "╚═══════════════════════════════════════════════════════════════╝")
     println(buf)
-    
+
     # Connection color
     c = conn.color
     r, g, b = round(Int, c.r*255), round(Int, c.g*255), round(Int, c.b*255)
     print(buf, "  Connection: \e[48;2;$(r);$(g);$(b)m", " "^width, "\e[0m")
     println(buf, " #", string(conn.connection_id, base=16, pad=16))
     println(buf)
-    
+
     # Paths
     println(buf, "  Paths:")
     for (path_id, path) in sort(collect(conn.paths), by=first)
@@ -391,7 +391,7 @@ function visualize_probes(conn::QUICConnection; width::Int=4)
         println(buf, " $(status) RTT=$(round(path.rtt_us, digits=1))μs sent=$(path.probes_sent) recv=$(path.probes_received)")
     end
     println(buf)
-    
+
     # Probe timeline
     if !isempty(conn.probe_history)
         println(buf, "  Probe Timeline:")
@@ -404,7 +404,7 @@ function visualize_probes(conn::QUICConnection; width::Int=4)
             println(buf, " $type_str path=$(probe.path_id) nonce=$nonce_hex...")
         end
     end
-    
+
     return String(take!(buf))
 end
 
@@ -434,8 +434,8 @@ Benchmark QUIC path probe color generation.
 """
 function benchmark_quic_probes(; n::Int=10000, paths::Int=4)
     connection_id = rand(UInt64)
-    seed = GAY_SEED
-    
+    seed = JOY_SEED
+
     # Single probe coloring
     start = time_ns()
     for i in 1:n
@@ -444,12 +444,12 @@ function benchmark_quic_probes(; n::Int=10000, paths::Int=4)
         _ = path_probe_color(nonce, connection_id, path_id, seed)
     end
     single_ns = (time_ns() - start) / n
-    
+
     # Parallel probe coloring
     start = time_ns()
     _ = parallel_probe_colors(n, connection_id, seed)
     parallel_ns = (time_ns() - start) / n
-    
+
     return (
         n = n,
         paths = paths,

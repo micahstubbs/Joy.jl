@@ -2,7 +2,7 @@
 
 ## Strong Parallelism Invariance (SPI)
 
-Gay.jl is built on the **Strong Parallelism Invariance** pattern from [Pigeons.jl](https://pigeons.run), which guarantees reproducible results regardless of parallelization strategy.
+Joy.jl is built on the **Strong Parallelism Invariance** pattern from [Pigeons.jl](https://pigeons.run), which guarantees reproducible results regardless of parallelization strategy.
 
 ### The Problem
 
@@ -55,7 +55,7 @@ This ensures:
 
 ### Wide-Gamut Color Spaces
 
-Gay.jl supports three color spaces with increasing gamut size:
+Joy.jl supports three color spaces with increasing gamut size:
 
 ```
               ┌─────────────────────────────────────┐
@@ -97,7 +97,7 @@ Colors are placed at intervals of θ around the HSV hue wheel, maximizing percep
 
 Very Long Baseline Interferometry (VLBI) reconstructs images from sparse Fourier measurements. The Event Horizon Telescope uses this to image black holes.
 
-Gay.jl's sky models are simplified versions of [Comrade.jl](https://github.com/ptiede/Comrade.jl)'s primitives:
+Joy.jl's sky models are simplified versions of [Comrade.jl](https://github.com/ptiede/Comrade.jl)'s primitives:
 
 ### Model Composition
 

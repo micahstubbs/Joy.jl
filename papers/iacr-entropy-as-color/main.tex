@@ -55,14 +55,14 @@ We propose a paradigm shift: treating entropy sources as \emph{colored} objects 
 \paragraph{Contributions.}
 \begin{enumerate}
     \item \textbf{GF(3) Entropy Algebra}: We define a ternary trit algebra over entropy sources with operations $\oplus_3$ satisfying conservation laws (\Cref{sec:algebra}).
-    
+
     \item \textbf{Color Charge Formalism}: We map entropy quality metrics to a six-color + colorless system analogous to QCD, with conservation constraints (\Cref{sec:color}).
-    
+
     \item \textbf{Yang-Baxter Structure}: We prove our composition satisfies the Yang-Baxter equation, yielding a braided monoidal category for entropy (\Cref{sec:yangbaxter}).
-    
+
     \item \textbf{Composable Security}: Under the random oracle model, GF(3)-conserving entropy compositions achieve universal composability (\Cref{sec:security}).
-    
-    \item \textbf{Practical Implementation}: Reference implementation in Julia (Gay.jl) with applications to automotive sensor fusion (\Cref{sec:implementation}).
+
+    \item \textbf{Practical Implementation}: Reference implementation in Julia (Joy.jl) with applications to automotive sensor fusion (\Cref{sec:implementation}).
 \end{enumerate}
 
 %------------------------------------------------------------------------------
@@ -213,7 +213,7 @@ Color-neutral triadic compositions amplify effective entropy while maintaining c
 \label{sec:implementation}
 %------------------------------------------------------------------------------
 
-We provide a reference implementation in Julia as part of the Gay.jl package.
+We provide a reference implementation in Julia as part of the Joy.jl package.
 
 \begin{algorithm}
 \caption{GF(3) Entropy Composition}
@@ -319,7 +319,7 @@ The tight witness is the three-element chain $\{\bot < e < \top\}$:
     \item $e$ ($\tau = 0$, ERGODIC): does NOT satisfy LEM ($e \vee \neg e = e \vee \bot = e \neq \top$)
 \end{itemize}
 
-This means the ergodic coordinator in a GF(3) entropy system \emph{cannot self-decide its own color classically}. It requires external entropy---hence the drand beacon integration in Gay.jl's \texttt{drand\_seed()} function.
+This means the ergodic coordinator in a GF(3) entropy system \emph{cannot self-decide its own color classically}. It requires external entropy---hence the drand beacon integration in Joy.jl's \texttt{drand\_seed()} function.
 
 The Padovan sequence $P(n) = P(n-2) + P(n-3)$ provides the temporal structure: its residues modulo 3 have period 13 (a prime, $\mu(13) = -1$), with Noether-conserved sum ($12 \equiv 0 \pmod{3}$) but biased flow (net compression $2 \equiv -1 \pmod{3}$). This asymmetry is the algebraic manifestation of the expansion-to-compression phase transition observed in representation learning~\cite{tan2024}.
 

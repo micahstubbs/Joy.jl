@@ -1,11 +1,11 @@
-# Categorical Foundations for Gay.jl
+# Categorical Foundations for Joy.jl
 # Symmetric Monoidal Category Structure for SPI Seeds
-# Issue #215: Symmetric Monoidal Formalization of gay_split
+# Issue #215: Symmetric Monoidal Formalization of joy_split
 
 module CategoricalFoundations
 
-using ..GaySplittableRNG: GaySeed, gay_seed, gay_split, gay_next, fingerprint, sm64, GOLDEN
-using ..GaySplittableRNG: FingerprintCRDT, crdt_update!, crdt_merge, crdt_query
+using ..JoySplittableRNG: JoySeed, joy_seed, joy_split, joy_next, fingerprint, sm64, GOLDEN
+using ..JoySplittableRNG: FingerprintCRDT, crdt_update!, crdt_merge, crdt_query
 
 export SeedObject, SeedMorphism
 export SplitMorphism, NextMorphism, JumpMorphism, IdentityMorphism
@@ -24,19 +24,19 @@ export verify_crdt_cohomology, probe_crdt_consistency, world_crdt_cohomology
 """
     SeedObject
 
-An object in the category **Seed**. Wraps a GaySeed with categorical metadata.
-Objects form a symmetric monoidal category under gay_split.
+An object in the category **Seed**. Wraps a JoySeed with categorical metadata.
+Objects form a symmetric monoidal category under joy_split.
 """
 struct SeedObject
-    seed::GaySeed
+    seed::JoySeed
     label::Symbol
 end
 
-SeedObject(seed::GaySeed) = SeedObject(seed, Symbol("S_", hash(seed.state) % 1000))
-SeedObject(v::Integer) = SeedObject(gay_seed(v))
+SeedObject(seed::JoySeed) = SeedObject(seed, Symbol("S_", hash(seed.state) % 1000))
+SeedObject(v::Integer) = SeedObject(joy_seed(v))
 
 # Unit object I
-const UNIT_SEED = GaySeed(UInt64(0), UInt64(0), UInt16(0), UInt16(0))
+const UNIT_SEED = JoySeed(UInt64(0), UInt64(0), UInt16(0), UInt16(0))
 monoidal_unit() = SeedObject(UNIT_SEED, :I)
 
 """
@@ -75,7 +75,7 @@ struct NextMorphism <: SeedMorphism
 end
 
 function NextMorphism(s::SeedObject)
-    val, new_seed = gay_next(s.seed)
+    val, new_seed = joy_next(s.seed)
     NextMorphism(s, SeedObject(new_seed), val)
 end
 
@@ -92,7 +92,7 @@ end
 target(m::SplitMorphism) = (m.left, m.right)
 
 function SplitMorphism(s::SeedObject)
-    l, r = gay_split(s.seed)
+    l, r = joy_split(s.seed)
     SplitMorphism(s, SeedObject(l), SeedObject(r))
 end
 
@@ -124,7 +124,7 @@ function compose(f::SeedMorphism, g::IdentityMorphism)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Tensor Product: gay_split as ⊗
+# Tensor Product: joy_split as ⊗
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
@@ -134,7 +134,7 @@ Tensor product via XOR merge + golden ratio mixing.
 """
 function ⊗(a::SeedObject, b::SeedObject)
     merged_state = a.seed.state ⊻ b.seed.state ⊻ GOLDEN
-    merged_seed = GaySeed(merged_state)
+    merged_seed = JoySeed(merged_state)
     SeedObject(merged_seed, Symbol(a.label, :⊗, b.label))
 end
 
@@ -210,12 +210,12 @@ function verify_coherence(seeds::Vector{SeedObject})
     pentagon = n >= 4 ? verify_pentagon(seeds[1], seeds[2], seeds[3], seeds[4]) : true
     hexagon = n >= 3 ? verify_hexagon(seeds[1], seeds[2], seeds[3]) : true
     triangle = n >= 2 ? verify_triangle(seeds[1], seeds[2]) : true
-    
+
     spi = all(seeds) do s
-        l, r = gay_split(s.seed)
+        l, r = joy_split(s.seed)
         fingerprint(s.seed) == fingerprint(l) ⊻ fingerprint(r)
     end
-    
+
     (pentagon=pentagon, hexagon=hexagon, triangle=triangle, spi=spi,
      all_pass=pentagon && hexagon && triangle && spi)
 end
@@ -235,15 +235,15 @@ function probe_coherence(seed::Integer)
     s2 = SeedObject(seed + 1)
     s3 = SeedObject(seed + 2)
     s4 = SeedObject(seed + 3)
-    
+
     result = verify_coherence([s1, s2, s3, s4])
-    
+
     # Compute fingerprint signature
     split = SplitMorphism(s1)
     fp_parent = fingerprint(s1.seed)
     fp_left = fingerprint(split.left.seed)
     fp_right = fingerprint(split.right.seed)
-    
+
     (
         seed = seed,
         coherence = result,
@@ -266,19 +266,19 @@ Establishes the symmetric monoidal category structure.
 function world_categorical_foundations()
     # Canonical seed 1069
     probe_1069 = probe_coherence(1069)
-    
+
     # Additional verification seeds
     probe_42 = probe_coherence(42)
     probe_137 = probe_coherence(137)
-    
+
     # Tensor product associativity sample
     s1 = SeedObject(1069)
     s2 = SeedObject(42)
     s3 = SeedObject(137)
-    
+
     left_assoc = (s1 ⊗ s2) ⊗ s3
     right_assoc = s1 ⊗ (s2 ⊗ s3)
-    
+
     (
         world = :categorical_foundations,
         issue = 215,
@@ -318,10 +318,10 @@ Generates children via split and checks all coherence conditions.
 """
 function detect_coherence_obstruction(seed::Integer; depth::Int=4)
     obstructions = CoherenceObstruction[]
-    
+
     # Generate seed objects
     seeds = [SeedObject(seed + i) for i in 0:depth-1]
-    
+
     # Pentagon check (needs 4 seeds)
     if depth >= 4
         s1, s2, s3, s4 = seeds[1:4]
@@ -335,7 +335,7 @@ function detect_coherence_obstruction(seed::Integer; depth::Int=4)
             ))
         end
     end
-    
+
     # Hexagon check (needs 3 seeds)
     if depth >= 3
         s1, s2, s3 = seeds[1:3]
@@ -349,10 +349,10 @@ function detect_coherence_obstruction(seed::Integer; depth::Int=4)
             ))
         end
     end
-    
+
     # SPI check for each seed
     for s in seeds
-        l, r = gay_split(s.seed)
+        l, r = joy_split(s.seed)
         parent_fp = fingerprint(s.seed)
         child_xor = fingerprint(l) ⊻ fingerprint(r)
         if parent_fp != child_xor
@@ -363,7 +363,7 @@ function detect_coherence_obstruction(seed::Integer; depth::Int=4)
             ))
         end
     end
-    
+
     obstructions
 end
 
@@ -378,10 +378,10 @@ Deliberately inject a coherence violation for testing detection.
 """
 function inject_coherence_violation(seed::Integer, type::Symbol)
     s = SeedObject(seed)
-    
+
     if type == :spi
         # Create a fake violation by corrupting fingerprint
-        l, r = gay_split(s.seed)
+        l, r = joy_split(s.seed)
         fake_fp = fingerprint(l) ⊻ fingerprint(r) ⊻ UInt64(1)  # Off by 1
         CoherenceObstruction(:spi, [s], fingerprint(s.seed), fake_fp, UInt64(1))
     elseif type == :pentagon
@@ -402,7 +402,7 @@ Probe for coherence obstructions at a seed.
 """
 function probe_obstruction(seed::Integer)
     obstructions = detect_coherence_obstruction(seed)
-    
+
     (
         seed = seed,
         obstructions_found = length(obstructions),
@@ -421,10 +421,10 @@ function world_coherence_detection()
     # Test canonical seeds
     probe_1069 = probe_obstruction(1069)
     probe_42 = probe_obstruction(42)
-    
+
     # Verify detection works by checking injected violation
     injected = inject_coherence_violation(1069, :spi)
-    
+
     (
         world = :coherence_detection,
         issue = 214,
@@ -452,37 +452,37 @@ The cocycle condition g_ij · g_jk = g_ik holds because XOR is involutive.
 function verify_crdt_cohomology(nodes::Vector{Symbol}, seed::Integer)
     n = length(nodes)
     @assert n >= 3 "Need at least 3 nodes for cocycle check"
-    
+
     # Create CRDTs for each node
     crdts = [FingerprintCRDT(node) for node in nodes]
-    
+
     # Update each with fingerprints derived from seed
     for (i, crdt) in enumerate(crdts)
         s = SeedObject(seed + i)
         crdt_update!(crdt, fingerprint(s.seed))
     end
-    
+
     # Check commutativity: merge(a, b) == merge(b, a)
-    commutative = crdt_query(crdt_merge(crdts[1], crdts[2])) == 
+    commutative = crdt_query(crdt_merge(crdts[1], crdts[2])) ==
                   crdt_query(crdt_merge(crdts[2], crdts[1]))
-    
+
     # Check associativity: merge(merge(a, b), c) == merge(a, merge(b, c))
     left_assoc = crdt_merge(crdt_merge(crdts[1], crdts[2]), crdts[3])
     right_assoc = crdt_merge(crdts[1], crdt_merge(crdts[2], crdts[3]))
     associative = crdt_query(left_assoc) == crdt_query(right_assoc)
-    
+
     # Check idempotent: merge(a, a) == a
     idempotent = crdt_query(crdt_merge(crdts[1], crdts[1])) == UInt64(0)  # XOR with self = 0
-    
+
     # Cocycle condition: fp_i ⊻ fp_j ⊻ fp_j ⊻ fp_k = fp_i ⊻ fp_k
     fp_i = crdt_query(crdts[1])
     fp_j = crdt_query(crdts[2])
     fp_k = crdt_query(crdts[3])
     cocycle = (fp_i ⊻ fp_j ⊻ fp_j ⊻ fp_k) == (fp_i ⊻ fp_k)
-    
+
     # H^1 = 0 because cocycle always holds
     h1_trivial = cocycle
-    
+
     (
         nodes = nodes,
         commutative = commutative,
@@ -502,21 +502,21 @@ Probe CRDT consistency at a seed.
 function probe_crdt_consistency(seed::Integer)
     nodes = [:alice, :bob, :carol, :dave]
     cohomology = verify_crdt_cohomology(nodes, seed)
-    
+
     # Additional distributed verification
     crdts = [FingerprintCRDT(n) for n in nodes]
     for (i, crdt) in enumerate(crdts)
         s = SeedObject(seed + i)
         crdt_update!(crdt, fingerprint(s.seed))
     end
-    
+
     # Merge in different orders
     order1 = crdt_merge(crdt_merge(crdt_merge(crdts[1], crdts[2]), crdts[3]), crdts[4])
     order2 = crdt_merge(crdts[1], crdt_merge(crdts[2], crdt_merge(crdts[3], crdts[4])))
     order3 = crdt_merge(crdt_merge(crdts[1], crdts[4]), crdt_merge(crdts[2], crdts[3]))
-    
+
     convergent = crdt_query(order1) == crdt_query(order2) == crdt_query(order3)
-    
+
     (
         seed = seed,
         cohomology = cohomology,
@@ -533,7 +533,7 @@ World-generating probe for CRDT cohomological consistency.
 function world_crdt_cohomology()
     probe_1069 = probe_crdt_consistency(1069)
     probe_42 = probe_crdt_consistency(42)
-    
+
     (
         world = :crdt_cohomology,
         issue = 213,

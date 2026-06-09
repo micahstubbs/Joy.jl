@@ -1,4 +1,4 @@
-# Learned Subobject Classifier for Gay Gamut Decisions via Enzyme.jl
+# Learned Subobject Classifier for Joy Gamut Decisions via Enzyme.jl
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # In topos theory, the SUBOBJECT CLASSIFIER Ω classifies which elements belong
@@ -8,7 +8,7 @@
 #   χ(b) = true  iff b ∈ A
 #   χ(b) = false iff b ∉ A
 #
-# For Gay colors, we extend this to a TRI-VALUED subobject classifier:
+# For Joy colors, we extend this to a TRI-VALUED subobject classifier:
 #
 #   Ω₃ = {Duck, Worm, Ape} ≅ GF(3)
 #
@@ -16,7 +16,7 @@
 # based on its gamut position and bandwidth characteristics.
 #
 # KEY INSIGHT: The classifier parameters are LEARNABLE via Enzyme.jl autodiff.
-# The open game dynamics from gay_open_game_seek.hy can be differentiated
+# The open game dynamics from joy_open_game_seek.hy can be differentiated
 # to learn optimal tier assignments that maximize reward.
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -36,13 +36,13 @@
 # Connection to existing code:
 # - ArenaErrors: Species = {Duck, Worm, Ape}, ThreeMatch decisions
 # - gamut_learnable.jl: GamutParameters, is_in_gamut
-# - gay_open_game_seek.hy: reward = base × tier_mult × depth_bonus
-# - gay.hy: path_to_seed, triadic forking, SPI guarantees
+# - joy_open_game_seek.hy: reward = base × tier_mult × depth_bonus
+# - joy.hy: path_to_seed, triadic forking, SPI guarantees
 #
 # References:
 # - Mac Lane & Moerdijk: "Sheaves in Geometry and Logic" Ch IV (Subobject Classifier)
 # - Loregian 2025: 2-Transducers (composition of state machines)
-# - GAYOPERAD_CONNECTION.md: ColoredType as C-colored objects
+# - JOYOPERAD_CONNECTION.md: ColoredType as C-colored objects
 
 module SubobjectClassifierGamut
 
@@ -55,7 +55,7 @@ export Species, Duck, Worm, Ape
 export ClassifierParameters, LearnedClassifier
 export enzyme_classifier_gradient, learn_classifier!
 export tier_reward, open_game_loss
-export verify_spi_invariance, demo_subobject_classifier
+export verify_spi_invariance, world_subobject_classifier
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # SPECIES / TIER (from ArenaErrors)
@@ -402,7 +402,7 @@ function characteristic_morphism(classifier::SubobjectClassifier, color; kwargs.
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# OPEN GAME REWARD (from gay_open_game_seek.hy)
+# OPEN GAME REWARD (from joy_open_game_seek.hy)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
@@ -664,13 +664,13 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    demo_subobject_classifier()
+    world_subobject_classifier()
 
 Demonstrate the learned subobject classifier.
 """
-function demo_subobject_classifier(seed::UInt64=UInt64(0x6761795f636f6c6f))
+function world_subobject_classifier(seed::UInt64=UInt64(0x6761795f636f6c6f))
     println("╔═══════════════════════════════════════════════════════════════════════╗")
-    println("║  Learned Subobject Classifier for Gay Gamut Decisions                 ║")
+    println("║  Learned Subobject Classifier for Joy Gamut Decisions                 ║")
     println("║  χ: Color → Ω₃ = {Duck, Worm, Ape}                                    ║")
     println("╚═══════════════════════════════════════════════════════════════════════╝")
     println()

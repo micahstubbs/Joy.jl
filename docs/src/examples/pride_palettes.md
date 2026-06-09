@@ -4,13 +4,13 @@ EditURL = "../literate/pride_palettes.jl"
 
 # Pride Flag Palettes ◈
 
-Gay.jl provides accurate color palettes for pride flags,
+Joy.jl provides accurate color palettes for pride flags,
 available in any supported color space.
 
 ## Setup
 
 ````@example pride_palettes
-using Gay
+using Joy
 using Colors: RGB
 ````
 
@@ -104,7 +104,7 @@ end
 ## Creating Custom Pride-Inspired Palettes
 
 ````@example pride_palettes
-gay_seed!(42)
+joy_seed!(42)
 
 println("\n=== Custom Pride-Inspired Palette ===")
 println("Rainbow base + random variations:")
@@ -126,7 +126,7 @@ show_palette(custom)
 The custom palette is reproducible!
 
 ````@example pride_palettes
-gay_seed!(42)
+joy_seed!(42)
 custom2 = RGB{Float64}[]
 for c in base_rainbow
     nc = next_color()

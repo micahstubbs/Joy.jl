@@ -3,7 +3,7 @@
 # Git pre-commit hook: Verify Strong Parallelism Invariance (SPI)
 #
 # Ensures color generation is deterministic before allowing commits.
-# Cherry-pick this hook for SPI guarantees in any project using Gay.jl.
+# Cherry-pick this hook for SPI guarantees in any project using Joy.jl.
 #
 # Installation:
 #   git config core.hooksPath .githooks
@@ -16,9 +16,9 @@ using Pkg
 Pkg.activate(joinpath(@__DIR__, ".."))
 
 try
-    using Gay
+    using Joy
 catch
-    @warn "Gay.jl not available, skipping SPI verification"
+    @warn "Joy.jl not available, skipping SPI verification"
     exit(0)
 end
 
@@ -52,27 +52,27 @@ end
 
 function verify_interactions(n_steps::Int=N_STEPS)
     println("  Interaction-by-interaction ($n_steps steps)...")
-    
+
     all_match = true
     mismatches = Int[]
-    
+
     for step in 1:n_steps
         # Generate single color at this step from two independent runs
         c1 = ka_colors(1, SEED + step - 1)
         c2 = ka_colors(1, SEED + step - 1)
-        
+
         if c1 != c2
             push!(mismatches, step)
             all_match = false
         end
     end
-    
+
     if all_match
         println("    ◆ All $n_steps interactions match")
     else
         println("    ❌ Mismatches at steps: $(mismatches)")
     end
-    
+
     return all_match
 end
 
@@ -81,21 +81,21 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function verify_spi()
-    println("◈ Gay.jl SPI Pre-Commit Hook")
+    println("◈ Joy.jl SPI Pre-Commit Hook")
     println("=" ^ 50)
-    
+
     # 1. Sequential generation
     print("  Sequential generation... ")
     seq_colors = ka_colors(N_COLORS, SEED)
     seq_fp = xor_fingerprint(seq_colors)
     println("◆ ($(string(seq_fp, base=16)))")
-    
+
     # 2. Parallel generation (different order)
     print("  Parallel generation...   ")
     par_colors = ka_colors(N_COLORS, SEED)
     par_fp = xor_fingerprint(par_colors)
     println("◆ ($(string(par_fp, base=16)))")
-    
+
     # 3. Verify match
     if seq_fp != par_fp
         println()
@@ -106,12 +106,12 @@ function verify_spi()
         println("   Colors are not deterministic. Commit blocked.")
         return false
     end
-    
+
     # 4. Interaction-by-interaction verification (69 steps)
     if !verify_interactions(N_STEPS)
         return false
     end
-    
+
     # 5. Check expected fingerprint (if locked)
     if EXPECTED_FINGERPRINT !== nothing && seq_fp != EXPECTED_FINGERPRINT
         println()
@@ -122,13 +122,13 @@ function verify_spi()
         println("   Color algorithm may have changed. Update EXPECTED_FINGERPRINT if intentional.")
         return false
     end
-    
+
     # 6. Quick billion-scale sanity check
     print("  Billion-scale check...   ")
     sums = ka_color_sums(1_000_000, SEED; chunk_size=10_000)
     expected_sum = 1_000_000 / 2
     tolerance = expected_sum * 0.1
-    
+
     for (i, name) in enumerate(["R", "G", "B"])
         if abs(sums[i] - expected_sum) > tolerance
             println()
@@ -139,11 +139,11 @@ function verify_spi()
         end
     end
     println("◆")
-    
+
     println("=" ^ 50)
     println("◆ All SPI invariants verified. Commit allowed.")
     println()
-    
+
     return true
 end
 

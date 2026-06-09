@@ -4,16 +4,16 @@
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/bmorphism/Gay.jl")
+Pkg.add(url="https://github.com/micahstubbs/Joy.jl")
 ```
 
 ## Quick Start
 
 ```julia
-using Gay
+using Joy
 
 # Set seed for reproducibility (default: 1069)
-gay_seed!(1069)
+joy_seed!(1069)
 
 # Generate a single color
 color = next_color()
@@ -30,15 +30,15 @@ show_palette(palette)
 
 ## Reproducibility
 
-Gay.jl guarantees **deterministic** color generation:
+Joy.jl guarantees **deterministic** color generation:
 
 ```julia
 # Run 1
-gay_seed!(42)
+joy_seed!(42)
 run1 = next_colors(10)
 
 # Run 2 (same seed)
-gay_seed!(42)
+joy_seed!(42)
 run2 = next_colors(10)
 
 # Always identical
@@ -98,12 +98,12 @@ show_palette(next_colors(10))
 
 ## Parallel Safety
 
-Gay.jl uses **splittable random streams** (SPI pattern from Pigeons.jl):
+Joy.jl uses **splittable random streams** (SPI pattern from Pigeons.jl):
 
 ```julia
 using Base.Threads
 
-gay_seed!(1069)
+joy_seed!(1069)
 
 # Parallel color generation - results are deterministic!
 colors = Vector{RGB}(undef, 100)

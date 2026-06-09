@@ -22,7 +22,7 @@ export Command, Term, CoTerm
 export MuBinder, MuTildeBinder
 export compile_cbv, compile_cbn
 export PolarizedRNG, shift_down!, shift_up!
-export gay_mu, gay_mu_tilde
+export joy_mu, joy_mu_tilde
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # POLARITY STRUCTURE
@@ -219,7 +219,7 @@ function compile_cbv(term, ::Type{Val{:term}})
         β = gensym(:β)
         c_compiled = compile_cbv(term.body)
         inner = Command(
-            Lambda(term.arg, β, 
+            Lambda(term.arg, β,
                    Command(ShiftUp(MuBinder(term.cont, c_compiled)), β)),
             β
         )
@@ -250,7 +250,7 @@ function compile_cbv(coterm, ::Type{Val{:coterm}})
         x = gensym(:x)
         V_compiled = compile_cbv(coterm.value, Val{:term})
         e_compiled = compile_cbv(coterm.coterm, Val{:coterm})
-        return ShiftDown(MuTildeBinder(x, 
+        return ShiftDown(MuTildeBinder(x,
             Command(x, Application(V_compiled, ShiftUp(e_compiled)))))
     elseif coterm isa CaseAnalysis
         # ⟨{ιᵢxᵢ.cᵢ}⁺ ≜ ⟨{ιᵢxᵢ.cᵢ⁺}
@@ -396,7 +396,7 @@ In RNG terms: split() without generating.
 """
 function shift_down!(prng::PolarizedRNG)::PolarizedRNG
     @assert prng.polarity isa Negative "Can only shift down from Negative"
-    
+
     child_rng = split(prng.rng)
     PolarizedRNG(child_rng, Positive(), nothing, prng.depth + 1)
 end
@@ -411,44 +411,44 @@ In RNG terms: Actually generate the color from the stream.
 """
 function shift_up!(prng::PolarizedRNG)::Tuple{Float64, Float64, Float64}
     @assert prng.polarity isa Positive "Can only shift up from Positive"
-    
+
     if prng.cached_value !== nothing
         return prng.cached_value
     end
-    
+
     # Generate color (Okhsl space)
     h = 360.0 * Float64(rand(prng.rng, UInt32)) / typemax(UInt32)
     s = 0.5 + 0.4 * Float64(rand(prng.rng, UInt32)) / typemax(UInt32)
     l = 0.35 + 0.4 * Float64(rand(prng.rng, UInt32)) / typemax(UInt32)
-    
+
     prng.cached_value = (h, s, l)
     prng.polarity = Negative()  # Now it's a computation again
-    
+
     (h, s, l)
 end
 
 """
-    gay_mu(α, body)
+    joy_mu(α, body)
 
 μα.c: Control binder for color generation.
 "Generate a color and bind the continuation to α"
 """
-function gay_mu(prng::PolarizedRNG, body::Function)
+function joy_mu(prng::PolarizedRNG, body::Function)
     # The body receives the "return address" (continuation)
     # In CBV: we generate the color, then continue
     # In CBN: we suspend and continue immediately
-    
+
     continuation = shift_down!(prng)
     body(continuation)
 end
 
 """
-    gay_mu_tilde(x, body)
+    joy_mu_tilde(x, body)
 
 μ̃x.c: Co-control binder for color consumption.
 "Receive a color and bind it to x"
 """
-function gay_mu_tilde(prng::PolarizedRNG, body::Function)
+function joy_mu_tilde(prng::PolarizedRNG, body::Function)
     # Force the color generation
     color = shift_up!(prng)
     body(color)
@@ -466,18 +466,18 @@ Each split immediately produces a value.
 """
 function demo_cbv_color(seed::UInt64)
     prng = PolarizedRNG(seed)
-    
+
     # CBV: ⟨λ[x·α].⟨x ‖ α⟩ ‖ V·e⟩
     # Evaluates V first, then applies
-    
+
     colors = Tuple{Float64,Float64,Float64}[]
-    
+
     for i in 1:5
         child = shift_down!(prng)  # ↓: create thunk (split)
         color = shift_up!(child)    # ↑: force (generate)
         push!(colors, color)
     end
-    
+
     colors
 end
 
@@ -489,25 +489,25 @@ Splits are thunked until actually needed.
 """
 function demo_cbn_color(seed::UInt64)
     prng = PolarizedRNG(seed)
-    
+
     # CBN: ⟨v ‖ λ[x·α].⟨x ‖ α⟩·e⟩
     # Passes v as thunk, evaluates only when needed
-    
+
     thunks = PolarizedRNG[]
-    
+
     # Create thunks (don't force yet)
     for i in 1:5
         thunk = shift_down!(prng)  # ↓: create thunk
         push!(thunks, thunk)
     end
-    
+
     # Force in reverse order (CBN allows this)
     colors = Tuple{Float64,Float64,Float64}[]
     for thunk in reverse(thunks)
         color = shift_up!(thunk)  # ↑: force now
         push!(colors, color)
     end
-    
+
     colors
 end
 
@@ -520,23 +520,23 @@ but are BOTH deterministic from the same seed.
 function verify_polarity_spi(seed::UInt64)
     cbv1 = demo_cbv_color(seed)
     cbv2 = demo_cbv_color(seed)
-    
+
     cbn1 = demo_cbn_color(seed)
     cbn2 = demo_cbn_color(seed)
-    
+
     # CBV is reproducible
     cbv_spi = cbv1 == cbv2
-    
-    # CBN is reproducible  
+
+    # CBN is reproducible
     cbn_spi = cbn1 == cbn2
-    
+
     # But CBV ≠ CBN (different evaluation order)
     cbv_cbn_differ = cbv1 != cbn1
-    
+
     println("CBV SPI: ", cbv_spi ? "◆ PASS" : "◇ FAIL")
     println("CBN SPI: ", cbn_spi ? "◆ PASS" : "◇ FAIL")
     println("CBV ≠ CBN: ", cbv_cbn_differ ? "◆ (expected)" : "◇ (unexpected)")
-    
+
     (cbv_spi=cbv_spi, cbn_spi=cbn_spi, cbv_cbn_differ=cbv_cbn_differ)
 end
 

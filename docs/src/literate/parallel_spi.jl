@@ -1,6 +1,6 @@
 # # Parallel Color Generation with Strong Parallelism Invariance
 #
-# Gay.jl's splittable RNG enables **fork-safe parallel color generation**
+# Joy.jl's splittable RNG enables **fork-safe parallel color generation**
 # with guaranteed reproducibility — the **Strong Parallelism Invariance (SPI)**
 # property from Pigeons.jl.
 #
@@ -17,7 +17,7 @@
 
 # ## Setup
 
-using Gay
+using Joy
 using Colors: RGB
 
 println("Julia threads available: ", Threads.nthreads())
@@ -74,7 +74,7 @@ println("◆ Reproducibility verified: parallel runs are identical")
 
 # ## Palette Generation
 
-gay_seed!(1337)
+joy_seed!(1337)
 p1 = next_palette(6)
 println("Generated palette with 6 colors")
 
@@ -88,10 +88,10 @@ println("◆ Indexed palette access is reproducible")
 #
 # This is exactly the pattern used in Pigeons.jl for parallel MCMC:
 #
-# | Pigeons.jl | Gay.jl |
+# | Pigeons.jl | Joy.jl |
 # |------------|--------|
 # | `PT` (parallel tempering) | Parallel palette generation |
-# | `explorer.rng` | `GayRNG` |
+# | `explorer.rng` | `JoyRNG` |
 # | Reproducible chains | Reproducible colors |
 # | `n_rounds` | Number of palettes |
 #

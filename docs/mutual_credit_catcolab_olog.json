@@ -28,7 +28,7 @@
     {"id": "MC18", "label": "a sheaf condition on the obligation network (local clearing solutions must glue globally)"},
     {"id": "MC19", "label": "an adhesion between network partitions (shared counterparties between bags)"},
     {"id": "MC20", "label": "a debt reduction percentage (25% obligation-only, 50% with mutual credit)"},
-    {"id": "MC21", "label": "a passport (did:gay proof that clearing conserved GF(3) invariant)"},
+    {"id": "MC21", "label": "a passport (did:joy proof that clearing conserved GF(3) invariant)"},
     {"id": "MC22", "label": "the Sardex principle (medium of exchange separated from store of value)"},
     {"id": "MC23", "label": "a TCT clearing run (Tetris Core Technologies batch execution since 1991)"},
     {"id": "MC24", "label": "an XOR fingerprint of the clearing ledger (order-independent conservation check)"},
@@ -109,7 +109,7 @@
       "id": "K16",
       "topic": "Mutual Credit as Complementary Liquidity",
       "catcolab_types": ["MC4", "MC6", "MC10", "MC20", "MC22"],
-      "deepwiki_repos": ["plurigrid/asi", "bmorphism/Gay.jl"],
+      "deepwiki_repos": ["plurigrid/asi", "bmorphism/Joy.jl"],
       "code_entities": ["GF3 bounded credit", "trit_from_hue()", "triadic_amount()"],
       "isomorphism": "sardex unit ≅ complementary trit ≅ liquidity injection that preserves conservation"
     },
@@ -117,7 +117,7 @@
       "id": "K17",
       "topic": "Privacy-Preserving Distributed Clearing",
       "catcolab_types": ["MC16", "MC17", "MC24"],
-      "deepwiki_repos": ["bmorphism/Gay.jl", "bmorphism/panoptiquack"],
+      "deepwiki_repos": ["bmorphism/Joy.jl", "bmorphism/panoptiquack"],
       "code_entities": ["xor_fingerprint()", "verify_spi()", "fingerprinting workflow"],
       "isomorphism": "no party sees full graph ≅ each node verifies local SPI ≅ order-independent XOR"
     },

@@ -40,7 +40,7 @@ end
 
 Get colors at specific indices in parallel.
 """
-function parallel_colors_at(indices::AbstractVector{<:Integer}, 
+function parallel_colors_at(indices::AbstractVector{<:Integer},
                             cs::ColorSpace=SRGB(); seed::Int=42)
     tmap(i -> color_at(i, cs; seed=seed), indices)
 end
@@ -61,7 +61,7 @@ parallel sampling without synchronization.
 function sample_optimal_palette(n::Int; seed::Int=42)
     # Use Pigeons' SplittableRandom for demonstration of shared infrastructure
     rng = PigeonsSR(UInt64(seed))
-    gay_seed!(seed)
+    joy_seed!(seed)
     next_palette(n, SRGB(); min_distance=30.0)
 end
 
@@ -84,25 +84,25 @@ function spi_demo(; seed::Int=42, n::Int=100)
     println("  Strong Parallelism Invariance (SPI) Demonstration")
     println("═══════════════════════════════════════════════════════════════")
     println()
-    
+
     # Sequential generation
     println("Generating $n colors sequentially...")
     t_seq = @elapsed sequential = [color_at(i; seed=seed) for i in 1:n]
-    
+
     # Parallel generation with OhMyThreads
     println("Generating $n colors in parallel ($(Threads.nthreads()) threads)...")
     t_par = @elapsed parallel = tmap(i -> color_at(i; seed=seed), 1:n)
-    
+
     # Reverse order (still deterministic!)
     println("Generating $n colors in reverse order...")
     t_rev = @elapsed reversed = tmap(i -> color_at(i; seed=seed), n:-1:1) |> reverse
-    
+
     # Random order access
     println("Generating $n colors in random order...")
     indices = shuffle(1:n)
     t_rnd = @elapsed random_order = [color_at(indices[i]; seed=seed) for i in 1:n]
     sorted_random = [random_order[findfirst(==(i), indices)] for i in 1:n]
-    
+
     println()
     println("Results:")
     println("  Sequential == Parallel:     $(sequential == parallel) ◆")
@@ -118,7 +118,7 @@ function spi_demo(; seed::Int=42, n::Int=100)
     println("This is Strong Parallelism Invariance from Pigeons.jl!")
     println("Same seed → same colors, always, regardless of execution strategy.")
     println("═══════════════════════════════════════════════════════════════")
-    
+
     return sequential == parallel == reversed == sorted_random
 end
 

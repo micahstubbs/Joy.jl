@@ -1,11 +1,11 @@
 """
-    drand — League of Entropy integration for Gay.jl
+    drand — League of Entropy integration for Joy.jl
 
 The Bumpus-Kocsis theorem proves that the ergodic coordinator (trit=0)
 CANNOT self-decide its color classically — it needs external entropy.
 drand provides publicly verifiable randomness from the League of Entropy.
 
-Proof: lean4/gay_goedel_machine.lean, Theorem 8 (ergodic_is_non_boolean)
+Proof: lean4/joy_goedel_machine.lean, Theorem 8 (ergodic_is_non_boolean)
 """
 module DrandModule
 
@@ -59,8 +59,8 @@ excluded middle. In GF(3), the ergodic coordinator (trit=0) is this
 element. It MUST receive its identity from external entropy.
 
 ```julia
-using Gay
-gay_seed!(drand_seed())  # verifiable, not static
+using Joy
+joy_seed!(drand_seed())  # verifiable, not static
 ```
 """
 function drand_seed()

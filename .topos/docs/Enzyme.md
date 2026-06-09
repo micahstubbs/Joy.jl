@@ -75,7 +75,7 @@ Enzyme.@import_rrule typeof(f) Float32
 Enzyme.@import_frule typeof(f) Float32
 ```
 
-## Gay.jl Extension Target: GayEnzymeExt
+## Joy.jl Extension Target: JoyEnzymeExt
 
 ### Key Types to Color
 - `Active`, `Duplicated`, `BatchDuplicated` annotations

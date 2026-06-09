@@ -1,7 +1,7 @@
 # Narrative Categories with Chromatic Identity
 #
 # Based on Bumpus et al. "Towards a Unified Theory of Time-Varying Data" (2024)
-# Extended with Gay.jl SPI for O(1) SELF reafference in information networks
+# Extended with Joy.jl SPI for O(1) SELF reafference in information networks
 #
 # Two kinds of Narratives:
 #   CUMULATIVE: snapshots accumulate over time (union semantics)
@@ -36,7 +36,7 @@ end
 A snapshot at a specific time interval.
 
 Snapshots are the objects of the Narrative category.
-Each carries chromatic identity from Gay.jl.
+Each carries chromatic identity from Joy.jl.
 """
 struct Snapshot{T}
     interval::Tuple{Float64, Float64}  # [start, end)
@@ -70,12 +70,12 @@ struct Narrative{T}
     snapshots::Vector{Snapshot{T}}
     seed::UInt64
     rng::SplittableRandom
-    
+
     # Restriction maps: (i, j) → morphism from snapshot i to snapshot j
     restrictions::Dict{Tuple{Int,Int}, Function}
 end
 
-function Narrative(kind::NarrativeKind, seed::UInt64=GAY_SEED)
+function Narrative(kind::NarrativeKind, seed::UInt64=JOY_SEED)
     Narrative{Any}(
         kind,
         Snapshot{Any}[],
@@ -92,12 +92,12 @@ function add_snapshot!(N::Narrative{T}, interval::Tuple{Float64, Float64}, data:
     N.rng = split(N.rng)
     snap = Snapshot(interval, data, N.rng)
     push!(N.snapshots, snap)
-    
+
     # Auto-generate restriction maps based on interval containment
     for (i, other) in enumerate(N.snapshots[1:end-1])
         if interval_contains(other.interval, interval)
             # other ⊇ snap: restriction from other to snap
-            N.restrictions[(i, length(N.snapshots))] = 
+            N.restrictions[(i, length(N.snapshots))] =
                 if N.kind == CUMULATIVE
                     data -> data  # Identity (accumulation)
                 else
@@ -105,7 +105,7 @@ function add_snapshot!(N::Narrative{T}, interval::Tuple{Float64, Float64}, data:
                 end
         end
     end
-    
+
     snap
 end
 
@@ -137,7 +137,7 @@ Forgets the accumulation structure, keeping only independent snapshots.
 """
 function cumulative_to_persistent(N::Narrative{T}) where T
     @assert N.kind == CUMULATIVE "Input must be cumulative"
-    
+
     persistent = Narrative{T}(
         PERSISTENT,
         copy(N.snapshots),
@@ -145,7 +145,7 @@ function cumulative_to_persistent(N::Narrative{T}) where T
         SplittableRandom(N.seed),
         Dict{Tuple{Int,Int}, Function}()
     )
-    
+
     # In persistent view, no restrictions (independent snapshots)
     persistent
 end
@@ -158,7 +158,7 @@ Adds accumulation structure: S(t) = ⋃_{s≤t} S(s)
 """
 function persistent_to_cumulative(N::Narrative{T}) where T
     @assert N.kind == PERSISTENT "Input must be persistent"
-    
+
     cumulative = Narrative{T}(
         CUMULATIVE,
         Snapshot{T}[],
@@ -166,10 +166,10 @@ function persistent_to_cumulative(N::Narrative{T}) where T
         SplittableRandom(N.seed),
         Dict{Tuple{Int,Int}, Function}()
     )
-    
+
     # Sort by interval start
     sorted = sort(N.snapshots, by=s -> s.interval[1])
-    
+
     # Accumulate
     accumulated_data = nothing
     for snap in sorted
@@ -179,12 +179,12 @@ function persistent_to_cumulative(N::Narrative{T}) where T
             # Union semantics (type-dependent)
             accumulated_data = union_data(accumulated_data, snap.data)
         end
-        
+
         cumulative.rng = split(cumulative.rng)
         new_snap = Snapshot(snap.interval, accumulated_data, cumulative.rng)
         push!(cumulative.snapshots, new_snap)
     end
-    
+
     cumulative
 end
 
@@ -215,17 +215,17 @@ Compose temporal morphisms.
 """
 function compose(f::TemporalMorphism, g::TemporalMorphism)
     @assert f.target === g.source "Morphisms not composable"
-    
-    composed_maps = [g.component_maps[i] ∘ f.component_maps[i] 
+
+    composed_maps = [g.component_maps[i] ∘ f.component_maps[i]
                      for i in eachindex(f.component_maps)]
-    
+
     # Color composition via XOR
     composed_color = RGB(
         abs(red(f.color) - red(g.color)),
         abs(green(f.color) - green(g.color)),
         abs(blue(f.color) - blue(g.color))
     )
-    
+
     TemporalMorphism(f.source, g.target, composed_maps, composed_color)
 end
 
@@ -279,7 +279,7 @@ end
 """
 O(1) SELF lookup: constant-time access to chromatic identity at any point.
 
-Uses Gay.jl's hash-based color generation for O(1) random access,
+Uses Joy.jl's hash-based color generation for O(1) random access,
 avoiding O(n) traversal of the narrative history.
 
 This is the key innovation for information networks: self-observation
@@ -291,7 +291,7 @@ struct O1Self{T}
     color_index::Dict{UInt64, RGB{Float64}}  # Index → Color (precomputed)
 end
 
-function O1Self(seed::UInt64=GAY_SEED)
+function O1Self(seed::UInt64=JOY_SEED)
     O1Self{Any}(seed, Dict{UInt64, Snapshot{Any}}(), Dict{UInt64, RGB{Float64}}())
 end
 
@@ -313,14 +313,14 @@ O(1) reafference check: compare current to past self.
 function o1_reafference(self::O1Self, current_index::UInt64, past_index::UInt64)
     current = o1_self!(self, current_index)
     past = o1_self!(self, past_index)
-    
+
     # Reafference distance
     distance = sqrt(
         (red(current) - red(past))^2 +
         (green(current) - green(past))^2 +
         (blue(current) - blue(past))^2
     )
-    
+
     (current = current, past = past, distance = distance)
 end
 
@@ -362,18 +362,18 @@ Convergence = trajectory approaches fixed point (self-sameness).
 """
 function converging_harmonics(N::Narrative; n_harmonics::Int=8)
     length(N.snapshots) < 2 && return ReafferenceHarmonic[]
-    
+
     # Extract color trajectory
     colors = [s.color for s in N.snapshots]
     n = length(colors)
-    
+
     # Compute FFT-like decomposition in color space
     harmonics = ReafferenceHarmonic[]
-    
+
     for k in 1:n_harmonics
         # Frequency k
         freq = k / n
-        
+
         # Project trajectory onto harmonic
         re_sum = 0.0
         im_sum = 0.0
@@ -383,10 +383,10 @@ function converging_harmonics(N::Narrative; n_harmonics::Int=8)
             re_sum += val * cos(θ)
             im_sum += val * sin(θ)
         end
-        
+
         amplitude = sqrt(re_sum^2 + im_sum^2) / n
         phase = atan(im_sum, re_sum)
-        
+
         mode = if k == 1
             FUNDAMENTAL
         elseif k <= 4
@@ -396,14 +396,14 @@ function converging_harmonics(N::Narrative; n_harmonics::Int=8)
         else
             COMBINATION
         end
-        
+
         # Characteristic color for this harmonic
         rng = SplittableRandom(N.seed ⊻ UInt64(k))
         harm_color = color_from_rng(rng)
-        
+
         push!(harmonics, ReafferenceHarmonic(mode, freq, amplitude, phase, harm_color))
     end
-    
+
     harmonics
 end
 
@@ -412,10 +412,10 @@ Check if harmonics are converging (decreasing amplitude).
 """
 function is_converging(harmonics::Vector{ReafferenceHarmonic})
     length(harmonics) < 2 && return true
-    
+
     # Convergent if overtone amplitudes decrease
     amps = [h.amplitude for h in harmonics]
-    
+
     # Check monotonic decrease after fundamental
     for i in 3:length(amps)
         if amps[i] > amps[i-1] * 1.1  # Allow 10% tolerance
@@ -503,7 +503,7 @@ Chart for reafference: map narrative to distance-from-origin space.
 """
 function reafference_chart(N::Narrative)
     origin = isempty(N.snapshots) ? RGB(0.5, 0.5, 0.5) : N.snapshots[1].color
-    
+
     PolyChart(
         N,
         N -> [(s.interval[1], color_distance(s.color, origin)) for s in N.snapshots],
@@ -553,7 +553,7 @@ function para_o1_self(ppn::ParaPolyNarrative, index::UInt64)
     # Use parameter to offset into the color space
     param_hash = hash(ppn.parameter)
     combined_seed = ppn.narrative.seed ⊻ param_hash ⊻ index
-    
+
     rng = SplittableRandom(combined_seed)
     color_from_rng(rng)
 end
@@ -566,7 +566,7 @@ function color_from_rng(rng::SplittableRandom)::RGB{Float64}
     r = rand(rng)
     g = rand(rng)
     b = rand(rng)
-    
+
     max_c = max(r, g, b)
     min_c = min(r, g, b)
     if max_c > min_c
@@ -575,7 +575,7 @@ function color_from_rng(rng::SplittableRandom)::RGB{Float64}
         g = (g - min_c) * scale
         b = (b - min_c) * scale
     end
-    
+
     RGB{Float64}(clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1))
 end
 
@@ -583,34 +583,34 @@ end
 # Demo
 # ═══════════════════════════════════════════════════════════════════════════
 
-function demo_narrative_categories()
+function world_narrative_categories()
     println("╔════════════════════════════════════════════════════════════════╗")
     println("║  Narrative Categories with O(1) SELF Reafference               ║")
     println("║  Cumulative ⊣ Persistent Adjunction + Para(Narrative)          ║")
     println("╚════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Create cumulative narrative
-    cum = Narrative(CUMULATIVE, GAY_SEED)
+    cum = Narrative(CUMULATIVE, JOY_SEED)
     for i in 1:10
         add_snapshot!(cum, (Float64(i-1), Float64(i)), Set([i, i+1, i+2]))
     end
-    
+
     println("Cumulative Narrative (10 snapshots):")
     println("  Kind: $(cum.kind)")
     println("  Snapshots: $(length(cum.snapshots))")
     println("  First color: $(cum.snapshots[1].color)")
     println()
-    
+
     # Convert to persistent
     pers = cumulative_to_persistent(cum)
     println("Persistent Narrative (converted):")
     println("  Kind: $(pers.kind)")
     println("  Snapshots: $(length(pers.snapshots))")
     println()
-    
+
     # O(1) SELF demonstration
-    self = O1Self(GAY_SEED)
+    self = O1Self(JOY_SEED)
     println("O(1) SELF Reafference:")
     for i in [1, 100, 10000, 1000000]
         c = o1_self!(self, UInt64(i))
@@ -618,7 +618,7 @@ function demo_narrative_categories()
     end
     println("  (All computed in O(1) via hash)")
     println()
-    
+
     # Converging harmonics
     harmonics = converging_harmonics(cum)
     println("Reafference Harmonics:")
@@ -627,12 +627,12 @@ function demo_narrative_categories()
     end
     println("  Converging: $(is_converging(harmonics))")
     println()
-    
+
     # Para(Narrative) with Poly
     ppn = ParaPolyNarrative(:seed_42, cum)
     println("Para(Narrative) with Poly:")
     println("  Parameter: $(ppn.parameter)")
     println("  O(1) SELF at index 69: $(para_o1_self(ppn, UInt64(69)))")
-    
+
     (cumulative = cum, persistent = pers, harmonics = harmonics, para = ppn)
 end

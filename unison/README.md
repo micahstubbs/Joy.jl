@@ -1,4 +1,4 @@
-# Gay.u - Unison Port of Gay.jl
+# Joy.u - Unison Port of Joy.jl
 
 Deterministic color generation for Unison using the builtin `splitmix` handler for the `Random` ability.
 
@@ -46,19 +46,19 @@ Conservation law: `(-1) + (0) + (+1) ≡ 0 (mod 3)`
 
 ```unison
 -- Load in UCM
-scratch/main> load unison/Gay.u
+scratch/main> load unison/Joy.u
 
--- Get color at index 42 using default Gay seed
+-- Get color at index 42 using default Joy seed
 > colorAtDefault 42
 
 -- Get color at index with custom seed
 > colorAt 1069 42
 
 -- Generate a palette of 10 colors
-> palette gay_seed 10
+> palette joy_seed 10
 
 -- Generate a balanced triad
-> balancedTriad gay_seed 1
+> balancedTriad joy_seed 1
 
 -- Run demo
 scratch/main> run demo
@@ -71,34 +71,34 @@ structural type Trit = Minus | Ergodic | Plus
 
 structural type RGB = RGB Nat Nat Nat
 
-structural type GayColor = GayColor RGB Trit Nat
+structural type JoyColor = JoyColor RGB Trit Nat
 ```
 
 ## Core Functions
 
 | Function | Type | Description |
 |----------|------|-------------|
-| `colorAt` | `Nat -> Nat -> GayColor` | Color at seed + index |
-| `colorAtDefault` | `Nat -> GayColor` | Color using default seed |
-| `palette` | `Nat -> Nat -> [GayColor]` | Generate n colors |
-| `balancedTriad` | `Nat -> Nat -> [GayColor]` | 3 colors with balanced trits |
+| `colorAt` | `Nat -> Nat -> JoyColor` | Color at seed + index |
+| `colorAtDefault` | `Nat -> JoyColor` | Color using default seed |
+| `palette` | `Nat -> Nat -> [JoyColor]` | Generate n colors |
+| `balancedTriad` | `Nat -> Nat -> [JoyColor]` | 3 colors with balanced trits |
 | `indexToTrit` | `Nat -> Trit` | Index → GF(3) trit |
 | `Trit.isBalanced` | `[Trit] -> Boolean` | Check conservation |
 
-## Correspondence with Gay.jl
+## Correspondence with Joy.jl
 
-| Gay.jl (Julia) | Gay.u (Unison) |
+| Joy.jl (Julia) | Joy.u (Unison) |
 |----------------|----------------|
 | `color_at(42)` | `colorAtDefault 42` |
-| `gay_seed!(1069)` | `colorAt 1069 idx` |
+| `joy_seed!(1069)` | `colorAt 1069 idx` |
 | `splitmix64(x)` | `splitmix seed do ...` |
 | `Trit` struct | `structural type Trit` |
-| `GayRNG` | `Random` ability + handler |
+| `JoyRNG` | `Random` ability + handler |
 
 ## Seeds
 
 ```unison
-gay_seed = 0x6761795f636f6c6f  -- "gay_colo" as bytes (canonical)
+joy_seed = 0x6761795f636f6c6f  -- "joy_colo" as bytes (canonical)
 zubuyul  = 1069               -- from unison-acset skill
 ```
 
@@ -125,4 +125,4 @@ This means Unison and Clojure can exchange color streams while preserving GF(3) 
 
 ## License
 
-Same as Gay.jl - MIT License
+Same as Joy.jl - MIT License

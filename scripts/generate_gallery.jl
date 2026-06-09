@@ -6,7 +6,7 @@
 using Pkg
 Pkg.activate(joinpath(@__DIR__, ".."))
 
-using Gay
+using Joy
 using SplittableRandoms: SplittableRandom, split
 using Base.Threads: @threads, nthreads, threadid
 using Dates
@@ -16,7 +16,7 @@ const GALLERY_DIR = joinpath(@__DIR__, "..", "gallery")
 const MASTER_SEED = 1069  # Reproducible: balanced ternary [+1, -1, -1, +1, +1, +1, +1]
 
 println("═"^70)
-println(rainbow_text("  Gay.jl Parallel Gallery Generator"))
+println(rainbow_text("  Joy.jl Parallel Gallery Generator"))
 println("═"^70)
 println("  Generating $N_MODELS models across $(nthreads()) threads")
 println("  Master seed: $MASTER_SEED (SplittableRandoms fork-safe)")
@@ -36,34 +36,34 @@ function generate_aesthetic_model(rng::SplittableRandom, idx::Int)
     # Use rng to pick style and parameters
     style_idx = (rand(rng, UInt64) % length(STYLES)) + 1
     style = STYLES[style_idx]
-    
+
     # Generate model-specific seed from the split RNG
     model_seed = rand(rng, UInt64) % 100000
-    
+
     # Create model with variations based on style
-    gay_seed!(Int(model_seed))
-    
+    joy_seed!(Int(model_seed))
+
     if style == :m87
         # M87* variations: ring + gaussian with different sizes
         r_radius = 0.5 + (rand(rng) * 1.5)
         r_width = 0.1 + (rand(rng) * 0.5)
         g_sigma = 0.2 + (rand(rng) * 0.8)
-        
+
         ring = comrade_ring(r_radius, r_width)
         gauss = comrade_gaussian(g_sigma, g_sigma * (0.5 + rand(rng)))
         model = sky_add(ring, gauss)
-        
+
     elseif style == :sgra
         # Sgr A* variations: crescent + disk
         c_out = 0.8 + (rand(rng) * 0.8)
         c_in = c_out * (0.3 + rand(rng) * 0.4)
         c_shift = (rand(rng) - 0.5) * 0.6
         d_radius = 0.2 + (rand(rng) * 0.4)
-        
+
         crescent = comrade_crescent(c_out, c_in, c_shift)
         disk = comrade_disk(d_radius)
         model = sky_add(crescent, disk)
-        
+
     elseif style == :rings
         # Multiple rings
         n_rings = 2 + Int(rand(rng, UInt64) % 3)
@@ -74,7 +74,7 @@ function generate_aesthetic_model(rng::SplittableRandom, idx::Int)
             push!(components, comrade_ring(r, w))
         end
         model = sky_add(components...)
-        
+
     elseif style == :crescents
         # Multiple crescents
         n_crescents = 1 + Int(rand(rng, UInt64) % 2)
@@ -86,7 +86,7 @@ function generate_aesthetic_model(rng::SplittableRandom, idx::Int)
             push!(components, comrade_crescent(r_out, r_in, shift))
         end
         model = sky_add(components...)
-        
+
     elseif style == :spirals
         # Ring + multiple gaussians (spiral-like)
         ring = comrade_ring(1.0, 0.2)
@@ -97,7 +97,7 @@ function generate_aesthetic_model(rng::SplittableRandom, idx::Int)
             push!(components, comrade_gaussian(σ, σ * (0.5 + rand(rng))))
         end
         model = sky_add(components...)
-        
+
     else  # :custom
         # Random combination
         components = SkyPrimitive[]
@@ -118,7 +118,7 @@ function generate_aesthetic_model(rng::SplittableRandom, idx::Int)
         end
         model = sky_add(components...)
     end
-    
+
     return (
         idx = idx,
         seed = model_seed,
@@ -134,10 +134,10 @@ Compute aesthetic score for a model (higher = more interesting).
 """
 function aesthetic_score(entry)
     score = 0.0
-    
+
     # More components = more interesting (up to a point)
     score += min(entry.n_components, 4) * 10
-    
+
     # Certain styles get bonuses
     if entry.style == :spirals
         score += 15
@@ -146,10 +146,10 @@ function aesthetic_score(entry)
     elseif entry.style == :crescents
         score += 10
     end
-    
+
     # Variety bonus based on seed
     score += (entry.seed % 50) / 5
-    
+
     return score
 end
 
@@ -173,7 +173,7 @@ start_time = time()
 
 @threads for i in 1:N_MODELS
     results[i] = generate_aesthetic_model(model_rngs[i], i)
-    
+
     # Progress update every 100 models
     if i % 100 == 0
         print("\r  Progress: $i / $N_MODELS (thread $(threadid()))")
@@ -199,7 +199,7 @@ println("\n▸ Saving gallery to $GALLERY_DIR...")
 
 # Save index.md
 open(joinpath(GALLERY_DIR, "index.md"), "w") do f
-    println(f, "# Gay.jl Sky Model Gallery")
+    println(f, "# Joy.jl Sky Model Gallery")
     println(f, "")
     println(f, "Generated: $(Dates.now())")
     println(f, "Master Seed: $MASTER_SEED")
@@ -208,7 +208,7 @@ open(joinpath(GALLERY_DIR, "index.md"), "w") do f
     println(f, "")
     println(f, "## Top 69 by Aesthetic Score")
     println(f, "")
-    
+
     for (rank, (idx, score)) in enumerate(scores[1:69])
         entry = results[idx]
         println(f, "### #$rank - Model $(entry.idx) (score: $(round(score, digits=1)))")
@@ -218,7 +218,7 @@ open(joinpath(GALLERY_DIR, "index.md"), "w") do f
         println(f, "- **S-Expression:** `$(replace(entry.sexpr, r"\e\[[^m]*m" => ""))`")
         println(f, "")
     end
-    
+
     println(f, "## Style Distribution")
     println(f, "")
     style_counts = Dict{Symbol, Int}()

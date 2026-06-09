@@ -1,9 +1,9 @@
 #!/usr/bin/env julia
 # Render the Tree Functor 2-cell diagram in terminal with ANSI true color
 # Uses SplitMix64 hash_color for deterministic coloring from wavelength seeds
-# Standalone — no Gay.jl dependency needed (avoids HTTP precompile issue)
+# Standalone — no Joy.jl dependency needed (avoids HTTP precompile issue)
 
-# SplitMix64 finalizer (same as Gay.jl's splitmix64)
+# SplitMix64 finalizer (same as Joy.jl's splitmix64)
 function splitmix64(x::UInt64)
     x += 0x9e3779b97f4a7c15
     x = (x ⊻ (x >> 30)) * 0xbf58476d1ce4e5b9

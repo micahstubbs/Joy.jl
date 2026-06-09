@@ -1,14 +1,14 @@
 # Auto-generated stub for reafferent_dao_topos.jl
 module ReafferentDAOTopos
 
-export DAOState, DAOProposal, DAOVote, DAOConsensus, GayDAO, ReafferentDAO, perceive!, synchronize!, subobject_classifier, internal_hom, power_object, triad_vote!, execute_proposal!, consensus_reached, world_reafferent_dao_topos
+export DAOState, DAOProposal, DAOVote, DAOConsensus, JoyDAO, ReafferentDAO, perceive!, synchronize!, subobject_classifier, internal_hom, power_object, triad_vote!, execute_proposal!, consensus_reached, world_reafferent_dao_topos
 
 # Stub definitions
 struct DAOState end
 struct DAOProposal end
 struct DAOVote end
 struct DAOConsensus end
-struct GayDAO end
+struct JoyDAO end
 struct ReafferentDAO end
 perceive!(args...; kwargs...) = nothing
 synchronize!(args...; kwargs...) = nothing

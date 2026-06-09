@@ -17,7 +17,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-indexer-processors-v2"
 ]
 updated = ["2025-12-04", "2025-12-04", "2025-12-04"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 6)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 6)"
 descriptions = [
     "Example payment dapp for confidential assets",
     "Official VS Code extension for Move on Aptos",
@@ -33,7 +33,7 @@ urls = [
     "https://github.com/aptos-labs/crypto-primitives"
 ]
 updated = ["2025-12-03", "2025-12-02", "2025-12-02"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 7)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 7)"
 descriptions = [
     "Aptos networks configuration",
     "Aptos NPM MCP tools",
@@ -49,7 +49,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-indexer-processors"
 ]
 updated = ["2025-12-02", "2025-11-24", "2025-11-24"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 8)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 8)"
 descriptions = [
     "A collection of Move examples (ToDo List, NFT Marketplace, Billboard, FA Launchpad)",
     "Aptos C#/.NET SDK for building Web3 applications",
@@ -66,7 +66,7 @@ urls = [
     "https://github.com/aptos-labs/governance"
 ]
 updated = ["2025-11-21", "2025-11-21", "2025-11-19"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 9)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 9)"
 descriptions = [
     "Aptos Go SDK",
     "Aptos Java SDK",
@@ -82,7 +82,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-build-mint-page-template"
 ]
 updated = ["2025-11-16", "2025-11-16", "2025-11-16"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 10)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 10)"
 descriptions = [
     "Passkey React example",
     "An orderless full-stack example using TypeScript SDK",

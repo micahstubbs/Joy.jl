@@ -34,7 +34,7 @@ export verify_traced_laws, demo_traced_tensor
 export TensorNetwork, add_node!, add_edge!, run_network!, network_fingerprint
 
 # Import from parent
-using ..Gay: GAY_SEED, hash_color, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64, xor_fingerprint
 using ..ConceptTensor: ConceptLattice, ConceptMorphism, Concept
 using ..ConceptTensor: concept_to_morphism, eval_morphism, compose, identity_morphism
 using ..ConceptTensor: iterate_morphism, fixed_points, orbit, trace_morphism
@@ -71,7 +71,7 @@ function tensor_product(φ::ConceptMorphism, ψ::ConceptMorphism)
     new_transform = φ.transform ⊻ ψ.transform
     new_rotation = (φ.rotation + ψ.rotation) % 64
     new_parity = φ.parity_flip ⊻ ψ.parity_flip
-    
+
     ConceptMorphism(φ.seed, new_transform, new_rotation, new_parity,
                     (Int32(0), Int32(0), Int32(0)))
 end
@@ -82,7 +82,7 @@ end
 The unit morphism I for the monoidal structure.
 This is the identity on the trivial object.
 """
-monoidal_unit(seed::UInt64=GAY_SEED) = identity_morphism(seed)
+monoidal_unit(seed::UInt64=JOY_SEED) = identity_morphism(seed)
 
 """
     categorical_trace(φ::TracedMorphism, lat::ConceptLattice; max_iter=100) -> ConceptMorphism
@@ -93,28 +93,28 @@ This implements: Tr^U_{A,B}(φ : A ⊗ U → B ⊗ U) = fixpoint projection A �
 function categorical_trace(tm::TracedMorphism, lat::ConceptLattice; max_iter::Int=100)
     # Start with identity on the trace wire
     trace_state = identity_morphism(lat.seed)
-    
+
     # Iterate until fixpoint or max iterations
     for i in 1:max_iter
         # Apply base morphism
         combined = compose(tm.base, trace_state)
-        
+
         # Extract the trace wire's new state (via transform mixing)
         new_trace_transform = rotl(combined.transform, tm.trace_dim) ⊻ tm.feedback_transform
         new_trace = ConceptMorphism(
-            lat.seed, new_trace_transform, 
+            lat.seed, new_trace_transform,
             combined.rotation % 64, combined.parity_flip,
             (Int32(0), Int32(0), Int32(0))
         )
-        
+
         # Check for convergence (transform stabilized)
         if new_trace.transform == trace_state.transform
             break
         end
-        
+
         trace_state = new_trace
     end
-    
+
     # Return the A → B part (base composed with converged trace)
     compose(tm.base, trace_state)
 end
@@ -130,14 +130,14 @@ Create a simple feedback loop: φ^n with intermediate accumulation.
 function feedback_loop(φ::ConceptMorphism, n_iterations::Int)
     result = identity_morphism(φ.seed)
     accumulated_transform = UInt64(0)
-    
+
     for i in 1:n_iterations
         result = compose(result, φ)
         accumulated_transform ⊻= result.transform
     end
-    
+
     # Return morphism that encodes the entire feedback history
-    ConceptMorphism(φ.seed, accumulated_transform, result.rotation, 
+    ConceptMorphism(φ.seed, accumulated_transform, result.rotation,
                     result.parity_flip, (Int32(0), Int32(0), Int32(0)))
 end
 
@@ -159,8 +159,8 @@ mutable struct TensorNetwork
     fingerprint::UInt32
 end
 
-function TensorNetwork(seed::UInt64=GAY_SEED)
-    TensorNetwork(seed, Tuple{Symbol, ConceptMorphism}[], 
+function TensorNetwork(seed::UInt64=JOY_SEED)
+    TensorNetwork(seed, Tuple{Symbol, ConceptMorphism}[],
                   Tuple{Int, Int, Int}[], Tuple{Int, Int}[], UInt32(0))
 end
 
@@ -200,10 +200,10 @@ Trace loops are iterated to fixpoint.
 """
 function run_network!(net::TensorNetwork, lat::ConceptLattice; max_iter::Int=100)
     isempty(net.nodes) && return identity_morphism(net.seed)
-    
+
     # Build composition order via topological sort (simplified: left to right)
     result = net.nodes[1][2]
-    
+
     for i in 2:length(net.nodes)
         _, φ = net.nodes[i]
         # Check if there's an edge from previous to this
@@ -215,17 +215,17 @@ function run_network!(net::TensorNetwork, lat::ConceptLattice; max_iter::Int=100
             result = tensor_product(result, φ)
         end
     end
-    
+
     # Apply trace loops via fixpoint iteration
     for (node_idx, wire) in net.trace_edges
         _, φ = net.nodes[node_idx]
         traced = feedback_loop(φ, max_iter)
         result = compose(result, traced)
     end
-    
+
     # Update fingerprint
     net.fingerprint = UInt32(result.transform & 0xFFFFFFFF)
-    
+
     result
 end
 
@@ -249,12 +249,12 @@ The propagator's effect on the lattice fingerprint determines the morphism.
 function propagator_as_morphism(cell_fn::Function, lat::ConceptLattice)
     # Create a copy and measure effect
     fp_before = lattice_fingerprint(lat)
-    
+
     # Apply propagator logic (simplified: evaluate on sample concepts)
     transform = UInt64(0)
     rotation = 0
     parity = false
-    
+
     for idx in [(1,1,1), (div(lat.size,2), div(lat.size,2), div(lat.size,2)), (lat.size, lat.size, lat.size)]
         i, j, k = idx
         c = lat.concepts[i, j, k]
@@ -264,7 +264,7 @@ function propagator_as_morphism(cell_fn::Function, lat::ConceptLattice)
         rotation = (rotation + Int(result_hash % 64)) % 64
         parity ⊻= (result_hash & 1 == 1)
     end
-    
+
     ConceptMorphism(lat.seed, transform, rotation, parity, (Int32(0), Int32(0), Int32(0)))
 end
 
@@ -278,7 +278,7 @@ function morphism_as_propagator(φ::ConceptMorphism, name::Symbol)
     function prop_fn(content)
         isnothing_prop(content) && return TheNothing
         is_contradiction(content) && return content
-        
+
         # If content is a hash, apply morphism transform
         if content isa UInt64
             return rotl(content ⊻ φ.transform, φ.rotation)
@@ -291,7 +291,7 @@ function morphism_as_propagator(φ::ConceptMorphism, name::Symbol)
             return content  # Pass through unknown types
         end
     end
-    
+
     prop_fn
 end
 
@@ -309,25 +309,25 @@ function diagram_string(net::TensorNetwork)
     push!(lines, "┌─────────────────────────────────────────┐")
     push!(lines, "│ Tensor Network ($(length(net.nodes)) nodes, $(length(net.edges)) edges) │")
     push!(lines, "├─────────────────────────────────────────┤")
-    
+
     for (i, (name, φ)) in enumerate(net.nodes)
         rot = φ.rotation
         par = φ.parity_flip ? "⁻" : "⁺"
         push!(lines, "│ [$i] $name : rot=$rot$par                    │"[1:43] * "│")
     end
-    
+
     push!(lines, "├─────────────────────────────────────────┤")
-    
+
     for (from, to, wire) in net.edges
         push!(lines, "│   $(net.nodes[from][1]) ──[$wire]──▶ $(net.nodes[to][1])               │"[1:43] * "│")
     end
-    
+
     for (node, wire) in net.trace_edges
         push!(lines, "│   $(net.nodes[node][1]) ◀──[$wire]──╮ (trace)           │"[1:43] * "│")
     end
-    
+
     push!(lines, "└─────────────────────────────────────────┘")
-    
+
     join(lines, "\n")
 end
 
@@ -340,30 +340,30 @@ end
 
 Verify traced monoidal category laws:
 1. Naturality: Tr(f ∘ (id ⊗ g)) = Tr(f) ∘ g
-2. Dinaturality: Tr((id ⊗ h) ∘ f) = Tr(f ∘ (id ⊗ h))  
+2. Dinaturality: Tr((id ⊗ h) ∘ f) = Tr(f ∘ (id ⊗ h))
 3. Vanishing I: Tr^I(f) = f (trace over unit is identity)
 4. Superposing: Tr(g ⊗ f) = g ⊗ Tr(f)
 5. Yanking: Tr(σ) = id (trace of symmetry is identity)
 """
 function verify_traced_laws(; size::Int=11, n_tests::Int=20)
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
-    
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
+
     results = Dict{Symbol, Bool}(
         :vanishing_unit => true,
         :tensor_unit_left => true,
         :tensor_unit_right => true,
         :feedback_determinism => true,
     )
-    
+
     id = identity_morphism(lat.seed)
     unit = monoidal_unit(lat.seed)
-    
+
     # 1. Vanishing: feedback of identity is identity-like
     fb_id = feedback_loop(id, 10)
     if fb_id.transform != UInt64(0)  # XOR of zeros
         results[:vanishing_unit] = false
     end
-    
+
     # 2. Tensor with unit (left)
     for _ in 1:n_tests
         φ = concept_to_morphism(lat, rand(1:size), rand(1:size), rand(1:size))
@@ -373,7 +373,7 @@ function verify_traced_laws(; size::Int=11, n_tests::Int=20)
             results[:tensor_unit_left] = false
         end
     end
-    
+
     # 3. Tensor with unit (right)
     for _ in 1:n_tests
         φ = concept_to_morphism(lat, rand(1:size), rand(1:size), rand(1:size))
@@ -382,7 +382,7 @@ function verify_traced_laws(; size::Int=11, n_tests::Int=20)
             results[:tensor_unit_right] = false
         end
     end
-    
+
     # 4. Feedback is deterministic
     for _ in 1:n_tests
         φ = concept_to_morphism(lat, rand(1:size), rand(1:size), rand(1:size))
@@ -392,7 +392,7 @@ function verify_traced_laws(; size::Int=11, n_tests::Int=20)
             results[:feedback_determinism] = false
         end
     end
-    
+
     all_pass = all(values(results))
     (all_pass, results)
 end
@@ -411,22 +411,22 @@ function demo_traced_tensor(; size::Int=11)
     println("TRACED MONOIDAL CATEGORY: FEEDBACK AND PROPAGATORS")
     println("═" ^ 70)
     println()
-    
+
     # 1. Setup
     println("1. Setup:")
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
     φ = concept_to_morphism(lat, 1, 1, 1)
     ψ = concept_to_morphism(lat, 2, 2, 2)
     println("   |X| = $(size)³, φ = φ_(1,1,1), ψ = φ_(2,2,2)")
     println()
-    
+
     # 2. Tensor product
     println("2. Tensor product (φ ⊗ ψ):")
     φψ = tensor_product(φ, ψ)
     println("   φ ⊗ ψ : rotation=$(φψ.rotation), parity=$(φψ.parity_flip)")
     println("   φ.rotation + ψ.rotation = $(φ.rotation) + $(ψ.rotation) = $((φ.rotation + ψ.rotation) % 64)")
     println()
-    
+
     # 3. Feedback loop
     println("3. Feedback loop (φ iterated with accumulation):")
     for n in [5, 10, 20]
@@ -434,15 +434,15 @@ function demo_traced_tensor(; size::Int=11)
         println("   feedback(φ, $n) : transform=$(string(fb.transform, base=16, pad=8)[1:8])...")
     end
     println()
-    
+
     # 4. Traced morphism
     println("4. Categorical trace:")
-    tm = TracedMorphism(φ, 16, 32, 32, GAY_SEED)
+    tm = TracedMorphism(φ, 16, 32, 32, JOY_SEED)
     traced = categorical_trace(tm, lat; max_iter=50)
     println("   Tr^16(φ) : rotation=$(traced.rotation)")
     println("   Tr^16(φ) transform=$(string(traced.transform, base=16, pad=8)[1:8])...")
     println()
-    
+
     # 5. Tensor network
     println("5. Tensor network (graphical calculus):")
     net = TensorNetwork(lat.seed)
@@ -453,27 +453,27 @@ function demo_traced_tensor(; size::Int=11)
     add_edge!(net, n1, n2)
     add_edge!(net, n2, n3)
     add_edge!(net, n3, n4)
-    
+
     result = run_network!(net, lat)
     println(diagram_string(net))
     println("   Network result: rotation=$(result.rotation)")
     println("   Network fingerprint: 0x$(string(network_fingerprint(net), base=16, pad=8))")
     println()
-    
+
     # 6. Propagator bridge
     println("6. Propagator ↔ Morphism bridge:")
     prop_fn = morphism_as_propagator(φ, :test_prop)
     test_val = UInt64(0x123456789ABCDEF0)
     result_val = prop_fn(test_val)
     println("   morphism_as_propagator(φ)(0x1234...) = 0x$(string(result_val, base=16, pad=16))")
-    
+
     # Verify it's the same as direct eval
     c = Concept(Int32(1), Int32(1), Int32(1), (0.5f0, 0.5f0, 0.5f0), Int8(1), test_val)
     direct = eval_morphism(φ, c)
     println("   Direct eval: 0x$(string(direct.hash, base=16, pad=16))")
     println("   Match: $(result_val == direct.hash)")
     println()
-    
+
     # 7. Verify laws
     println("7. Traced category law verification:")
     pass, results = verify_traced_laws(; size=size)
@@ -481,7 +481,7 @@ function demo_traced_tensor(; size::Int=11)
         println("   $(ok ? "◆" : "◇") $law")
     end
     println()
-    
+
     println("═" ^ 70)
     println("TRACED TENSOR DEMO COMPLETE")
     println("═" ^ 70)

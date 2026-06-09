@@ -1,11 +1,11 @@
 # # Decapodes.jl Physics Simulation Integration
 #
-# Gay.jl provides SPI-compliant coloring for physics simulations
+# Joy.jl provides SPI-compliant coloring for physics simulations
 # using discrete exterior calculus (DEC) on simplicial meshes.
 
 # ## Setup
 
-using Gay
+using Joy
 using Decapodes
 using CombinatorialSpaces
 using Colors
@@ -28,7 +28,7 @@ glue_triangle!(mesh, 5, 8, 7)
 glue_triangle!(mesh, 5, 6, 8)
 glue_triangle!(mesh, 6, 9, 8)
 
-colors = color_mesh(mesh; seed=GAY_SEED)
+colors = color_mesh(mesh; seed=JOY_SEED)
 
 println("=== Mesh Coloring ===")
 println("Vertices: $(length(colors.vertices))")
@@ -48,7 +48,7 @@ end
 # Simulate a scalar field (e.g., temperature)
 temperature = [0.0, 0.2, 0.4, 0.3, 0.5, 0.7, 0.6, 0.8, 1.0]
 
-field_colors = color_field(mesh, temperature; seed=GAY_SEED, form=0)
+field_colors = color_field(mesh, temperature; seed=JOY_SEED, form=0)
 
 println("\n=== 0-Form Field Coloring ===")
 println("Temperature field colored with:")
@@ -68,7 +68,7 @@ println("\n=== DEC Operator Colors ===")
 
 operators = [:d, :δ, :Δ, :⋆, :♭, :♯]
 for op in operators
-    colorer = color_operator(op; seed=GAY_SEED)
+    colorer = color_operator(op; seed=JOY_SEED)
     c = colorer(1, 1)  # Sample diagonal entry
     println("  $op: RGB($(round(c.r, digits=2)), $(round(c.g, digits=2)), $(round(c.b, digits=2)))")
 end
@@ -83,7 +83,7 @@ HeatEquation = @decapode begin
     ∂ₜ(C) == Δ(C)
 end
 
-deca_colors = color_decapode(HeatEquation; seed=GAY_SEED)
+deca_colors = color_decapode(HeatEquation; seed=JOY_SEED)
 
 println("\n=== Decapode Structure ===")
 println("Variables: $(length(deca_colors.variables))")
@@ -99,7 +99,7 @@ state = (
     # V would be 1-form on edges, etc.
 )
 
-state_colors = color_simulation_state(mesh, state; seed=GAY_SEED)
+state_colors = color_simulation_state(mesh, state; seed=JOY_SEED)
 
 println("\n=== Simulation State ===")
 for (name, colors) in state_colors
@@ -113,7 +113,7 @@ end
 magnitude = [0.5, 0.8, 1.0, 0.3, 0.6, 0.9, 0.4, 0.7, 0.2]
 phase = [0.0, π/4, π/2, 3π/4, π, 5π/4, 3π/2, 7π/4, 2π]
 
-complex_colors = color_field(mesh, magnitude, phase; seed=GAY_SEED)
+complex_colors = color_field(mesh, magnitude, phase; seed=JOY_SEED)
 
 println("\n=== Complex Field Coloring ===")
 println("Magnitude controls lightness, phase shifts hue")

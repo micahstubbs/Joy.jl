@@ -1,9 +1,9 @@
-# MAXIMALLY PARALLEL WORLDS: Gay Random Walk Clone & Color Ops
+# MAXIMALLY PARALLEL WORLDS: Joy Random Walk Clone & Color Ops
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
 # │  MAXIMUM COLOR BANDWIDTH PARALLELISM FOR GITHUB MATERIALIZATION             │
 # │                                                                             │
-# │  Strategy from BRANCHES.md "gay" mode:                                      │
+# │  Strategy from BRANCHES.md "joy" mode:                                      │
 # │    - ∞ threads (all universes simultaneously)                               │
 # │    - max-parallel: 100 (GitHub secondary rate limit)                        │
 # │    - SPI guarantees convergence across multiverse                           │
@@ -35,9 +35,9 @@ using Printf
 
 export WorldAssignment, OrgWorld, RepoManifest, ColorOpsMetrics
 export assign_world, materialize_worlds!, parallel_random_walk!
-export generate_clone_script, demo_maximally_parallel
+export generate_clone_script, world_maximally_parallel
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 const ZAHN_SEED = UInt64(0x5A41484E)
 const JULES_SEED = UInt64(0x4A554C4553)
 const FABRIZ_SEED = UInt64(0x464142524947)
@@ -70,7 +70,7 @@ end
 # WORLD ASSIGNMENT
 # ═══════════════════════════════════════════════════════════════════════════════
 
-@enum GayWorld begin
+@enum JoyWorld begin
     ZAHN = 1    # 🔴 A-H, order matters, tensor ⊗
     JULES = 2   # 🟢 I-P, order agnostic, coproduct ⊕
     FABRIZ = 3  # 🔵 Q-Z, order entangled, convolution ⊛
@@ -79,7 +79,7 @@ end
 const WORLD_EMOJI = Dict(ZAHN => "🔴", JULES => "🟢", FABRIZ => "🔵")
 const WORLD_SEED = Dict(ZAHN => ZAHN_SEED, JULES => JULES_SEED, FABRIZ => FABRIZ_SEED)
 
-function assign_world(name::String)::GayWorld
+function assign_world(name::String)::JoyWorld
     first_char = uppercase(first(name))
     if 'A' <= first_char <= 'H'
         ZAHN
@@ -92,7 +92,7 @@ end
 
 struct OrgWorld
     org::String
-    world::GayWorld
+    world::JoyWorld
     seed::UInt64
     repos::Vector{String}
     path::String
@@ -119,15 +119,15 @@ end
 function RepoManifest(org_repos::Dict{String, Vector{String}})
     orgs = [OrgWorld(org, repos) for (org, repos) in org_repos]
     sort!(orgs, by=o -> o.org)
-    
+
     total = sum(length(o.repos) for o in orgs)
-    
+
     # Compute fingerprint (XOR of all org seeds - order independent by SPI)
-    fp = GAY_SEED
+    fp = JOY_SEED
     for o in orgs
         fp = fp ⊻ o.seed ⊻ hash(length(o.repos))
     end
-    
+
     RepoManifest(orgs, total, fp, now())
 end
 
@@ -145,7 +145,7 @@ mutable struct ColorOpsMetrics
 end
 
 function ColorOpsMetrics(workers::Int)
-    ColorOpsMetrics(0, time(), 0.0, workers, 0, GAY_SEED)
+    ColorOpsMetrics(0, time(), 0.0, workers, 0, JOY_SEED)
 end
 
 function ops_per_second(m::ColorOpsMetrics)::Float64
@@ -161,12 +161,12 @@ end
 # PARALLEL RANDOM WALK
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function parallel_random_walk!(manifest::RepoManifest; 
+function parallel_random_walk!(manifest::RepoManifest;
                                steps_per_repo::Int=100,
                                max_workers::Int=100)
     workers = min(max_workers, Threads.nthreads(), manifest.total_repos)
     metrics = ColorOpsMetrics(workers)
-    
+
     # Flatten all repos with their seeds
     repo_seeds = Tuple{String, UInt64}[]
     for org in manifest.orgs
@@ -175,31 +175,31 @@ function parallel_random_walk!(manifest::RepoManifest;
             push!(repo_seeds, (repo, seed))
         end
     end
-    
+
     # Parallel walk
     fingerprints = zeros(UInt64, length(repo_seeds))
     color_counts = zeros(Int, length(repo_seeds))
-    
+
     Threads.@threads for i in eachindex(repo_seeds)
         repo, seed = repo_seeds[i]
         state = Ref(seed)
         local_fp = seed
-        
+
         for _ in 1:steps_per_repo
             color = next_color!(state)
             local_fp = local_fp ⊻ state[]
         end
-        
+
         fingerprints[i] = local_fp
         color_counts[i] = steps_per_repo
     end
-    
+
     # Aggregate metrics
     metrics.total_next_color_calls = sum(color_counts)
     metrics.repos_processed = length(repo_seeds)
-    metrics.fingerprint = reduce(⊻, fingerprints; init=GAY_SEED)
+    metrics.fingerprint = reduce(⊻, fingerprints; init=JOY_SEED)
     finish!(metrics)
-    
+
     metrics
 end
 
@@ -207,14 +207,14 @@ end
 # SHELL SCRIPT GENERATION
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function generate_clone_script(; 
+function generate_clone_script(;
                                output_path::String=expanduser("~/worlds/materialize.sh"),
                                max_parallel::Int=100)
     script = """
 #!/usr/bin/env bash
 # MAXIMALLY PARALLEL WORLDS MATERIALIZATION
 # Generated: $(now())
-# Gay seed: 0x$(string(GAY_SEED, base=16))
+# Joy seed: 0x$(string(JOY_SEED, base=16))
 #
 # Strategy:
 #   - All orgs cloned in parallel via xargs -P \$MAX_PARALLEL
@@ -230,13 +230,13 @@ set -euo pipefail
 
 MAX_PARALLEL=${max_parallel}
 WORLDS_DIR="\${HOME}/worlds"
-GAY_SEED="0x6761795f636f6c6f"
+JOY_SEED="0x6761795f636f6c6f"
 TIMESTAMP=\$(date +%s)
 
 # Pride rainbow colors for terminal output
 declare -a PRIDE_COLORS=(
     "\\e[38;2;228;3;3m"      # Red
-    "\\e[38;2;255;140;0m"    # Orange  
+    "\\e[38;2;255;140;0m"    # Orange
     "\\e[38;2;255;237;0m"    # Yellow
     "\\e[38;2;0;128;38m"     # Green
     "\\e[38;2;0;77;255m"     # Blue
@@ -251,14 +251,14 @@ color_echo() {
 
 # World directories
 mkdir -p "\$WORLDS_DIR"/{a,b,c,d,e,f,g,h}/{A,B,C,D,E,F,G,H}morphism  # Zahn 🔴
-mkdir -p "\$WORLDS_DIR"/{i,j,k,l,m,n,o,p}/{I,J,K,L,M,N,O,P}grid      # Jules 🟢  
+mkdir -p "\$WORLDS_DIR"/{i,j,k,l,m,n,o,p}/{I,J,K,L,M,N,O,P}grid      # Jules 🟢
 mkdir -p "\$WORLDS_DIR"/{q,r,s,t,u,v,w,x,y,z}/{Q,R,S,T,U,V,W,X,Y,Z}labs # Fabriz 🔵
 
 echo "═══════════════════════════════════════════════════════════════════════════"
 echo "  MAXIMALLY PARALLEL WORLDS MATERIALIZATION"
 echo "  Max parallel: \$MAX_PARALLEL"
 echo "  Target: \$WORLDS_DIR"
-echo "  Gay seed: \$GAY_SEED"
+echo "  Joy seed: \$JOY_SEED"
 echo "═══════════════════════════════════════════════════════════════════════════"
 echo
 
@@ -289,11 +289,11 @@ ORG_WORLDS=(
 clone_org() {
     local org=\$1
     local world_path="\$WORLDS_DIR/\${ORG_WORLDS[\$org]}"
-    
+
     mkdir -p "\$world_path"
-    
+
     color_echo "  🌈 Cloning \$org → \$world_path"
-    
+
     # Get all repos for this org and clone in parallel
     gh api "orgs/\$org/repos" --paginate -q '.[].ssh_url' 2>/dev/null | \\
         xargs -P \$MAX_PARALLEL -I {} sh -c '
@@ -313,11 +313,11 @@ clone_org() {
 clone_user() {
     local user=\$1
     local world_path="\$WORLDS_DIR/\${ORG_WORLDS[\$user]}"
-    
+
     mkdir -p "\$world_path"
-    
+
     color_echo "  🌈 Cloning \$user → \$world_path"
-    
+
     gh api "users/\$user/repos" --paginate -q '.[].ssh_url' 2>/dev/null | \\
         xargs -P \$MAX_PARALLEL -I {} sh -c '
             repo_url="{}"
@@ -373,7 +373,7 @@ echo "════════════════════════�
     mkpath(dirname(output_path))
     write(output_path, script)
     chmod(output_path, 0o755)
-    
+
     println("Generated: $output_path")
     output_path
 end
@@ -382,13 +382,13 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_maximally_parallel()
+function world_maximally_parallel()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
-    println("║  MAXIMALLY PARALLEL WORLDS: Gay Random Walk Clone & Color Ops             ║")
+    println("║  MAXIMALLY PARALLEL WORLDS: Joy Random Walk Clone & Color Ops             ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # ─── World Assignment ───
     println("─── World Assignment (by org first letter) ───")
     println()
@@ -398,7 +398,7 @@ function demo_maximally_parallel()
         println("  $(WORLD_EMOJI[world]) $org → $(world)")
     end
     println()
-    
+
     # ─── Sample Manifest ───
     println("─── Sample Manifest ───")
     println()
@@ -411,7 +411,7 @@ function demo_maximally_parallel()
     println("  Total repos: $(manifest.total_repos)")
     println("  Fingerprint: 0x$(string(manifest.fingerprint, base=16))")
     println()
-    
+
     # ─── Color Ops Simulation ───
     println("─── Color Ops Simulation ───")
     println()
@@ -422,7 +422,7 @@ function demo_maximally_parallel()
     println("  Color ops/sec: $(round(ops_per_second(metrics), digits=0))")
     println("  Final fingerprint: 0x$(string(metrics.fingerprint, base=16))")
     println()
-    
+
     # ─── Generate Script ───
     println("─── Generate Clone Script ───")
     println()
@@ -430,7 +430,7 @@ function demo_maximally_parallel()
     println("  Script generated: $script_path")
     println("  Run with: bash $script_path")
     println()
-    
+
     metrics
 end
 

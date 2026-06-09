@@ -1,4 +1,4 @@
-# AGENTS.md - Gay.jl
+# AGENTS.md - Joy.jl
 
 ## Ontology: We, Not I/You
 

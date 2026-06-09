@@ -10,7 +10,7 @@
 module QuantumHamlet
 
 using Random
-using ..Gay: GayRNG, gay_split, color_at, SRGB, GAY_SEED
+using ..Joy: JoyRNG, joy_split, color_at, SRGB, JOY_SEED
 
 export QuantumWallet, ApeState, sheafify!, measure_wallet!
 export zx_color_conservation_experiment, generate_hamlet_ascii
@@ -48,9 +48,9 @@ mutable struct QuantumWallet
     seed::UInt64             # For reproducible collapse
 end
 
-function QuantumWallet(; seed::UInt64=GAY_SEED)
-    rng = GayRNG(seed)
-    sr = gay_split(rng)  # Returns SplittableRandom
+function QuantumWallet(; seed::UInt64=JOY_SEED)
+    rng = JoyRNG(seed)
+    sr = joy_split(rng)  # Returns SplittableRandom
     # Extract bits from the SplittableRandom for private key
     key_bits = hash(sr)
     QuantumWallet(
@@ -73,15 +73,15 @@ function measure_wallet!(wallet::QuantumWallet)
     if wallet.measured
         return wallet.ape_state
     end
-    
+
     wallet.measured = true
-    
+
     # The market is the measurement apparatus
     # 90% of the time, the apes are gone
-    rng = GayRNG(wallet.seed ⊻ 0xDEADA9E)
-    sr = gay_split(rng)
+    rng = JoyRNG(wallet.seed ⊻ 0xDEADA9E)
+    sr = joy_split(rng)
     market_sentiment = (hash(sr) % 1000) / 1000.0
-    
+
     if market_sentiment < 0.1
         wallet.ape_state = APE_PRESENT
         # Sheaf section globalizes (rare!)
@@ -89,7 +89,7 @@ function measure_wallet!(wallet::QuantumWallet)
         wallet.ape_state = APE_GONE
         wallet.sheaf_section = 0.0  # Value doesn't globalize
     end
-    
+
     return wallet.ape_state
 end
 
@@ -109,18 +109,18 @@ In crypto: your local "value" may not agree with market's global "value".
 function sheafify!(wallets::Vector{QuantumWallet})
     # Check overlap compatibility (dadaist version)
     total_local = sum(w.sheaf_section for w in wallets)
-    
+
     # Measure all wallets (collapse superpositions)
     for w in wallets
         measure_wallet!(w)
     end
-    
+
     # Global section: only apes that survived measurement
     global_section = sum(w.sheaf_section for w in wallets)
-    
+
     # Sheafification obstruction: local ≠ global
     obstruction = total_local - global_section
-    
+
     return (
         local_value = total_local,
         global_value = global_section,
@@ -143,40 +143,40 @@ Green spiders (Z) and red spiders (X) must balance.
 In quantum circuits: CNOT preserves total color parity.
 In ape markets: sentiment colors must balance for stability.
 """
-function zx_color_conservation_experiment(n_trials::Int; seed::UInt64=GAY_SEED)
+function zx_color_conservation_experiment(n_trials::Int; seed::UInt64=JOY_SEED)
     results = Vector{NamedTuple}(undef, n_trials)
-    
+
     Threads.@threads for i in 1:n_trials
         # Each trial gets deterministic seed (SPI)
         trial_seed = seed ⊻ UInt64(i * 0x9e3779b97f4a7c15)
-        rng = GayRNG(trial_seed)
-        
+        rng = JoyRNG(trial_seed)
+
         # Generate random ZX diagram (simplified)
         n_green = 0
         n_red = 0
-        
+
         for _ in 1:10  # 10 spiders per trial
-            sr = gay_split(rng)
+            sr = joy_split(rng)
             if (hash(sr) & 1) == 0
                 n_green += 1
             else
                 n_red += 1
             end
         end
-        
+
         # Apply CNOT (simulated): should preserve parity
         # CNOT: green control, red target → colors interact
         parity_before = (n_green + n_red) % 2
-        
+
         # "CNOT" operation
         if n_green > 0 && n_red > 0
             # Fusion: green-red pair can annihilate
             n_green -= 1
             n_red -= 1
         end
-        
+
         parity_after = (n_green + n_red) % 2
-        
+
         results[i] = (
             seed = trial_seed,
             green = n_green,
@@ -184,9 +184,9 @@ function zx_color_conservation_experiment(n_trials::Int; seed::UInt64=GAY_SEED)
             conserved = parity_before == parity_after
         )
     end
-    
+
     conservation_rate = count(r -> r.conserved, results) / n_trials
-    
+
     return (
         trials = n_trials,
         conservation_rate = conservation_rate,
@@ -236,39 +236,39 @@ the Quantum Hamlet of the Quantum Wallet.
 
 Each run with same seed produces identical output (SPI).
 """
-function generate_hamlet_ascii(seed::UInt64=GAY_SEED; width::Int=60, height::Int=20)
-    rng = GayRNG(seed)
+function generate_hamlet_ascii(seed::UInt64=JOY_SEED; width::Int=60, height::Int=20)
+    rng = JoyRNG(seed)
     canvas = fill(' ', height, width)
-    
+
     # ZX diagram elements
     zx_symbols = ['●', '○', '─', '│', '┼', '╳', '◐', '◑']
-    
+
     # Place Hamlet fragments
     for frag in HAMLET_FRAGMENTS
-        x = (hash(gay_split(rng)) % UInt64(width - length(frag))) + 1
-        y = (hash(gay_split(rng)) % UInt64(height)) + 1
+        x = (hash(joy_split(rng)) % UInt64(width - length(frag))) + 1
+        y = (hash(joy_split(rng)) % UInt64(height)) + 1
         for (i, c) in enumerate(frag)
             if 1 ≤ x + i - 1 ≤ width
                 canvas[y, x + i - 1] = c
             end
         end
     end
-    
+
     # Place ZX spiders
     for _ in 1:20
-        x = (hash(gay_split(rng)) % UInt64(width)) + 1
-        y = (hash(gay_split(rng)) % UInt64(height)) + 1
-        sym = zx_symbols[(hash(gay_split(rng)) % UInt64(length(zx_symbols))) + 1]
+        x = (hash(joy_split(rng)) % UInt64(width)) + 1
+        y = (hash(joy_split(rng)) % UInt64(height)) + 1
+        sym = zx_symbols[(hash(joy_split(rng)) % UInt64(length(zx_symbols))) + 1]
         canvas[y, x] = sym
     end
-    
+
     # Place connection lines (quantum wires)
     for _ in 1:15
-        x1 = (hash(gay_split(rng)) % UInt64(width - 5)) + 1
-        y1 = (hash(gay_split(rng)) % UInt64(height)) + 1
-        len = (hash(gay_split(rng)) % UInt64(10)) + 3
-        horizontal = (hash(gay_split(rng)) & 1) == 0
-        
+        x1 = (hash(joy_split(rng)) % UInt64(width - 5)) + 1
+        y1 = (hash(joy_split(rng)) % UInt64(height)) + 1
+        len = (hash(joy_split(rng)) % UInt64(10)) + 3
+        horizontal = (hash(joy_split(rng)) & 1) == 0
+
         for i in 0:len-1
             if horizontal
                 if 1 ≤ x1 + i ≤ width
@@ -281,30 +281,30 @@ function generate_hamlet_ascii(seed::UInt64=GAY_SEED; width::Int=60, height::Int
             end
         end
     end
-    
+
     # Add CNOT gates
     for _ in 1:5
-        x = (hash(gay_split(rng)) % UInt64(width - 2)) + 1
-        y = (hash(gay_split(rng)) % UInt64(height - 3)) + 2
+        x = (hash(joy_split(rng)) % UInt64(width - 2)) + 1
+        y = (hash(joy_split(rng)) % UInt64(height - 3)) + 2
         canvas[y-1, x] = '●'  # Control
         canvas[y, x] = '│'    # Wire
         canvas[y+1, x] = '⊕'  # Target
     end
-    
+
     # Convert to string with border
     lines = String[]
     push!(lines, "╔" * "═"^width * "╗")
     push!(lines, "║" * " QUANTUM HAMLET: BE CNOT BE " * " "^(width-29) * "║")
     push!(lines, "║" * " seed: $(string(seed, base=16)) " * " "^(width-24) * "║")
     push!(lines, "╠" * "═"^width * "╣")
-    
+
     for row in 1:height
         line = String([canvas[row, col] for col in 1:width])
         push!(lines, "║" * line * "║")
     end
-    
+
     push!(lines, "╚" * "═"^width * "╝")
-    
+
     return join(lines, "\n")
 end
 
@@ -368,27 +368,27 @@ Verifies Strong Parallelism Invariance at scale.
 
 Returns aggregated statistics suitable for DuckDB ingestion.
 """
-function run_billion_times(n::Int=1_000_000; chunk_size::Int=100_000, seed::UInt64=GAY_SEED)
+function run_billion_times(n::Int=1_000_000; chunk_size::Int=100_000, seed::UInt64=JOY_SEED)
     total_conserved = Threads.Atomic{Int}(0)
     total_green = Threads.Atomic{Int}(0)
     total_red = Threads.Atomic{Int}(0)
-    
+
     n_chunks = cld(n, chunk_size)
-    
+
     Threads.@threads for chunk in 1:n_chunks
         chunk_seed = seed ⊻ UInt64(chunk * 0xDEADBEEF)
         result = zx_color_conservation_experiment(
             min(chunk_size, n - (chunk-1) * chunk_size);
             seed=chunk_seed
         )
-        
+
         for r in result.results
             r.conserved && Threads.atomic_add!(total_conserved, 1)
             Threads.atomic_add!(total_green, r.green)
             Threads.atomic_add!(total_red, r.red)
         end
     end
-    
+
     return (
         total_trials = n,
         total_conserved = total_conserved[],
@@ -404,44 +404,44 @@ end
 # Demo: The Tragedy of the Quantum Wallet
 # ═══════════════════════════════════════════════════════════════════════════
 
-function world_quantum_hamlet(; seed::UInt64=GAY_SEED, n_wallets::Int=100)
+function world_quantum_hamlet(; seed::UInt64=JOY_SEED, n_wallets::Int=100)
     println("╔════════════════════════════════════════════════════════════════╗")
     println("║  THE QUANTUM HAMLET OF THE QUANTUM WALLET                      ║")
     println("║  'Even if the keys are yours, all the apes are gone'           ║")
     println("╚════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Create wallets
     wallets = [QuantumWallet(seed=seed ⊻ UInt64(i)) for i in 1:n_wallets]
-    
+
     println("Act I: Superposition")
     println("  Created $n_wallets wallets, all in |ape⟩ + |no_ape⟩")
     println("  Total local value (pre-measurement): $(sum(w.sheaf_section for w in wallets))")
     println()
-    
+
     # Sheafify (measure and globalize)
     result = sheafify!(wallets)
-    
+
     println("Act II: Measurement (The Market Decides)")
     println("  Local value:  $(result.local_value)")
     println("  Global value: $(result.global_value)")
     println("  Obstruction:  $(result.obstruction)")
     println()
-    
+
     println("Act III: The Reckoning")
     println("  Apes survived: $(result.apes_survived)")
     println("  Apes gone:     $(result.apes_gone)")
     println()
-    
+
     # Generate ASCII art
     println("Act IV: The Dadaist Diagram")
     println(generate_hamlet_ascii(seed))
     println()
-    
+
     println("Epilogue: ZX Color Conservation")
     zx_result = zx_color_conservation_experiment(10000; seed=seed)
     println("  $(zx_result.trials) trials, $(round(zx_result.conservation_rate * 100, digits=2))% conserved")
-    
+
     return (wallets=wallets, sheaf=result, zx=zx_result)
 end
 

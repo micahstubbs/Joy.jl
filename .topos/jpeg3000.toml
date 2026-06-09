@@ -6,14 +6,14 @@ name = "JPEG3000"
 version = "0.1.0"
 predecessor = "JPEG2000"
 spec_version = "2024.1"
-authors = ["Gay.jl Contributors"]
+authors = ["Joy.jl Contributors"]
 
 [magic]
 # Magic bytes for JPEG3000 files
 # JPEG2000 starts with 0x0000000C 6A502020 (12-byte signature)
-# We add Gay marker in APP segment
+# We add Joy marker in APP segment
 header = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x47, 0x41, 0x59, 0x33, 0x30, 0x30, 0x30]
-# "GAY3000" in APP0 segment
+# "JOY3000" in APP0 segment
 version = 1
 extension = ".j3k"
 mime_type = "image/jpeg3000"
@@ -108,7 +108,7 @@ storage_efficiency = "semantic"
 random_start = true
 start_direction_options = [
     "top_left",
-    "bottom_right", 
+    "bottom_right",
     "center_out",
     "edge_in",
     "random_tile",
@@ -143,7 +143,7 @@ channels = 1
 
 [[diffusion.conditioning]]
 type = "semantic_seed"
-encoder = "gay_fingerprint"
+encoder = "joy_fingerprint"
 bits = 64
 
 [procedural]
@@ -248,21 +248,21 @@ priority_modes = [
     "semantic_first"
 ]
 
-[gay_open_game]
+[joy_open_game]
 # Encode/decode strategy selection
 enabled = true
 
-[[gay_open_game.players]]
+[[joy_open_game.players]]
 name = "encoder"
 actions = ["procedural", "diffusion", "wavelet", "hybrid"]
 utility = "size + encode_time + quality"
 
-[[gay_open_game.players]]
+[[joy_open_game.players]]
 name = "decoder"
 actions = ["full_decode", "progressive", "roi_only", "thumbnail"]
 utility = "latency + quality + bandwidth"
 
-[[gay_open_game.players]]
+[[joy_open_game.players]]
 name = "network"
 actions = ["full_transfer", "progressive_transfer", "edge_cache"]
 utility = "bandwidth + latency"
@@ -272,7 +272,7 @@ marginal_convergence = true
 
 [cross_substrate]
 # Universal image interface
-gay_guarantees = true
+joy_guarantees = true
 
 substrates = [
     "file",

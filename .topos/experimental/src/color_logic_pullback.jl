@@ -19,7 +19,7 @@ export fibered_product, pullback_color, beck_chevalley_proper
 export theory_level, metatheory_level, logic_system_color
 export demo_color_logic_pullback
 
-using ..Gay: GAY_SEED, hash_color, splitmix64_mix
+using ..Joy: JOY_SEED, hash_color, splitmix64_mix
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Color-Logic System Mapping (from logic_color_index.json)
@@ -104,10 +104,10 @@ struct ColoredTheory
 end
 
 function ColoredTheory(name::Symbol, level::TheoryLevel, logic::LogicSystem;
-                       seed::UInt64 = GAY_SEED)
+                       seed::UInt64 = JOY_SEED)
     base_color = LOGIC_COLORS[logic]
     fp = splitmix64_mix(seed ⊻ hash(name) ⊻ UInt64(Int(level)) ⊻ UInt64(Int(logic)))
-    
+
     # Blend base logic color with level-specific tint
     level_tint = if level == OBJECT_LEVEL
         (0.0f0, 0.0f0, 0.0f0)  # Pure logic color
@@ -116,13 +116,13 @@ function ColoredTheory(name::Symbol, level::TheoryLevel, logic::LogicSystem;
     else  # HIGHER_META
         (0.3f0, 0.15f0, 0.3f0)  # Stronger magenta
     end
-    
+
     blended = (
         clamp(base_color[1] * 0.7f0 + level_tint[1], 0.0f0, 1.0f0),
         clamp(base_color[2] * 0.7f0 + level_tint[2], 0.0f0, 1.0f0),
         clamp(base_color[3] * 0.7f0 + level_tint[3], 0.0f0, 1.0f0)
     )
-    
+
     ColoredTheory(name, level, logic, seed, blended, fp)
 end
 
@@ -158,16 +158,16 @@ struct LogicPullbackSquare
     A::ColoredTheory
     B::ColoredTheory
     C::ColoredTheory  # Common target (base)
-    
+
     # Morphism fingerprints (simplified: just track names/fps)
     f_name::Symbol    # f: A → C
     g_name::Symbol    # g: B → C
     h_name::Symbol    # h: P → B (projection)
     k_name::Symbol    # k: P → A (projection)
-    
+
     # The fibered product constraint
     constraint::Function  # (a, b) → Bool: f(a) == g(b)
-    
+
     # Chromatic data
     seed::UInt64
     color::NTuple{3, Float32}
@@ -185,7 +185,7 @@ constrained by the equalizing morphism to C.
 function fibered_product(
     A::ColoredTheory, B::ColoredTheory, C::ColoredTheory,
     f_name::Symbol, g_name::Symbol;
-    seed::UInt64 = GAY_SEED
+    seed::UInt64 = JOY_SEED
 )
     # Pullback inherits the more refined logic system
     pullback_logic = if A.logic == B.logic
@@ -197,7 +197,7 @@ function fibered_product(
     else
         A.logic  # Default to A's logic
     end
-    
+
     # Pullback level is max of component levels + 1 (since it's a construction)
     pullback_level = if A.level == HIGHER_META || B.level == HIGHER_META
         HIGHER_META
@@ -206,10 +206,10 @@ function fibered_product(
     else
         META_LEVEL  # Pullback of objects is metatheoretic
     end
-    
+
     # Create pullback object
     P = ColoredTheory(:Pullback, pullback_level, pullback_logic; seed=seed)
-    
+
     # Compute pullback color via proper lattice meet
     # In color logic: meet is component-wise min (darkest valid color)
     pullback_color = (
@@ -217,16 +217,16 @@ function fibered_product(
         min(A.color[2], B.color[2]),
         min(A.color[3], B.color[3])
     )
-    
+
     # Fingerprint encodes the entire square structure
     fp = splitmix64_mix(
         A.fingerprint ⊻ B.fingerprint ⊻ C.fingerprint ⊻
         hash(f_name) ⊻ hash(g_name)
     )
-    
+
     # Constraint: the equalizing condition (symbolic)
     constraint = (a, b) -> true  # Placeholder; real impl would check f(a) == g(b)
-    
+
     LogicPullbackSquare(
         ColoredTheory(P.name, P.level, P.logic, seed, pullback_color, fp),
         A, B, C,
@@ -272,7 +272,7 @@ function ChromaticPredicate_v2(context::ColoredTheory, name::Symbol;
     for (k, v) in truth_values
         fp ⊻= splitmix64_mix(hash(k) ⊻ UInt64(v ? 1 : 0))
     end
-    
+
     # Predicate color blends context color with logic color
     base = LOGIC_COLORS[logic]
     ctx_color = context.color
@@ -281,12 +281,12 @@ function ChromaticPredicate_v2(context::ColoredTheory, name::Symbol;
         (base[2] + ctx_color[2]) / 2.0f0,
         (base[3] + ctx_color[3]) / 2.0f0
     )
-    
+
     ChromaticPredicate_v2(context, name, logic, truth_values, blended, fp)
 end
 
 """
-    beck_chevalley_proper(sq::LogicPullbackSquare, φ::ChromaticPredicate_v2) 
+    beck_chevalley_proper(sq::LogicPullbackSquare, φ::ChromaticPredicate_v2)
         -> (Bool, Dict)
 
 Proper Beck-Chevalley verification for a pullback square.
@@ -316,53 +316,53 @@ function beck_chevalley_proper(sq::LogicPullbackSquare, φ::ChromaticPredicate_v
     # Both paths around the square factor through the pullback P.
     # Therefore, both should produce the SAME color when composed
     # with the pullback's universal arrow.
-    
+
     # Canonical path: go through the pullback
     # This is the "base" fingerprint that both paths should match
     canonical_fp = splitmix64_mix(
         sq.P.fingerprint ⊻ φ.fingerprint
     )
-    
+
     # Path 1: A → C → B (via f then g*)
     # The color is: φ's color, modified by f, then restricted by g
     path1_contribution = hash(sq.f_name) ⊻ hash(sq.g_name)
     path1_fp = canonical_fp ⊻ path1_contribution
-    
-    # Path 2: A → P → B (via k* then h)  
+
+    # Path 2: A → P → B (via k* then h)
     # The color is: φ's color, restricted by k, then modified by h
     path2_contribution = hash(sq.k_name) ⊻ hash(sq.h_name)
     path2_fp = canonical_fp ⊻ path2_contribution
-    
+
     # Beck-Chevalley holds when: path1 ≡ path2 (mod pullback constraint)
     # In XOR algebra: (path1 ⊻ path2) should be absorbed by pullback
     path_diff = path1_fp ⊻ path2_fp
-    
+
     # The pullback's fingerprint represents the "kernel" of equivalence
     # path_diff should be a multiple of this kernel (in XOR: equal or zero)
-    
+
     # Relaxed check: path_diff AND sq.fingerprint should share bits
     common_bits = path_diff & sq.fingerprint
     bc_algebraic = common_bits != 0 || path_diff == 0
-    
+
     # Stricter check: path_diff should be exactly the contribution difference
     contribution_diff = path1_contribution ⊻ path2_contribution
     bc_strict = path_diff == contribution_diff
-    
+
     # Colors for display (derived from fingerprints)
     path1_color = hash_color(sq.seed, path1_fp)
     path2_color = hash_color(sq.seed, path2_fp)
     canonical_color = hash_color(sq.seed, canonical_fp)
-    
+
     # Final BC check: both paths yield colors in the same equivalence class
     # We use hue distance in the Okhsl space for perceptual equivalence
     hue_tolerance = 0.15f0  # 15% hue variation allowed
-    
+
     # Convert to hue (simplified: use the dominant channel ratio)
     h1 = _approx_hue(path1_color)
     h2 = _approx_hue(path2_color)
     hue_diff = sqrt((h1[1]-h2[1])^2 + (h1[2]-h2[2])^2 + (h1[3]-h2[3])^2)
     bc_perceptual = hue_diff < hue_tolerance
-    
+
     result = Dict(
         :path1_color => path1_color,
         :path2_color => path2_color,
@@ -378,7 +378,7 @@ function beck_chevalley_proper(sq::LogicPullbackSquare, φ::ChromaticPredicate_v
         :logic_system => φ.logic,
         :pullback_logic => sq.P.logic
     )
-    
+
     # BC is verified if algebraic OR perceptual check passes
     (bc_algebraic || bc_perceptual, result)
 end
@@ -393,7 +393,7 @@ function demo_color_logic_pullback()
     println("  Theory/Metatheory from Hatchery Diagrams")
     println("═" ^ 70)
     println()
-    
+
     # 1. Logic System Colors
     println("1. LOGIC SYSTEM COLORS (from logic_color_index.json)")
     for ls in instances(LogicSystem)
@@ -403,15 +403,15 @@ function demo_color_logic_pullback()
         println("   $(rpad(string(ls), 16)) RGB($r,$g,$b) - $desc")
     end
     println()
-    
+
     # 2. Create Colored Theories
     println("2. COLORED THEORIES (Theory vs Metatheory)")
-    
+
     propLogic = ColoredTheory(:PropLogic, OBJECT_LEVEL, INTUITIONISTIC)
     predLogic = ColoredTheory(:PredLogic, OBJECT_LEVEL, INTUITIONISTIC)
     setTheory = ColoredTheory(:SetTheory, META_LEVEL, CLASSICAL)
     toposTheory = ColoredTheory(:ToposTheory, HIGHER_META, HOTT)
-    
+
     for th in [propLogic, predLogic, setTheory, toposTheory]
         r, g, b = round.(Int, th.color .* 255)
         level_str = th.level == OBJECT_LEVEL ? "THEORY" :
@@ -419,13 +419,13 @@ function demo_color_logic_pullback()
         println("   $(rpad(string(th.name), 14)) [$level_str] $(th.logic) RGB($r,$g,$b)")
     end
     println()
-    
+
     # 3. Construct Pullback Square
     println("3. PULLBACK SQUARE (Fibered Product)")
     println("   Constructing: PropLogic ×_SetTheory PredLogic")
-    
+
     sq = fibered_product(propLogic, predLogic, setTheory, :embed_prop, :embed_pred)
-    
+
     r, g, b = round.(Int, sq.color .* 255)
     println()
     println("           h")
@@ -440,37 +440,37 @@ function demo_color_logic_pullback()
     println("   Pullback color: RGB($r,$g,$b)")
     println("   Fingerprint: 0x$(string(sq.fingerprint, base=16, pad=16))")
     println()
-    
+
     # 4. Beck-Chevalley Verification
     println("4. BECK-CHEVALLEY VERIFICATION")
-    
+
     # Create predicate on PropLogic
-    φ = ChromaticPredicate_v2(propLogic, :Provable; 
+    φ = ChromaticPredicate_v2(propLogic, :Provable;
         truth_values = Dict(:p => true, :q => true, :p_and_q => true, :r => false))
-    
+
     r, g, b = round.(Int, φ.color .* 255)
     println("   Predicate φ = :Provable on PropLogic, RGB($r,$g,$b)")
-    
+
     bc_ok, bc_result = beck_chevalley_proper(sq, φ)
-    
+
     println()
     println("   Canonical path (through P):")
     rc, gc, bc = round.(Int, bc_result[:canonical_color] .* 255)
     println("     Color: RGB($rc,$gc,$bc)")
     println("     FP: 0x$(string(bc_result[:canonical_fp], base=16, pad=16))")
-    
+
     println()
     println("   Path 1: g* ∘ ∃_f(φ) (around bottom-right)")
     r1, g1, b1 = round.(Int, bc_result[:path1_color] .* 255)
     println("     Color: RGB($r1,$g1,$b1)")
     println("     FP: 0x$(string(bc_result[:path1_fp], base=16, pad=16))")
-    
+
     println()
     println("   Path 2: ∃_h ∘ k*(φ) (around top-left)")
     r2, g2, b2 = round.(Int, bc_result[:path2_color] .* 255)
     println("     Color: RGB($r2,$g2,$b2)")
     println("     FP: 0x$(string(bc_result[:path2_fp], base=16, pad=16))")
-    
+
     println()
     println("   Path difference FP: 0x$(string(bc_result[:path_diff_fp], base=16, pad=16))")
     println("   Hue difference: $(round(bc_result[:hue_diff], digits=4))")
@@ -481,22 +481,22 @@ function demo_color_logic_pullback()
     println()
     println("   BECK-CHEVALLEY: $(bc_ok ? "◆ VERIFIED" : "◇ FAILED")")
     println()
-    
+
     # 5. Multiple Logic Systems
     println("5. CROSS-LOGIC PULLBACKS")
-    
+
     linearRes = ColoredTheory(:LinearResources, OBJECT_LEVEL, LINEAR)
     modalNec = ColoredTheory(:ModalNecessity, OBJECT_LEVEL, MODAL_S4)
     classicalBase = ColoredTheory(:ClassicalBase, META_LEVEL, CLASSICAL)
-    
+
     sq2 = fibered_product(linearRes, modalNec, classicalBase, :lin_embed, :mod_embed)
-    
+
     r, g, b = round.(Int, sq2.color .* 255)
     println("   Linear ×_Classical Modal")
     println("   Pullback logic: $(sq2.P.logic)")
     println("   Pullback color: RGB($r,$g,$b)")
     println()
-    
+
     # 6. Summary table
     println("6. LOGIC HIERARCHY (from msp101_acset.jl connection colors)")
     println()
@@ -511,7 +511,7 @@ function demo_color_logic_pullback()
     println("   :metatheory        | 129 (Mag)  | About the theory")
     println("   :categorical       | 21  (Blu)  | Category theory")
     println()
-    
+
     println("═" ^ 70)
     println("  COLOR-LOGIC PULLBACK COMPLETE")
     println("═" ^ 70)

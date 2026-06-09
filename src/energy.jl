@@ -1,4 +1,4 @@
-# Energy Measurement for Gay.jl Workloads
+# Energy Measurement for Joy.jl Workloads
 # Uses macOS powermetrics for Apple Silicon power consumption
 
 using Printf
@@ -18,7 +18,7 @@ Result of measuring energy consumption of a computation.
 
 # Fields
 - `cpu_power_watts`: Average CPU power in watts
-- `gpu_power_watts`: Average GPU power in watts  
+- `gpu_power_watts`: Average GPU power in watts
 - `ane_power_watts`: Average ANE (Neural Engine) power in watts
 - `total_power_watts`: Total package power in watts
 - `duration_seconds`: Duration of measurement
@@ -79,16 +79,16 @@ Parse powermetrics output to extract power measurements.
 """
 function parse_powermetrics_output(output::String)::Vector{PowerSample}
     samples = PowerSample[]
-    
+
     cpu_power = 0.0
     gpu_power = 0.0
     ane_power = 0.0
     package_power = 0.0
     thermal_pressure = "nominal"
-    
+
     for line in split(output, '\n')
         line = strip(line)
-        
+
         # Parse different power metrics formats
         if occursin("CPU Power:", line) || occursin("E-Cluster Power:", line) || occursin("P-Cluster Power:", line)
             m = match(r":\s*([\d.]+)\s*mW", line)
@@ -117,16 +117,16 @@ function parse_powermetrics_output(output::String)::Vector{PowerSample}
             end
         end
     end
-    
+
     # If we got any power data, create a sample
     if package_power > 0 || cpu_power > 0
         if package_power == 0
             package_power = cpu_power + gpu_power + ane_power
         end
-        push!(samples, PowerSample(time(), cpu_power, gpu_power, ane_power, 
+        push!(samples, PowerSample(time(), cpu_power, gpu_power, ane_power,
                                    package_power, thermal_pressure))
     end
-    
+
     return samples
 end
 
@@ -141,7 +141,7 @@ function run_powermetrics(duration_ms::Int)::String
         @warn "powermetrics only available on Apple Silicon Macs"
         return ""
     end
-    
+
     try
         # Try without sudo first (may work in some contexts)
         cmd = `powermetrics --samplers cpu_power,gpu_power,thermal -n 1 -i $duration_ms`
@@ -174,13 +174,13 @@ function get_process_power()::Float64
     if !IS_MACOS
         return 0.0
     end
-    
+
     pid = getpid()
     try
         # Run top twice to get accumulated power stats
         output = read(`top -l 2 -pid $pid -stats power`, String)
         lines = split(output, '\n')
-        
+
         for line in reverse(lines)
             if occursin(string(pid), line) || !isempty(strip(line))
                 m = match(r"([\d.]+)", strip(line))
@@ -200,7 +200,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    measure_energy(f::Function, n_operations::Integer; 
+    measure_energy(f::Function, n_operations::Integer;
                    sample_interval_ms::Int=1000) -> EnergyMeasurement
 
 Measure energy consumption while running function f.
@@ -219,12 +219,12 @@ function measure_energy(f::Function, n_operations::Integer;
                         sample_interval_ms::Int=1000)
     # Start timing
     start_time = time()
-    
+
     # Start background power sampling if available
     power_samples = PowerSample[]
     sampling_task = nothing
     stop_sampling = Ref(false)
-    
+
     if IS_APPLE_SILICON
         sampling_task = @async begin
             while !stop_sampling[]
@@ -236,10 +236,10 @@ function measure_energy(f::Function, n_operations::Integer;
             end
         end
     end
-    
+
     # Run the computation
     result = f()
-    
+
     # Stop sampling
     stop_sampling[] = true
     if sampling_task !== nothing
@@ -248,9 +248,9 @@ function measure_energy(f::Function, n_operations::Integer;
         catch
         end
     end
-    
+
     duration = time() - start_time
-    
+
     # Aggregate power samples
     if isempty(power_samples)
         # Fallback: estimate based on typical Apple Silicon power
@@ -272,9 +272,9 @@ function measure_energy(f::Function, n_operations::Integer;
         avg_gpu = sum(s.gpu_power for s in power_samples) / length(power_samples)
         avg_ane = sum(s.ane_power for s in power_samples) / length(power_samples)
         avg_total = sum(s.package_power for s in power_samples) / length(power_samples)
-        
+
         energy = avg_total * duration
-        
+
         return EnergyMeasurement(
             avg_cpu, avg_gpu, avg_ane, avg_total,
             duration, energy, n_operations,
@@ -302,7 +302,7 @@ function with_energy_measurement(f::Function; sample_interval_ms::Int=500)
     start_time = time()
     result = f()
     duration = time() - start_time
-    
+
     # Try to infer operation count from result
     n_ops = if result isa Integer
         result
@@ -312,12 +312,12 @@ function with_energy_measurement(f::Function; sample_interval_ms::Int=500)
     else
         1  # Unknown, use 1
     end
-    
+
     # Get a quick power sample
     if IS_APPLE_SILICON
         output = run_powermetrics(min(1000, Int(duration * 1000)))
         samples = parse_powermetrics_output(output)
-        
+
         if !isempty(samples)
             s = samples[1]
             energy = s.package_power * duration
@@ -328,7 +328,7 @@ function with_energy_measurement(f::Function; sample_interval_ms::Int=500)
             ))
         end
     end
-    
+
     # Fallback
     estimated_power = 20.0
     energy = estimated_power * duration
@@ -344,11 +344,11 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    energy_per_color(n::Integer=1_000_000, seed::Integer=GAY_SEED) -> Float64
+    energy_per_color(n::Integer=1_000_000, seed::Integer=JOY_SEED) -> Float64
 
 Measure energy per color generation in joules.
 """
-function energy_per_color(n::Integer=1_000_000, seed::Integer=GAY_SEED)
+function energy_per_color(n::Integer=1_000_000, seed::Integer=JOY_SEED)
     result = measure_energy(n) do
         ka_parallel_hash(n, seed)
     end
@@ -356,13 +356,13 @@ function energy_per_color(n::Integer=1_000_000, seed::Integer=GAY_SEED)
 end
 
 """
-    joules_per_billion_colors(seed::Integer=GAY_SEED; use_gpu::Bool=true) -> Float64
+    joules_per_billion_colors(seed::Integer=JOY_SEED; use_gpu::Bool=true) -> Float64
 
 Measure joules required to generate 1 billion colors.
 """
-function joules_per_billion_colors(seed::Integer=GAY_SEED; use_gpu::Bool=true)
+function joules_per_billion_colors(seed::Integer=JOY_SEED; use_gpu::Bool=true)
     n = 1_000_000_000
-    
+
     result = measure_energy(n) do
         if use_gpu && HAS_METAL
             @eval using Metal
@@ -371,7 +371,7 @@ function joules_per_billion_colors(seed::Integer=GAY_SEED; use_gpu::Bool=true)
             ka_color_sums(n, seed; backend=KernelAbstractions.CPU())
         end
     end
-    
+
     return result.energy_joules
 end
 
@@ -382,66 +382,66 @@ end
 """
     run_energy_benchmarks(; duration_per_test::Float64=10.0)
 
-Run comprehensive energy benchmarks for Gay.jl operations.
+Run comprehensive energy benchmarks for Joy.jl operations.
 """
 function run_energy_benchmarks(; duration_per_test::Float64=10.0)
     println("=" ^ 70)
-    println("⚡ Gay.jl Energy Benchmarks ⚡")
+    println("⚡ Joy.jl Energy Benchmarks ⚡")
     println("=" ^ 70)
     println()
     println("Platform: $(IS_APPLE_SILICON ? "Apple Silicon" : "Other")")
     println("Metal.jl: $(HAS_METAL ? "Available" : "Not available")")
     println()
-    
+
     results = Dict{String, EnergyMeasurement}()
-    
+
     # Test 1: CPU Hash Colors
     println("─" ^ 70)
     println("Test 1: CPU Hash Color Generation")
     println("─" ^ 70)
-    
+
     n_cpu = 100_000_000
     result = measure_energy(n_cpu) do
-        ka_parallel_hash(n_cpu, GAY_SEED)
+        ka_parallel_hash(n_cpu, JOY_SEED)
     end
     results["cpu_hash"] = result
     println(result)
     @printf("  Colors/Joule: %.2e\n", result.ops_per_joule)
     println()
-    
+
     # Test 2: GPU Color Sums (if available)
     if HAS_METAL
         println("─" ^ 70)
         println("Test 2: GPU Color Sum Reduction")
         println("─" ^ 70)
-        
+
         @eval using Metal
         n_gpu = 1_000_000_000
         result = measure_energy(n_gpu) do
-            ka_color_sums(n_gpu, GAY_SEED; backend=Metal.MetalBackend())
+            ka_color_sums(n_gpu, JOY_SEED; backend=Metal.MetalBackend())
         end
         results["gpu_sums"] = result
         println(result)
         @printf("  Colors/Joule: %.2e\n", result.ops_per_joule)
         println()
     end
-    
+
     # Test 3: Mortal Computation Energy
     println("─" ^ 70)
     println("Test 3: Mortal Computation Churn")
     println("─" ^ 70)
-    
+
     n_mortals = 1000
     lifetime = 1000
     rounds = 100
     total_ops = n_mortals * lifetime * rounds
-    
+
     result = measure_energy(total_ops) do
         for r in 1:rounds
             mortals = [MortalComputation(i, r, lifetime) for i in 1:n_mortals]
             Threads.@threads for m in mortals
                 while mortal_step!(m, 1.0)
-                    hash_color(m.id ⊻ UInt64(m.steps_remaining), GAY_SEED)
+                    hash_color(m.id ⊻ UInt64(m.steps_remaining), JOY_SEED)
                 end
             end
         end
@@ -450,16 +450,16 @@ function run_energy_benchmarks(; duration_per_test::Float64=10.0)
     println(result)
     @printf("  Steps/Joule: %.2e\n", result.ops_per_joule)
     println()
-    
+
     # Summary
     println("=" ^ 70)
     println("Summary")
     println("=" ^ 70)
     for (name, r) in results
-        @printf("  %-15s: %.2f J total, %.2e ops/J efficiency\n", 
+        @printf("  %-15s: %.2f J total, %.2e ops/J efficiency\n",
                 name, r.energy_joules, r.ops_per_joule)
     end
-    
+
     return results
 end
 

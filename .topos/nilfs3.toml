@@ -1,19 +1,19 @@
 # NILFS3: Log-Structured Filesystem with Chromatic Transaction Coloring
-# Successor to nilfs2 with Gay guarantees for universal cross-substrate storage
+# Successor to nilfs2 with Joy guarantees for universal cross-substrate storage
 
 [metadata]
 name = "nilfs3"
 version = "0.1.0"
 predecessor = "nilfs2"
 spec_version = "2024.1"
-authors = ["Gay.jl Contributors"]
+authors = ["Joy.jl Contributors"]
 
 [magic]
 # Superblock magic for nilfs3
 # nilfs2: 0x3434 ("44" in little-endian)
 # nilfs3: 0x6934 ("i4" - involutive 4th generation)
 superblock_magic = 0x6934
-volume_label_prefix = "GAY-NILFS3"
+volume_label_prefix = "JOY-NILFS3"
 
 [log_structure]
 # Preserve nilfs2's log-structured design
@@ -69,7 +69,7 @@ inode_color_xattr = true
 [chromatic.files]
 # Per-file chromatic fingerprint
 fingerprint = true
-fingerprint_algorithm = "gay_merkle"  # Merkle tree with gay coloring
+fingerprint_algorithm = "joy_merkle"  # Merkle tree with joy coloring
 update_on_write = true
 # Enables content-addressable dedup
 content_addressable = true
@@ -157,7 +157,7 @@ generative_patterns = [
 
 # Hybrid: per-file decision
 [[generative.decision_rules]]
-pattern = "*.gay.gz"
+pattern = "*.joy.gz"
 mode = "eager_persist"
 
 [[generative.decision_rules]]
@@ -165,7 +165,7 @@ pattern = "*.j3k"
 mode = "lazy_generative"
 
 [[generative.decision_rules]]
-pattern = ".gay_seed/*"
+pattern = ".joy_seed/*"
 mode = "seed_only"
 
 [involutive]
@@ -196,7 +196,7 @@ snapshot_color_inherits_from = "checkpoint"
 # Snapshot relationships
 parent_tracking = true
 branching = true
-merging = true  # Gay-verified merge
+merging = true  # Joy-verified merge
 
 [garbage_collection]
 # Enhanced GC with chromatic tracking
@@ -238,21 +238,21 @@ chromatic_flow = true
 # Per-operation coloring
 operation_coloring = true
 
-[gay_open_game]
+[joy_open_game]
 # Storage strategy selection
 enabled = true
 
-[[gay_open_game.players]]
+[[joy_open_game.players]]
 name = "writer"
 actions = ["sync_write", "async_write", "batch_write", "defer"]
 utility = "durability + latency"
 
-[[gay_open_game.players]]
+[[joy_open_game.players]]
 name = "gc"
 actions = ["clean_now", "defer_clean", "partial_clean"]
 utility = "space_recovery + throughput"
 
-[[gay_open_game.players]]
+[[joy_open_game.players]]
 name = "reader"
 actions = ["cached_read", "direct_read", "prefetch"]
 utility = "latency + bandwidth"
@@ -262,7 +262,7 @@ marginal_convergence = true
 
 [cross_substrate]
 # Universal storage interface
-gay_guarantees = true
+joy_guarantees = true
 
 # Backends nilfs3 can run on
 substrates = [
@@ -283,7 +283,7 @@ nilfs2_read = true
 nilfs2_upgrade = true
 
 # Export formats
-export_formats = ["tar", "gayzip", "squashfs"]
+export_formats = ["tar", "joyzip", "squashfs"]
 
 # FUSE support
 fuse_enabled = true
@@ -292,8 +292,8 @@ fuse_enabled = true
 # POSIX compliance
 posix_compliant = true
 
-# Extended attributes for Gay metadata
-xattr_namespace = "user.gay"
-xattr_color = "user.gay.color"
-xattr_fingerprint = "user.gay.fingerprint"
-xattr_seed = "user.gay.seed"
+# Extended attributes for Joy metadata
+xattr_namespace = "user.joy"
+xattr_color = "user.joy.color"
+xattr_fingerprint = "user.joy.fingerprint"
+xattr_seed = "user.joy.seed"

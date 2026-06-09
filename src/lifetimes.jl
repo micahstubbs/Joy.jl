@@ -28,7 +28,7 @@
 
 module Lifetimes
 
-using Gay: hash_color, xor_fingerprint
+using Joy: hash_color, xor_fingerprint
 using Colors: RGB
 
 export BoundedComputation, UnboundedComputation

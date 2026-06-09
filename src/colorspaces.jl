@@ -86,29 +86,29 @@ Compute the 3x3 matrix to convert RGB to XYZ for a given color space.
 """
 function rgb_to_xyz_matrix(cs::ColorSpace)
     p = get_primaries(cs)
-    
+
     # Compute XYZ of primaries
     Xr = p.rx / p.ry
     Yr = 1.0
     Zr = (1.0 - p.rx - p.ry) / p.ry
-    
+
     Xg = p.gx / p.gy
     Yg = 1.0
     Zg = (1.0 - p.gx - p.gy) / p.gy
-    
+
     Xb = p.bx / p.by
     Yb = 1.0
     Zb = (1.0 - p.bx - p.by) / p.by
-    
+
     # White point XYZ
     Xw = p.wx / p.wy
     Yw = 1.0
     Zw = (1.0 - p.wx - p.wy) / p.wy
-    
+
     # Solve for scaling factors
     M = [Xr Xg Xb; Yr Yg Yb; Zr Zg Zb]
     S = M \ [Xw, Yw, Zw]
-    
+
     return [S[1]*Xr S[2]*Xg S[3]*Xb;
             S[1]*Yr S[2]*Yg S[3]*Yb;
             S[1]*Zr S[2]*Zg S[3]*Zb]
@@ -125,10 +125,10 @@ function random_color(cs::ColorSpace=SRGB(); rng=Random.GLOBAL_RNG)
     L = rand(rng) * 100.0
     C = rand(rng) * 150.0  # Wide gamut can have high chroma
     H = rand(rng) * 360.0
-    
+
     lch = LCHab(L, C, H)
     rgb = convert(RGB, lch)
-    
+
     # Clamp to valid gamut
     return clamp_to_gamut(rgb, cs)
 end
@@ -143,7 +143,7 @@ function random_colors(n::Int, cs::ColorSpace=SRGB(); rng=Random.GLOBAL_RNG)
 end
 
 """
-    random_palette(n::Int, cs::ColorSpace=SRGB(); 
+    random_palette(n::Int, cs::ColorSpace=SRGB();
                    min_distance=30.0, rng=Random.GLOBAL_RNG)
 
 Generate n visually distinct random colors using rejection sampling.
@@ -154,22 +154,22 @@ function random_palette(n::Int, cs::ColorSpace=SRGB();
     colors = RGB[]
     max_attempts = 10000
     attempts = 0
-    
+
     while length(colors) < n && attempts < max_attempts
         candidate = random_color(cs; rng=rng)
         candidate_lab = convert(Lab, candidate)
-        
+
         is_distinct = all(colors) do c
             c_lab = convert(Lab, c)
             colordiff(candidate_lab, c_lab) >= min_distance
         end
-        
+
         if is_distinct || isempty(colors)
             push!(colors, candidate)
         end
         attempts += 1
     end
-    
+
     return colors
 end
 
@@ -180,8 +180,8 @@ Check if a color is within the gamut of the given color space.
 """
 function in_gamut(c::Color, cs::ColorSpace=SRGB())
     rgb = convert(RGB, c)
-    return 0.0 <= rgb.r <= 1.0 && 
-           0.0 <= rgb.g <= 1.0 && 
+    return 0.0 <= rgb.r <= 1.0 &&
+           0.0 <= rgb.g <= 1.0 &&
            0.0 <= rgb.b <= 1.0
 end
 
@@ -193,15 +193,15 @@ Uses chroma reduction in LCH space for perceptual quality.
 """
 function clamp_to_gamut(c::Color, cs::ColorSpace=SRGB())
     rgb = convert(RGB, c)
-    
+
     if in_gamut(rgb, cs)
         return rgb
     end
-    
+
     # Reduce chroma until in gamut
     lch = convert(LCHab, rgb)
     L, C, H = lch.l, lch.c, lch.h
-    
+
     lo, hi = 0.0, C
     for _ in 1:20  # Binary search
         mid = (lo + hi) / 2
@@ -212,7 +212,7 @@ function clamp_to_gamut(c::Color, cs::ColorSpace=SRGB())
             hi = mid
         end
     end
-    
+
     return convert(RGB, LCHab(L, lo, H))
 end
 
@@ -245,7 +245,7 @@ function pride_flag(name::Symbol, cs::ColorSpace=SRGB())
 end
 
 function _pride_colors(name::Symbol)
-    if name == :rainbow || name == :gay
+    if name == :rainbow || name == :joy
         return [
             RGB(0.894, 0.012, 0.012),  # Red
             RGB(1.000, 0.549, 0.000),  # Orange

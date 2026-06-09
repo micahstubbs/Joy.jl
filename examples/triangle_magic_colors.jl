@@ -7,7 +7,7 @@
 # When angle at origin = (a/b)·π, we get BBP-type formulas.
 # Each (r, θ) configuration → a color from the splittable stream.
 
-using Gay
+using Joy
 using Colors
 using SplittableRandoms: SplittableRandom, split
 
@@ -19,7 +19,7 @@ include("bbp_pi.jl")  # For continuation_point, branch_seed
 
 struct TriangleConfig
     r::Float64           # magnitude of third vertex offset
-    θ::Float64           # angle of third vertex offset  
+    θ::Float64           # angle of third vertex offset
     angle_at_origin::Float64  # resulting angle at A=0
     base::Float64        # |C|² = BBP base
     is_magic::Bool       # angle is rational multiple of π
@@ -87,14 +87,14 @@ nearby configurations get similar colors.
 function triangle_color(r::Float64, θ::Float64; seed::Integer=TRIANGLE_SEED,
                         r_bins::Int=100, θ_bins::Int=360)
     tseed = branch_seed(seed, :triangle_magic)
-    
+
     # Quantize to grid indices
     r_idx = clamp(round(Int, r * r_bins), 1, r_bins * 10)
     θ_idx = clamp(round(Int, (θ / (2π)) * θ_bins), 0, θ_bins - 1)
-    
+
     # Combined index
     idx = r_idx * θ_bins + θ_idx
-    
+
     return color_at(idx, Rec2020(); seed=tseed)
 end
 
@@ -108,7 +108,7 @@ function magic_config_color(config::TriangleConfig; seed::Integer=TRIANGLE_SEED)
     if !config.is_magic
         return triangle_color(config.r, config.θ; seed=seed)
     end
-    
+
     tseed = branch_seed(seed, :triangle_magic)
     # Use (a, b) directly for magic configurations
     idx = config.a * 1000 + config.b
@@ -137,11 +137,11 @@ const CLASSIC_CONFIGS = [
 
 function all_magic_configs()
     configs = TriangleConfig[]
-    
+
     for (r, θ, a, b) in vcat(BASE1_CONFIGS, CLASSIC_CONFIGS)
         push!(configs, TriangleConfig(r, θ, a*π/b, bbp_base(r, θ), true, a, b))
     end
-    
+
     return configs
 end
 
@@ -158,16 +158,16 @@ function render_parameter_space(; r_range=(0.1, 2.0), θ_range=(0, 2π),
     println("  r ∈ [$(r_range[1]), $(r_range[2])], θ ∈ [0, 2π]")
     println("  Each point → color from :triangle_magic stream")
     println()
-    
+
     r_min, r_max = r_range
     θ_min, θ_max = θ_range
-    
+
     for i in 1:resolution
         r = r_min + (r_max - r_min) * (resolution - i) / resolution
         print("  ")
         for j in 1:(resolution * 2)
             θ = θ_min + (θ_max - θ_min) * j / (resolution * 2)
-            
+
             c = triangle_color(r, θ; seed=seed)
             ri = round(Int, c.r * 255)
             gi = round(Int, c.g * 255)
@@ -176,7 +176,7 @@ function render_parameter_space(; r_range=(0.1, 2.0), θ_range=(0, 2π),
         end
         println(" r=$(round(r, digits=2))")
     end
-    
+
     println("  " * "─"^(resolution * 2))
     println("  θ: 0" * " "^(resolution - 2) * "π" * " "^(resolution - 2) * "2π")
 end
@@ -185,37 +185,37 @@ function render_magic_configs(; seed::Integer=TRIANGLE_SEED)
     println("\n  ═══════════════════════════════════════════════════════")
     println("  Magic Configurations (rational angle at origin)")
     println("  ═══════════════════════════════════════════════════════\n")
-    
+
     configs = all_magic_configs()
-    
+
     for config in configs
         c = magic_config_color(config; seed=seed)
         ri = round(Int, c.r * 255)
         gi = round(Int, c.g * 255)
         bi = round(Int, c.b * 255)
-        
-        hex = uppercase(string(ri, base=16, pad=2) * 
-                       string(gi, base=16, pad=2) * 
+
+        hex = uppercase(string(ri, base=16, pad=2) *
+                       string(gi, base=16, pad=2) *
                        string(bi, base=16, pad=2))
-        
+
         print("    ")
         print("\e[48;2;$(ri);$(gi);$(bi)m    \e[0m ")
         println("$(config.a)/$(config.b)·π  r=$(round(config.r, digits=4))  base=$(round(config.base, digits=4))")
     end
 end
 
-function demo_triangle_spi()
+function world_triangle_spi()
     println("\n  ═══════════════════════════════════════════════════════")
     println("  SPI Verification: :triangle_magic branch independence")
     println("  ═══════════════════════════════════════════════════════\n")
-    
+
     # Sample from different branches
     tseed = branch_seed(314159, :triangle_magic)
     gseed = branch_seed(314159, :galperin)
     pseed = branch_seed(314159, :bbp_pi)
-    
+
     println("  Same index (42) from different branches:")
-    
+
     for (name, seed) in [(:triangle_magic, tseed), (:galperin, gseed), (:bbp_pi, pseed)]
         c = color_at(42, Rec2020(); seed=seed)
         ri = round(Int, c.r * 255)
@@ -224,7 +224,7 @@ function demo_triangle_spi()
         print("    :$name ")
         print("\e[48;2;$(ri);$(gi);$(bi)m    \e[0m\n")
     end
-    
+
     println("\n  Each branch produces different colors ◆")
 end
 
@@ -236,16 +236,16 @@ function main()
     println("\n" * "═"^70)
     println("  Magic Triangle Geometry Colors - :triangle_magic branch")
     println("═"^70)
-    
+
     # Render parameter space
     render_parameter_space(resolution=20)
-    
+
     # Show magic configurations
     render_magic_configs()
-    
+
     # Verify branch independence
-    demo_triangle_spi()
-    
+    world_triangle_spi()
+
     println("\n  Properties:")
     println("  ◆ (r,θ) → deterministic color")
     println("  ◆ Magic configs (rational angles) highlighted")

@@ -1,4 +1,4 @@
-# Self-hosted S-expression parser and evaluator for Gay.jl
+# Self-hosted S-expression parser and evaluator for Joy.jl
 #
 # A minimal Lisp subset that handles the patterns we need without external dependencies.
 # Designed to be robust where LispSyntax.jl has edge cases (e.g., floating point literals).
@@ -37,16 +37,16 @@ function tokenize(s::AbstractString)
     tokens = Token[]
     i = 1
     n = length(s)
-    
+
     while i <= n
         c = s[i]
-        
+
         # Whitespace
         if isspace(c)
             i += 1
             continue
         end
-        
+
         # Comments (;)
         if c == ';'
             while i <= n && s[i] != '\n'
@@ -54,7 +54,7 @@ function tokenize(s::AbstractString)
             end
             continue
         end
-        
+
         # Delimiters
         if c == '('
             push!(tokens, Token(:lparen, '(', i))
@@ -77,7 +77,7 @@ function tokenize(s::AbstractString)
         elseif c == '\''
             push!(tokens, Token(:quote, '\'', i))
             i += 1
-            
+
         # Strings
         elseif c == '"'
             start = i
@@ -110,7 +110,7 @@ function tokenize(s::AbstractString)
             end
             i += 1  # Skip closing "
             push!(tokens, Token(:string, String(take!(buf)), start))
-            
+
         # Keywords (:keyword)
         elseif c == ':'
             start = i
@@ -122,7 +122,7 @@ function tokenize(s::AbstractString)
             # Convert kebab-case to snake_case for Julia
             name = replace(name, "-" => "_")
             push!(tokens, Token(:keyword, Symbol(name), start))
-            
+
         # Numbers (including floats)
         elseif isdigit(c) || (c == '-' && i + 1 <= n && isdigit(s[i+1]))
             start = i
@@ -152,7 +152,7 @@ function tokenize(s::AbstractString)
             else
                 push!(tokens, Token(:number, parse(Int, s[start:i-1]), start))
             end
-            
+
         # Symbols
         elseif isalpha(c) || c in "_!?*+-/<>=&"
             start = i
@@ -174,7 +174,7 @@ function tokenize(s::AbstractString)
             error("Unexpected character '$c' at position $i")
         end
     end
-    
+
     return tokens
 end
 
@@ -202,7 +202,7 @@ end
 function parse_sexp(p::Parser)
     t = peek(p)
     t === nothing && return nothing
-    
+
     if t.type == :lparen
         advance!(p)  # consume (
         items = Any[]
@@ -214,7 +214,7 @@ function parse_sexp(p::Parser)
         end
         advance!(p)  # consume )
         return items
-        
+
     elseif t.type == :lbracket
         advance!(p)  # consume [
         items = Any[]
@@ -226,7 +226,7 @@ function parse_sexp(p::Parser)
         end
         advance!(p)  # consume ]
         return (:vec, items)  # Mark as vector
-        
+
     elseif t.type == :lbrace
         advance!(p)  # consume {
         items = Any[]
@@ -238,15 +238,15 @@ function parse_sexp(p::Parser)
         end
         advance!(p)  # consume }
         return (:dict, items)  # Mark as dict
-        
+
     elseif t.type == :quote
         advance!(p)  # consume '
         return [:quote, parse_sexp(p)]
-        
+
     elseif t.type in (:symbol, :number, :string, :keyword, :bool, :nil)
         advance!(p)
         return t.value
-        
+
     else
         error("Unexpected token: $(t.type)")
     end
@@ -280,22 +280,22 @@ function codegen(sexp)
     if sexp isa Number || sexp isa String || sexp isa Bool
         return sexp
     end
-    
+
     if sexp === nothing
         return :nothing
     end
-    
+
     # Symbols (convert kebab-case)
     if sexp isa Symbol
         return julia_sym(sexp)
     end
-    
+
     # Vector literal
     if sexp isa Tuple && length(sexp) == 2 && sexp[1] == :vec
         items = sexp[2]
         return Expr(:vect, map(codegen, items)...)
     end
-    
+
     # Dict literal
     if sexp isa Tuple && length(sexp) == 2 && sexp[1] == :dict
         items = sexp[2]
@@ -307,14 +307,14 @@ function codegen(sexp)
         end
         return Expr(:call, :Dict, pairs...)
     end
-    
+
     # List (function call or special form)
     if sexp isa Vector
         isempty(sexp) && return :nothing
-        
+
         head = sexp[1]
         args = sexp[2:end]
-        
+
         # Special forms
         if head == :defn
             # (defn name (args) body) or (defn name (args) "docstring" body)
@@ -325,7 +325,7 @@ function codegen(sexp)
             else
                 error("defn params must be a vector")
             end
-            
+
             # Check for docstring
             if length(args) >= 4 && args[3] isa String
                 docstring = args[3]
@@ -334,18 +334,18 @@ function codegen(sexp)
                 docstring = nothing
                 body = codegen(args[3])
             end
-            
-            func_def = Expr(:function, 
+
+            func_def = Expr(:function,
                 Expr(:call, name, params...),
                 body)
-            
+
             if docstring !== nothing
                 return Expr(:block,
                     Expr(:macrocall, Symbol("@doc"), LineNumberNode(0), docstring, func_def))
             else
                 return func_def
             end
-            
+
         elseif head == :fn
             # (fn (args) body)
             params_sexp = args[1]
@@ -355,10 +355,10 @@ function codegen(sexp)
                 error("fn params must be a vector")
             end
             body = codegen(args[2])
-            return Expr(:->, 
+            return Expr(:->,
                 length(params) == 1 ? params[1] : Expr(:tuple, params...),
                 body)
-            
+
         elseif head == :let
             # (let [x 1 y 2] body)
             bindings_sexp = args[1]
@@ -367,7 +367,7 @@ function codegen(sexp)
             end
             bindings = bindings_sexp[2]
             body = codegen(args[2])
-            
+
             # Build nested let
             result = body
             for i in length(bindings)-1:-2:1
@@ -376,33 +376,33 @@ function codegen(sexp)
                 result = Expr(:let, Expr(:(=), var, val), result)
             end
             return result
-            
+
         elseif head == :if
             # (if cond then else)
             cond = codegen(args[1])
             then_branch = codegen(args[2])
             else_branch = length(args) >= 3 ? codegen(args[3]) : :nothing
             return Expr(:if, cond, then_branch, else_branch)
-            
+
         elseif head == :do
             # (do expr1 expr2 ...)
             return Expr(:block, map(codegen, args)...)
-            
+
         elseif head == :quote
             # (quote x) or 'x
             return QuoteNode(args[1])
-            
+
         elseif head == :loop
             # (loop [x init] body with (recur new-x))
             # Compile to while true with break
             bindings_sexp = args[1]
             body = args[2]
-            
+
             if !(bindings_sexp isa Tuple && bindings_sexp[1] == :vec)
                 error("loop bindings must be a vector")
             end
             bindings = bindings_sexp[2]
-            
+
             # Create mutable variables
             inits = Expr[]
             vars = Symbol[]
@@ -412,14 +412,14 @@ function codegen(sexp)
                 push!(inits, Expr(:(=), var, val))
                 push!(vars, var)
             end
-            
+
             # Transform body, replacing (recur ...) with assignments + continue
             transformed_body = transform_recur(codegen(body), vars)
-            
+
             return Expr(:block,
                 inits...,
                 Expr(:while, true, transformed_body))
-            
+
         elseif head == :for
             # (for [x xs] body)
             bindings_sexp = args[1]
@@ -431,7 +431,7 @@ function codegen(sexp)
             iter = codegen(bindings[2])
             body = codegen(args[2])
             return Expr(:for, Expr(:(=), var, iter), body)
-            
+
         elseif head == :dotimes
             # (dotimes [i n] body)
             bindings_sexp = args[1]
@@ -443,20 +443,20 @@ function codegen(sexp)
             n = codegen(bindings[2])
             body = codegen(args[2])
             return Expr(:for, Expr(:(=), var, Expr(:call, :(:), 1, n)), body)
-            
+
         elseif head == :getfield
             # (getfield obj :field)
             obj = codegen(args[1])
             field = args[2]
             return Expr(:., obj, QuoteNode(field))
-            
+
         elseif head == :setfield!
             # (setfield! obj :field val)
             obj = codegen(args[1])
             field = args[2]
             val = codegen(args[3])
             return Expr(:(=), Expr(:., obj, QuoteNode(field)), val)
-            
+
         # Operators
         elseif head in [:+, :-, :*, :/, :>, :<, :>=, :<=, :(==), :(!=), :and, :or, :mod, :div]
             op = head == :and ? :&& : head == :or ? :|| : head
@@ -465,17 +465,17 @@ function codegen(sexp)
             else
                 return Expr(:call, op, map(codegen, args)...)
             end
-            
+
         elseif head == :not
             return Expr(:call, :!, codegen(args[1]))
-            
+
         # Default: function call
         else
             func = julia_sym(head)
             return Expr(:call, func, map(codegen, args)...)
         end
     end
-    
+
     error("Cannot generate code for: $sexp ($(typeof(sexp)))")
 end
 

@@ -17,7 +17,7 @@ urls = [
     "https://github.com/aptos-labs/dapp_frontend_scaffold"
 ]
 updated = ["2025-07-22", "2025-07-16", "2025-07-15"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 18)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 18)"
 descriptions = [
     "Generates ABI outputs like the Aptos REST API from source code",
     "Aptos CLI unstable builds",
@@ -33,7 +33,7 @@ urls = [
     "https://github.com/aptos-labs/bcs"
 ]
 updated = ["2025-05-23", "2025-04-30", "2025-04-24"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 19)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 19)"
 descriptions = [
     "Example dApp for deep-link transaction signing through Petra mobile",
     "Aptos Unity SDK for building Web3 applications",
@@ -49,7 +49,7 @@ urls = [
     "https://github.com/aptos-labs/prover-dependency"
 ]
 updated = ["2025-04-22", "2025-04-21", "2025-04-10"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 20)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 20)"
 descriptions = [
     "Confidential asset WASM bindings",
     "Pollard kangaroo algorithm",
@@ -65,7 +65,7 @@ urls = [
     "https://github.com/aptos-labs/aptos-keyless-trusted-setup-contributions-jan-2025"
 ]
 updated = ["2025-04-08", "2025-04-08", "2025-03-10"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 21)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 21)"
 descriptions = [
     "Aptos CLI",
     "Aptos indexer processor example",

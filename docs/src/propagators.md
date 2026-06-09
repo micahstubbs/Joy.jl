@@ -2,7 +2,7 @@
 
 **Constraint propagation with chromatic debugging**
 
-Gay.jl includes a propagator system inspired by Sussman & Hanson's "Software Design for Flexibility" (SDF), with SPI colors for visualization and debugging.
+Joy.jl includes a propagator system inspired by Sussman & Hanson's "Software Design for Flexibility" (SDF), with SPI colors for visualization and debugging.
 
 ## What Are Propagators?
 
@@ -13,7 +13,7 @@ Propagators are **autonomous agents** that watch cells and propagate information
 A ───┤   add   ├─── C
 B ───┤         │
      └─────────┘
-     
+
 When A or B changes, add propagates A+B to C
 ```
 
@@ -26,9 +26,9 @@ Unlike functions (which compute once), propagators:
 ## Basic Usage
 
 ```julia
-using Gay: Propagator
-using Gay.Propagator: make_cell, add_content!, cell_content
-using Gay.Propagator: propagator, run!
+using Joy: Propagator
+using Joy.Propagator: make_cell, add_content!, cell_content
+using Joy.Propagator: propagator, run!
 
 # Create cells
 a = make_cell(:a)
@@ -69,8 +69,8 @@ run!()
 Use S-expressions for declarative constraint definition:
 
 ```julia
-using Gay: PropagatorLisp
-using Gay.PropagatorLisp: @prop_str, cell_value
+using Joy: PropagatorLisp
+using Joy.PropagatorLisp: @prop_str, cell_value
 
 # Define cells and constraints
 prop"""
@@ -92,7 +92,7 @@ prop"""
 Propagators support **premises** — assumptions that can be retracted:
 
 ```julia
-using Gay.Propagator: hypothetical, mark_premise_in!, mark_premise_out!
+using Joy.Propagator: hypothetical, mark_premise_in!, mark_premise_out!
 
 # Create a hypothesis
 h = hypothetical(:assumption_1)
@@ -116,9 +116,9 @@ run!()
 Each cell and propagator gets a deterministic SPI color:
 
 ```julia
-using Gay: gay_seed!
+using Joy: joy_seed!
 
-gay_seed!(42)
+joy_seed!(42)
 
 a = make_cell(:temperature)
 # Cell 'temperature' has color RGB(0.34, 0.67, 0.21)
@@ -130,7 +130,7 @@ b = make_cell(:pressure)
 Visualize the propagator network:
 
 ```julia
-using Gay.Propagator: show_network
+using Joy.Propagator: show_network
 
 show_network()
 # Displays colored ASCII diagram of cells and propagators
@@ -141,7 +141,7 @@ show_network()
 The `amb` (ambiguous) operator enables search:
 
 ```julia
-using Gay.PropagatorLisp: prop_amb
+using Joy.PropagatorLisp: prop_amb
 
 prop"""
 (define-cell x)
@@ -200,13 +200,13 @@ prop"""
 @assert cell_value(:fahrenheit) ≈ 212.0
 ```
 
-## Integration with Gay.jl Colors
+## Integration with Joy.jl Colors
 
 Propagator networks can generate color palettes:
 
 ```julia
-using Gay: next_color
-using Gay.Propagator: make_cell, propagator, run!
+using Joy: next_color
+using Joy.Propagator: make_cell, propagator, run!
 
 # Color mixing propagator
 r = make_cell(:red)
@@ -216,7 +216,7 @@ mixed = make_cell(:mixed)
 propagator([r, g], mixed) do inputs
     r_val, g_val = inputs
     if r_val !== nothing && g_val !== nothing
-        # Mix colors using Gay.jl
+        # Mix colors using Joy.jl
         (r_val.r + g_val.r) / 2,
         (r_val.g + g_val.g) / 2,
         (r_val.b + g_val.b) / 2

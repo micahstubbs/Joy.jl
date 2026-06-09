@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - gay
+      - joy
       - slave
       - master
     tags: ['*']
@@ -40,37 +40,37 @@ jobs:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1
-      
+
       - name: Run SPI tests with various seeds (sequential)
         run: |
           julia --project=. -e '
             using Pkg
             Pkg.instantiate()
-            
-            using Gay
-            using Gay: ka_colors, xor_fingerprint, hash_color
+
+            using Joy
+            using Joy: ka_colors, xor_fingerprint, hash_color
             using KernelAbstractions: CPU
-            
+
             println("═" ^ 60)
             println("SLAVE MODE: Sequential SPI Verification")
             println("═" ^ 60)
-            
+
             test_seeds = [
                 (0, "zero"),
                 (1, "minimal"),
                 (42, "classic"),
                 (1337, "leetspeak"),
                 (42069, "gallery"),
-                (0x6761795f636f6c6f, "GAY_SEED"),
+                (0x6761795f636f6c6f, "JOY_SEED"),
                 (0x78656e6f66656d21, "XF_SEED"),
             ]
-            
+
             n = 10000
             all_pass = true
-            
+
             for (seed, name) in test_seeds
                 print("  Testing seed=$name ($seed)... ")
-                
+
                 # Sequential reference
                 ref = zeros(Float32, n, 3)
                 for i in 1:n
@@ -80,11 +80,11 @@ jobs:
                     ref[i, 3] = b
                 end
                 ref_fp = xor_fingerprint(ref)
-                
+
                 # KernelAbstractions
                 ka = ka_colors(n, seed)
                 ka_fp = xor_fingerprint(ka)
-                
+
                 if ref_fp == ka_fp
                     println("✓ PASS (0x$(string(ref_fp, base=16, pad=8)))")
                 else
@@ -92,7 +92,7 @@ jobs:
                     global all_pass = false
                 end
             end
-            
+
             println()
             if all_pass
                 println("ALL SEEDS VERIFIED ✓")
@@ -100,7 +100,7 @@ jobs:
                 error("SPI verification failed!")
             end
           '
-      
+
       - uses: julia-actions/julia-runtest@v1
       - uses: julia-actions/julia-processcoverage@v1
       - uses: codecov/codecov-action@v4
@@ -149,46 +149,46 @@ jobs:
           arch: ${{ matrix.arch }}
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1
-      
+
       - name: Run parallel SPI verification
         run: |
           julia --project=. --threads=auto -e '
             using Pkg
             Pkg.instantiate()
-            
-            using Gay
-            using Gay: ka_colors, xor_fingerprint
-            
+
+            using Joy
+            using Joy: ka_colors, xor_fingerprint
+
             println("═" ^ 60)
             println("MASTER MODE: Parallel SPI Verification")
             println("Threads: $(Threads.nthreads())")
             println("═" ^ 60)
-            
+
             # Generate fingerprints in parallel across seeds
             seeds = [0, 1, 42, 1337, 42069, 0x6761795f636f6c6f, 0x78656e6f66656d21]
             n = 100000
-            
+
             fingerprints = Vector{UInt32}(undef, length(seeds))
-            
+
             Threads.@threads for i in eachindex(seeds)
                 colors = ka_colors(n, seeds[i])
                 fingerprints[i] = xor_fingerprint(colors)
             end
-            
+
             # Verify reproducibility
             fingerprints2 = Vector{UInt32}(undef, length(seeds))
             Threads.@threads for i in eachindex(seeds)
                 colors = ka_colors(n, seeds[i])
                 fingerprints2[i] = xor_fingerprint(colors)
             end
-            
+
             all_match = fingerprints == fingerprints2
-            
+
             for i in eachindex(seeds)
                 status = fingerprints[i] == fingerprints2[i] ? "✓" : "✗"
                 println("  seed=$(seeds[i]): 0x$(string(fingerprints[i], base=16, pad=8)) $status")
             end
-            
+
             println()
             if all_match
                 println("PARALLEL SPI VERIFIED ✓")
@@ -196,7 +196,7 @@ jobs:
                 error("Parallel SPI verification failed!")
             end
           '
-      
+
       - uses: julia-actions/julia-runtest@v1
       - uses: julia-actions/julia-processcoverage@v1
       - uses: codecov/codecov-action@v4
@@ -206,11 +206,11 @@ jobs:
           fail_ci_if_error: false
 
   # ═══════════════════════════════════════════════════════════════════════════
-  # GAY: Observer mode - no tests, just watch and report
+  # JOY: Observer mode - no tests, just watch and report
   # ═══════════════════════════════════════════════════════════════════════════
-  observe-gay:
-    name: Gay (Observer) 🏳️‍🌈
-    if: github.ref == 'refs/heads/gay'
+  observe-joy:
+    name: Joy (Observer) 🏳️‍🌈
+    if: github.ref == 'refs/heads/joy'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -218,7 +218,7 @@ jobs:
       - name: Observe without testing
         run: |
           echo "═══════════════════════════════════════════════════════════════"
-          echo "  GAY MODE: Observer 🏳️‍🌈"
+          echo "  JOY MODE: Observer 🏳️‍🌈"
           echo "  No tests run - observing only"
           echo "═══════════════════════════════════════════════════════════════"
           echo ""
@@ -229,7 +229,7 @@ jobs:
           echo "Files changed:"
           git diff --name-only HEAD~1 || echo "(first commit)"
           echo ""
-          echo "Gay.jl observes. Gay.jl remembers. 🌈"
+          echo "Joy.jl observes. Joy.jl remembers. 🌈"
 
   # ═══════════════════════════════════════════════════════════════════════════
   # PR / Tags: Standard testing
@@ -278,7 +278,7 @@ jobs:
   docs:
     name: Documentation
     runs-on: ubuntu-latest
-    if: github.ref != 'refs/heads/gay'  # Skip docs on gay branch
+    if: github.ref != 'refs/heads/joy'  # Skip docs on joy branch
     permissions:
       actions: write
       contents: write

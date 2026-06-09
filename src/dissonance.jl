@@ -1,7 +1,7 @@
 # Auto-generated stub for dissonance.jl
 module Dissonance
 
-export DissonanceValue, DissonanceMessage, DissonanceCell, DissonancePropagator, propagate_dissonance!, intuition_mine, ChromaticFingerprint, fingerprint, verify_fingerprint, compress_trajectory, decompress_trajectory, lossless_discern, collision_bound, DissonanceDiffuser, diffuse!, diffusion_color, diffusion_rate, IntuitionCandidate, mine_intuitions, rank_intuitions, compress_intuition, dissonance_from_regret, dissonance_from_polarity, dissonance_from_nash, dissonance_from_surprisal, NeuralHashBounds, GayDissonanceBounds, compare_bounds, world_dissonance, world_bounds_comparison
+export DissonanceValue, DissonanceMessage, DissonanceCell, DissonancePropagator, propagate_dissonance!, intuition_mine, ChromaticFingerprint, fingerprint, verify_fingerprint, compress_trajectory, decompress_trajectory, lossless_discern, collision_bound, DissonanceDiffuser, diffuse!, diffusion_color, diffusion_rate, IntuitionCandidate, mine_intuitions, rank_intuitions, compress_intuition, dissonance_from_regret, dissonance_from_polarity, dissonance_from_nash, dissonance_from_surprisal, NeuralHashBounds, JoyDissonanceBounds, compare_bounds, world_dissonance, world_bounds_comparison
 
 # Stub definitions
 struct DissonanceValue end
@@ -30,7 +30,7 @@ dissonance_from_polarity(args...; kwargs...) = nothing
 dissonance_from_nash(args...; kwargs...) = nothing
 dissonance_from_surprisal(args...; kwargs...) = nothing
 struct NeuralHashBounds end
-struct GayDissonanceBounds end
+struct JoyDissonanceBounds end
 compare_bounds(args...; kwargs...) = nothing
 world_dissonance(args...; kwargs...) = nothing
 world_bounds_comparison(args...; kwargs...) = nothing

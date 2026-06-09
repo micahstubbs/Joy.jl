@@ -1,31 +1,31 @@
 # # Splittable Determinism: Reproducible Colors
 #
-# Gay.jl uses **splittable random number generators** from 
+# Joy.jl uses **splittable random number generators** from
 # [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl)
 # to generate colors that are:
 #
 # 1. **Deterministic** — same seed always produces same colors
-# 2. **Parallelizable** — independent streams for concurrent execution  
+# 2. **Parallelizable** — independent streams for concurrent execution
 # 3. **Random-access** — jump to any position without iteration
 #
-# This pattern originates from [Pigeons.jl](https://pigeons.run)'s 
+# This pattern originates from [Pigeons.jl](https://pigeons.run)'s
 # **Strong Parallelism Invariance (SPI)** — the same principle used for
 # reproducible MCMC sampling in black hole imaging with Comrade.jl.
 
 # ## Setup
 
-using Gay
+using Joy
 
 # ## Basic Determinism
 #
 # The fundamental property: **same seed → same colors, always**.
 
-gay_seed!(42)
+joy_seed!(42)
 c1 = next_color()
 c2 = next_color()
 c3 = next_color()
 
-gay_seed!(42)  # Reset to same seed
+joy_seed!(42)  # Reset to same seed
 @assert next_color() == c1  # Identical!
 @assert next_color() == c2
 @assert next_color() == c3
@@ -41,7 +41,7 @@ println("◆ Determinism verified: seed 42 always produces the same sequence")
 # ```
 # seed(42) → rng₀
 #            ├── split → rng₁ → color₁
-#            ├── split → rng₂ → color₂  
+#            ├── split → rng₂ → color₂
 #            └── split → rng₃ → color₃
 # ```
 #
@@ -90,7 +90,7 @@ show_palette(palette_5_at_100)
 # ## Why This Matters
 #
 # ### Reproducible Visualizations
-# 
+#
 # Your plots will look identical across:
 # - Different machines
 # - Different Julia sessions
@@ -99,10 +99,10 @@ show_palette(palette_5_at_100)
 # ### Shareable Seeds
 #
 # Share a seed number and index to communicate exact colors:
-# 
+#
 # ```julia
 # # "Use color at index 137 with seed 2017"
-# gay_seed!(2017)
+# joy_seed!(2017)
 # the_color = color_at(137)
 # ```
 #
@@ -111,18 +111,18 @@ show_palette(palette_5_at_100)
 # When a visualization looks wrong, reproduce the exact state:
 #
 # ```julia
-# gay_seed!(problematic_seed)
+# joy_seed!(problematic_seed)
 # # Now step through color generation to find the issue
 # ```
 
 # ## RNG State Inspection
 
-gay_seed!(1337)
+joy_seed!(1337)
 for _ in 1:5
     next_color()
 end
 
-state = gay_rng_state()
+state = joy_rng_state()
 println("\nRNG state after 5 colors:")
 println("  Seed: ", state.seed)
 println("  Invocation: ", state.invocation)
@@ -131,14 +131,14 @@ println("  Invocation: ", state.invocation)
 #
 # The splittable RNG pattern comes from parallel tempering MCMC:
 #
-# | Pigeons.jl (MCMC)          | Gay.jl (Colors)           |
+# | Pigeons.jl (MCMC)          | Joy.jl (Colors)           |
 # |----------------------------|---------------------------|
-# | `explorer.rng`             | `gay_rng()`              |
-# | `split(rng)`               | `gay_split()`            |
+# | `explorer.rng`             | `joy_rng()`              |
+# | `split(rng)`               | `joy_split()`            |
 # | Reproducible chains        | Reproducible palettes    |
 # | Fork-safe sampling         | Fork-safe color gen      |
 #
-# Both use the same mathematical foundation: 
+# Both use the same mathematical foundation:
 # [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl)
 
 println("\n◆ Splittable determinism example complete")

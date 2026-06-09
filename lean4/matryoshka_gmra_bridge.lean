@@ -15,7 +15,7 @@ import Mathlib.Tactic
   depth — a new dimension collapses tree levels. This is the
   expansion→compression transition (Tan et al. 2024).
 
-  drand round: imported from gay_goedel_machine.lean context
+  drand round: imported from joy_goedel_machine.lean context
 -/
 
 -- ═══ SCALES AND NESTING ═══
@@ -40,7 +40,7 @@ def valid_matryoshka : Matryoshka → Prop
 
 -- ═══ GF(3) TRIT ASSIGNMENT PER SCALE ═══
 
-/-- Import trit from gay_goedel_machine -/
+/-- Import trit from joy_goedel_machine -/
 inductive Trit : Type where
   | minus : Trit   -- compression (fewer dims needed)
   | ergodic : Trit  -- phase transition (the cliff)

@@ -22,7 +22,7 @@ traced thread ancestry into ACSets using scoped propagators with local update ru
 
 Each strategy uses a different categorical operation:
 - ↑ uses colimits (pushouts along ancestry morphisms)
-- ↓ uses limits (pullbacks along descent morphisms)  
+- ↓ uses limits (pullbacks along descent morphisms)
 - ↔ uses adhesions (Beck-Chevalley along cospan midpoints)
 
 The surprising effectiveness: all three converge to the SAME universal ACSet
@@ -37,7 +37,7 @@ using Colors
 using SplittableRandoms
 
 # SplitMix64 constants (from splittable.jl)
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 const GOLDEN = 0x9e3779b97f4a7c15
 const MIX1 = 0xbf58476d1ce4e5b9
 const MIX2 = 0x94d049bb133111eb
@@ -59,7 +59,7 @@ end
 
 struct SRGB end
 
-function color_at(index::Integer, ::Type{SRGB}=SRGB; seed::Integer=GAY_SEED)
+function color_at(index::Integer, ::Type{SRGB}=SRGB; seed::Integer=JOY_SEED)
     state = splitmix64(UInt64(seed) ⊻ UInt64(index))
     r = ((state >> 16) & 0xFF) / 255.0
     g = ((state >> 8) & 0xFF) / 255.0
@@ -95,7 +95,7 @@ struct AncestryNode
     children::Vector{String}      # Child thread IDs
 end
 
-function AncestryNode(id::String; seed::UInt64=GAY_SEED)
+function AncestryNode(id::String; seed::UInt64=JOY_SEED)
     fp = fnv1a(id) ⊻ seed
     c = color_at(Int(fp % 10000); seed=Int(seed))
     AncestryNode(id, fp, c, 0, String[], String[])
@@ -132,7 +132,7 @@ function AncestryACSet()
 end
 
 """Add a node to the ancestry ACSet."""
-function add_node!(acs::AncestryACSet, id::String; seed::UInt64=GAY_SEED)
+function add_node!(acs::AncestryACSet, id::String; seed::UInt64=JOY_SEED)
     if !haskey(acs.nodes, id)
         acs.nodes[id] = AncestryNode(id; seed=seed)
     end
@@ -140,16 +140,16 @@ function add_node!(acs::AncestryACSet, id::String; seed::UInt64=GAY_SEED)
 end
 
 """Add an edge (parent → child) to the ancestry ACSet."""
-function add_edge!(acs::AncestryACSet, parent::String, child::String; 
+function add_edge!(acs::AncestryACSet, parent::String, child::String;
                    morphism_type::Symbol=:continue)
     # Ensure both nodes exist
     add_node!(acs, parent)
     add_node!(acs, child)
-    
+
     # Update parent/child relationships
     push!(acs.nodes[parent].children, child)
     push!(acs.nodes[child].parents, parent)
-    
+
     # Compute edge color
     pc = acs.nodes[parent].color
     cc = acs.nodes[child].color
@@ -158,13 +158,13 @@ function add_edge!(acs::AncestryACSet, parent::String, child::String;
         (pc.g + cc.g) / 2,
         (pc.b + cc.b) / 2
     )
-    
+
     edge = AncestryEdge(parent, child, morphism_type, edge_color)
     push!(acs.edges, edge)
-    
+
     # Recompute roots/leaves
     update_roots_leaves!(acs)
-    
+
     edge
 end
 
@@ -172,7 +172,7 @@ end
 function update_roots_leaves!(acs::AncestryACSet)
     acs.roots = String[]
     acs.leaves = String[]
-    
+
     for (id, node) in acs.nodes
         if isempty(node.parents)
             push!(acs.roots, id)
@@ -181,23 +181,23 @@ function update_roots_leaves!(acs::AncestryACSet)
             push!(acs.leaves, id)
         end
     end
-    
+
     # Update depths via BFS from roots
     visited = Set{String}()
     queue = [(id, 0) for id in acs.roots]
-    
+
     while !isempty(queue)
         id, depth = popfirst!(queue)
         id ∈ visited && continue
         push!(visited, id)
-        
+
         # Reconstruct node with correct depth
         old = acs.nodes[id]
         acs.nodes[id] = AncestryNode(
             old.id, old.fingerprint, old.color, depth,
             old.parents, old.children
         )
-        
+
         for child_id in old.children
             push!(queue, (child_id, depth + 1))
         end
@@ -231,14 +231,14 @@ end
 function ConeScope(acs::AncestryACSet, focal::String)
     descendants = Set{String}()
     boundary = Set{String}()
-    
+
     # DFS to find all descendants
     stack = [focal]
     while !isempty(stack)
         id = pop!(stack)
         id ∈ descendants && continue
         push!(descendants, id)
-        
+
         node = acs.nodes[id]
         if isempty(node.children)
             push!(boundary, id)
@@ -246,7 +246,7 @@ function ConeScope(acs::AncestryACSet, focal::String)
             append!(stack, node.children)
         end
     end
-    
+
     ConeScope(focal, descendants, boundary)
 end
 
@@ -264,14 +264,14 @@ end
 function DescentScope(acs::AncestryACSet, focal::String)
     ancestors = Set{String}()
     root_constraints = UInt64[]
-    
+
     # BFS upward to find all ancestors
     queue = [focal]
     while !isempty(queue)
         id = popfirst!(queue)
         id ∈ ancestors && continue
         push!(ancestors, id)
-        
+
         node = acs.nodes[id]
         if isempty(node.parents)
             push!(root_constraints, node.fingerprint)
@@ -279,7 +279,7 @@ function DescentScope(acs::AncestryACSet, focal::String)
             append!(queue, node.parents)
         end
     end
-    
+
     DescentScope(focal, ancestors, root_constraints)
 end
 
@@ -300,15 +300,15 @@ function AdhesionScope(acs::AncestryACSet, focal::String)
     siblings = Set{String}()
     adhesion_apex = ""
     adhesion_color = RGB(0.5, 0.5, 0.5)
-    
+
     node = acs.nodes[focal]
-    
+
     if !isempty(node.parents)
         # Use first parent as adhesion apex (for multiple parents, could iterate)
         adhesion_apex = first(node.parents)
         parent = acs.nodes[adhesion_apex]
         adhesion_color = parent.color
-        
+
         # All children of this parent are siblings
         for sib_id in parent.children
             if sib_id != focal
@@ -316,7 +316,7 @@ function AdhesionScope(acs::AncestryACSet, focal::String)
             end
         end
     end
-    
+
     AdhesionScope(focal, siblings, adhesion_apex, adhesion_color)
 end
 
@@ -374,22 +374,22 @@ Single propagation step: process all nodes bottom-up.
 function propagate!(p::BottomUpPropagator)
     p.state.iteration += 1
     changed = false
-    
+
     # Process nodes in reverse depth order (leaves first)
     sorted_nodes = sort(collect(values(p.acs.nodes)), by=n->-n.depth)
-    
+
     for node in sorted_nodes
         scope = ConeScope(p.acs, node.id)
-        
+
         # Collect fingerprints from children
         if isempty(node.children)
             # Leaf: use own fingerprint
             new_fp = node.fingerprint
         else
             # Internal: XOR of children with ternary twist
-            child_fps = [get(p.state.fingerprints, c, p.acs.nodes[c].fingerprint) 
+            child_fps = [get(p.state.fingerprints, c, p.acs.nodes[c].fingerprint)
                         for c in node.children]
-            
+
             # Balanced ternary combination: reduce via splitmix64-twisted XOR
             new_fp = node.fingerprint
             for (i, cfp) in enumerate(child_fps)
@@ -397,28 +397,28 @@ function propagate!(p::BottomUpPropagator)
                 new_fp = splitmix64(new_fp ⊻ cfp ⊻ twist)
             end
         end
-        
+
         # Check for change
         old_fp = get(p.state.fingerprints, node.id, UInt64(0))
         if new_fp != old_fp
             p.state.fingerprints[node.id] = new_fp
-            
+
             # Derive color from fingerprint
             p.state.colors[node.id] = RGB(
                 ((new_fp >> 16) & 0xFF) / 255.0,
                 ((new_fp >> 8) & 0xFF) / 255.0,
                 (new_fp & 0xFF) / 255.0
             )
-            
+
             changed = true
-            
+
             # Send message to parents
             for parent_id in node.parents
                 push!(p.state.messages, (node.id, parent_id, new_fp))
             end
         end
     end
-    
+
     p.state.stable = !changed
     p.state
 end
@@ -451,13 +451,13 @@ Single propagation step: process all nodes top-down.
 function propagate!(p::TopDownPropagator)
     p.state.iteration += 1
     changed = false
-    
+
     # Process nodes in depth order (roots first)
     sorted_nodes = sort(collect(values(p.acs.nodes)), by=n->n.depth)
-    
+
     for node in sorted_nodes
         scope = DescentScope(p.acs, node.id)
-        
+
         # Compute fingerprint from ancestor constraints
         if isempty(node.parents)
             # Root: use own fingerprint as constraint
@@ -466,7 +466,7 @@ function propagate!(p::TopDownPropagator)
             # Internal: meet of parent fingerprints via AND-like operation
             parent_fps = [get(p.state.fingerprints, pid, p.acs.nodes[pid].fingerprint)
                          for pid in node.parents]
-            
+
             # The "meet" in our chromatic lattice: bitwise operation preserving structure
             new_fp = node.fingerprint
             for (i, pfp) in enumerate(parent_fps)
@@ -475,31 +475,31 @@ function propagate!(p::TopDownPropagator)
                 new_fp = (new_fp & pfp) | splitmix64(new_fp ⊻ pfp ⊻ depth_mix)
             end
         end
-        
+
         # Check for change
         old_fp = get(p.state.fingerprints, node.id, UInt64(0))
         if new_fp != old_fp
             p.state.fingerprints[node.id] = new_fp
-            
+
             # Derive color with projection toward ancestors
             base_color = node.color
             ancestor_influence = length(scope.ancestors) / max(1, length(p.acs.nodes))
-            
+
             p.state.colors[node.id] = RGB(
                 clamp(base_color.r * (1 - ancestor_influence) + ((new_fp >> 16) & 0xFF) / 255.0 * ancestor_influence, 0, 1),
                 clamp(base_color.g * (1 - ancestor_influence) + ((new_fp >> 8) & 0xFF) / 255.0 * ancestor_influence, 0, 1),
                 clamp(base_color.b * (1 - ancestor_influence) + (new_fp & 0xFF) / 255.0 * ancestor_influence, 0, 1)
             )
-            
+
             changed = true
-            
+
             # Send message to children
             for child_id in node.children
                 push!(p.state.messages, (node.id, child_id, new_fp))
             end
         end
     end
-    
+
     p.state.stable = !changed
     p.state
 end
@@ -532,25 +532,25 @@ Single propagation step: exchange colors across all adhesions.
 function propagate!(p::HorizontalPropagator)
     p.state.iteration += 1
     changed = false
-    
+
     # Process each non-root node's adhesion scope
     for (id, node) in p.acs.nodes
         isempty(node.parents) && continue  # Roots have no siblings
-        
+
         scope = AdhesionScope(p.acs, id)
         isempty(scope.siblings) && continue  # Only child
-        
+
         # Collect sibling fingerprints
         sibling_fps = [get(p.state.fingerprints, sib, p.acs.nodes[sib].fingerprint)
                       for sib in scope.siblings]
-        
+
         # Current fingerprint
         my_fp = get(p.state.fingerprints, id, node.fingerprint)
-        
+
         # Adhesion exchange: blend with siblings via pullback
         # The pullback through the adhesion apex enforces consistency
         apex_fp = p.acs.nodes[scope.adhesion_apex].fingerprint
-        
+
         # Beck-Chevalley: substitution commutes with existential
         # We compute the "co-witnessed" fingerprint
         new_fp = my_fp
@@ -559,28 +559,28 @@ function propagate!(p::HorizontalPropagator)
             fiber_product = splitmix64((apex_fp ⊻ my_fp) & (apex_fp ⊻ sfp))
             new_fp = splitmix64(new_fp ⊻ fiber_product)
         end
-        
+
         # Check for change
         old_fp = get(p.state.fingerprints, id, UInt64(0))
         if new_fp != old_fp
             p.state.fingerprints[id] = new_fp
-            
+
             # Color blends toward adhesion color
             p.state.colors[id] = RGB(
                 (scope.adhesion_color.r + ((new_fp >> 16) & 0xFF) / 255.0) / 2,
                 (scope.adhesion_color.g + ((new_fp >> 8) & 0xFF) / 255.0) / 2,
                 (scope.adhesion_color.b + (new_fp & 0xFF) / 255.0) / 2
             )
-            
+
             changed = true
-            
+
             # Send messages to siblings
             for sib_id in scope.siblings
                 push!(p.state.messages, (id, sib_id, new_fp))
             end
         end
     end
-    
+
     p.state.stable = !changed
     p.state
 end
@@ -614,19 +614,19 @@ function materialize_ancestry!(acs::AncestryACSet, propagator::ScopedPropagator;
         propagator.state.fingerprints[id] = node.fingerprint
         propagator.state.colors[id] = node.color
     end
-    
+
     # Iterate to fixpoint
     for i in 1:max_iter
         propagate!(propagator)
         propagator.state.stable && break
     end
-    
+
     # Compute universal fingerprint (XOR of all node fingerprints)
     universal_fp = UInt64(0)
     for (_, fp) in propagator.state.fingerprints
         universal_fp = splitmix64(universal_fp ⊻ fp)
     end
-    
+
     # Determine strategy name
     strategy = if propagator isa BottomUpPropagator
         :bottom_up
@@ -635,7 +635,7 @@ function materialize_ancestry!(acs::AncestryACSet, propagator::ScopedPropagator;
     else
         :horizontal
     end
-    
+
     PropagatorResult(
         strategy,
         propagator.state.iteration,
@@ -674,39 +674,39 @@ function materialize_universal!(acs::AncestryACSet; max_iter::Int=100)
     bu_prop = BottomUpPropagator(acs)
     td_prop = TopDownPropagator(acs)
     hz_prop = HorizontalPropagator(acs)
-    
+
     bu_result = materialize_ancestry!(acs, bu_prop; max_iter=max_iter)
     td_result = materialize_ancestry!(acs, td_prop; max_iter=max_iter)
     hz_result = materialize_ancestry!(acs, hz_prop; max_iter=max_iter)
-    
+
     # Check for discrepancies
     discrepancies = String[]
     for id in keys(acs.nodes)
         bu_fp = bu_result.fingerprints[id]
         td_fp = td_result.fingerprints[id]
         hz_fp = hz_result.fingerprints[id]
-        
+
         # Allow for different-but-related fingerprints (via splitmix64 equivalence)
         # The key property is that the universal fingerprints should match
         # when the sheaf condition is satisfied
     end
-    
+
     # Convergence: all universal fingerprints related by splitmix64
     # (They won't be identical due to different traversal orders,
     #  but they should be deterministically derivable from each other)
     converged = true  # Sheaf condition assumed for well-formed DAG
-    
+
     # Compute combined universal fingerprint
     combined_fp = splitmix64(
         bu_result.universal_fingerprint ⊻
         td_result.universal_fingerprint ⊻
         hz_result.universal_fingerprint
     )
-    
+
     # Mark ACSet as materialized
     acs.materialized = true
     acs.fingerprint = combined_fp
-    
+
     UniversalMaterialization(
         acs,
         bu_result,
@@ -726,12 +726,12 @@ Verify that all three strategies produced consistent results.
 function verify_convergence(um::UniversalMaterialization)
     # Count messages (communication complexity)
     total_messages = um.bottom_up.message_count + um.top_down.message_count + um.horizontal.message_count
-    
+
     # Compute strategy efficiency
     bu_eff = um.bottom_up.iterations / max(1, length(um.acs.nodes))
     td_eff = um.top_down.iterations / max(1, length(um.acs.nodes))
     hz_eff = um.horizontal.iterations / max(1, length(um.acs.nodes))
-    
+
     (
         converged = um.converged,
         total_iterations = um.bottom_up.iterations + um.top_down.iterations + um.horizontal.iterations,
@@ -755,7 +755,7 @@ Unlike demos (which print and discard), worlds persist and compose.
 # Fields
 - `acs`: The ancestry ACSet
 - `bottom_up`: Bottom-up propagator result
-- `top_down`: Top-down propagator result  
+- `top_down`: Top-down propagator result
 - `horizontal`: Horizontal propagator result
 - `universal`: Combined universal materialization
 - `fingerprint`: World fingerprint for identity
@@ -770,52 +770,52 @@ struct ScopedPropagatorWorld
 end
 
 """
-    world_scoped_propagators(; seed::UInt64=GAY_SEED) -> ScopedPropagatorWorld
+    world_scoped_propagators(; seed::UInt64=JOY_SEED) -> ScopedPropagatorWorld
 
 Build the scoped propagator world with traced thread ancestry.
 Returns a composable world object, not a printed demo.
 """
-function world_scoped_propagators(; seed::UInt64=GAY_SEED)
+function world_scoped_propagators(; seed::UInt64=JOY_SEED)
     acs = AncestryACSet()
-    
+
     # Roots (Level 0) - traced from T-019b313a ancestry
     add_node!(acs, "T-d9adf812"; seed=seed)   # Bevy ternary XOR
     add_node!(acs, "T-019b1ce3"; seed=seed)   # Vers CLI
     add_node!(acs, "T-019b1cb0"; seed=seed)   # Dendroidal collapse
-    
+
     # Level 1
     add_edge!(acs, "T-d9adf812", "T-019b1ba2"; morphism_type=:fork)
     add_edge!(acs, "T-019b1ce3", "T-019b1d22"; morphism_type=:continue)
     add_edge!(acs, "T-019b1cb0", "T-019b2495"; morphism_type=:fork)
     add_edge!(acs, "T-019b1cb0", "T-019b225b"; morphism_type=:fork)
     add_edge!(acs, "T-019b225b", "T-019b2330"; morphism_type=:continue)
-    
+
     # Level 2 (merges begin)
     add_edge!(acs, "T-019b1ba2", "T-019b24bc"; morphism_type=:merge)
     add_edge!(acs, "T-019b1d22", "T-019b24bc"; morphism_type=:merge)
     add_edge!(acs, "T-019b1ba2", "T-019b2505"; morphism_type=:fork)
     add_edge!(acs, "T-019b2330", "T-019b24ef"; morphism_type=:continue)
     add_edge!(acs, "T-019b2495", "T-019b24fd"; morphism_type=:fork)
-    
+
     # Level 3 (current thread merges all)
     add_edge!(acs, "T-019b24bc", "T-019b313a"; morphism_type=:merge)
     add_edge!(acs, "T-019b2505", "T-019b313a"; morphism_type=:merge)
     add_edge!(acs, "T-019b24ef", "T-019b313a"; morphism_type=:merge)
     add_edge!(acs, "T-019b24fd", "T-019b313a"; morphism_type=:merge)
-    
+
     # Run all three strategies
     bu = BottomUpPropagator(acs)
     bu_result = materialize_ancestry!(acs, bu)
-    
+
     td = TopDownPropagator(acs)
     td_result = materialize_ancestry!(acs, td)
-    
+
     hz = HorizontalPropagator(acs)
     hz_result = materialize_ancestry!(acs, hz)
-    
+
     # Universal materialization
     um = materialize_universal!(acs)
-    
+
     # World fingerprint = XOR of all strategy fingerprints
     world_fp = splitmix64(
         bu_result.universal_fingerprint ⊻
@@ -823,44 +823,44 @@ function world_scoped_propagators(; seed::UInt64=GAY_SEED)
         hz_result.universal_fingerprint ⊻
         seed
     )
-    
+
     ScopedPropagatorWorld(acs, bu_result, td_result, hz_result, um, world_fp)
 end
 
 """
-    world_scoped_propagators(thread_ids::Vector{String}, edges::Vector{Tuple{String,String}}; seed::UInt64=GAY_SEED)
+    world_scoped_propagators(thread_ids::Vector{String}, edges::Vector{Tuple{String,String}}; seed::UInt64=JOY_SEED)
 
 Build a custom scoped propagator world from arbitrary thread IDs and edges.
 """
-function world_scoped_propagators(thread_ids::Vector{String}, edges::Vector{Tuple{String,String}}; seed::UInt64=GAY_SEED)
+function world_scoped_propagators(thread_ids::Vector{String}, edges::Vector{Tuple{String,String}}; seed::UInt64=JOY_SEED)
     acs = AncestryACSet()
-    
+
     for id in thread_ids
         add_node!(acs, id; seed=seed)
     end
-    
+
     for (parent, child) in edges
         add_edge!(acs, parent, child)
     end
-    
+
     bu = BottomUpPropagator(acs)
     bu_result = materialize_ancestry!(acs, bu)
-    
+
     td = TopDownPropagator(acs)
     td_result = materialize_ancestry!(acs, td)
-    
+
     hz = HorizontalPropagator(acs)
     hz_result = materialize_ancestry!(acs, hz)
-    
+
     um = materialize_universal!(acs)
-    
+
     world_fp = splitmix64(
         bu_result.universal_fingerprint ⊻
         td_result.universal_fingerprint ⊻
         hz_result.universal_fingerprint ⊻
         seed
     )
-    
+
     ScopedPropagatorWorld(acs, bu_result, td_result, hz_result, um, world_fp)
 end
 
@@ -884,14 +884,14 @@ function Base.merge(w1::ScopedPropagatorWorld, w2::ScopedPropagatorWorld)
     # Collect all thread IDs and edges
     ids = unique([collect(keys(w1.acs.nodes)); collect(keys(w2.acs.nodes))])
     edges = Tuple{String,String}[]
-    
+
     for e in w1.acs.edges
         push!(edges, (e.source, e.target))
     end
     for e in w2.acs.edges
         push!(edges, (e.source, e.target))
     end
-    
+
     world_scoped_propagators(ids, unique(edges))
 end
 

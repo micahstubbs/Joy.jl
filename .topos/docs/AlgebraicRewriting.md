@@ -72,7 +72,7 @@ result = rewrite_match(rule, pattern_match)
 - **SqPO** (Sesqui-Pushout) - Clones matched elements
 - **PBPO** (Pullback-Pushout) - Most general
 
-## Gay.jl Extension Target: GayAlgebraicRewritingExt
+## Joy.jl Extension Target: JoyAlgebraicRewritingExt
 
 ### Key Types to Color
 - ACSet patterns (L, K, R)

@@ -1,21 +1,21 @@
-# Gay.jl Radare2 Integration: Color binary analysis
+# Joy.jl Radare2 Integration: Color binary analysis
 #
 # Uses radare2 MCP tools to analyze binaries and colors:
 # - Functions by address hash (deterministic)
 # - Basic blocks by control flow (checkerboard for parallel analysis)
 # - Xrefs by XOR parity (like Heisenberg bonds)
-# - Decompiled code by AST depth (like GaySexpr)
+# - Decompiled code by AST depth (like JoySexpr)
 #
 # Integration with tree-sitter for pseudocode parsing.
 #
 # Note: This file is included after splittable.jl which defines:
-#   GayRng, gay_seed!, gay_rng, next_color, color_at, GayInterleaver,
-#   gay_sublattice, gay_paren_color, etc.
+#   JoyRng, joy_seed!, joy_rng, next_color, color_at, JoyInterleaver,
+#   joy_sublattice, joy_paren_color, etc.
 
 export ColoredBinary, ColoredFunction, ColoredBlock, ColoredXref
 export analyze_binary, color_functions, color_xrefs, color_decompiled
 export render_colored_function, render_colored_disasm
-export GayR2, r2_seed!, r2_color_at
+export JoyR2, r2_seed!, r2_color_at
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Radare2 Analysis Types
@@ -24,7 +24,7 @@ export GayR2, r2_seed!, r2_color_at
 """
     ColoredFunction
 
-A function with Gay.jl deterministic coloring.
+A function with Joy.jl deterministic coloring.
 """
 struct ColoredFunction
     address::UInt64
@@ -66,7 +66,7 @@ end
 """
     ColoredBinary
 
-Full binary analysis with Gay.jl coloring throughout.
+Full binary analysis with Joy.jl coloring throughout.
 """
 mutable struct ColoredBinary
     path::String
@@ -105,7 +105,7 @@ end
 
 Color a function based on its address (deterministic).
 """
-function color_function(addr::UInt64, name::Union{String,Nothing}=nothing, 
+function color_function(addr::UInt64, name::Union{String,Nothing}=nothing,
                         size::Union{Int,Nothing}=nothing;
                         seed::UInt64=R2_SEED,
                         callees::Vector{UInt64}=UInt64[],
@@ -120,7 +120,7 @@ end
 Color a list of (address, name, size) tuples.
 """
 function color_functions(funcs::Vector{<:Tuple}; seed::UInt64=R2_SEED)
-    [color_function(UInt64(f[1]), 
+    [color_function(UInt64(f[1]),
                     length(f) > 1 ? f[2] : nothing,
                     length(f) > 2 ? f[3] : nothing;
                     seed=seed) for f in funcs]
@@ -137,8 +137,8 @@ Color basic blocks using checkerboard pattern for parallel CFG traversal.
 Blocks with even parity can be analyzed in parallel, then odd parity.
 """
 function color_blocks(blocks::Vector{<:Tuple}, func_addr::UInt64; seed::UInt64=R2_SEED)
-    il = GayInterleaver(seed ⊻ func_addr, 2)  # 2 sublattices
-    
+    il = JoyInterleaver(seed ⊻ func_addr, 2)  # 2 sublattices
+
     result = ColoredBlock[]
     for (i, block) in enumerate(blocks)
         addr = UInt64(block[1])
@@ -146,14 +146,14 @@ function color_blocks(blocks::Vector{<:Tuple}, func_addr::UInt64; seed::UInt64=R
         instrs = length(block) > 2 ? block[3] : nothing
         succs = length(block) > 3 ? block[4] : UInt64[]
         preds = length(block) > 4 ? block[5] : UInt64[]
-        
+
         # Parity based on block position in CFG
         parity = i % 2
-        color = gay_sublattice(il, parity)
-        
+        color = joy_sublattice(il, parity)
+
         push!(result, ColoredBlock(addr, size, instrs, color, parity, succs, preds))
     end
-    
+
     result
 end
 
@@ -166,12 +166,12 @@ end
 
 Color a cross-reference using XOR parity (like J_ij bonds).
 """
-function color_xref(from_addr::UInt64, to_addr::UInt64, 
+function color_xref(from_addr::UInt64, to_addr::UInt64,
                     xref_type::Union{String,Nothing}=nothing;
                     seed::UInt64=R2_SEED)
     parity = Int((from_addr ⊻ to_addr) & 1)
-    il = GayInterleaver(seed, 2)
-    color = gay_sublattice(il, parity)
+    il = JoyInterleaver(seed, 2)
+    color = joy_sublattice(il, parity)
     ColoredXref(from_addr, to_addr, xref_type, color, parity)
 end
 
@@ -181,19 +181,19 @@ end
 Color a list of (from, to, type) tuples.
 """
 function color_xrefs(xrefs::Vector{<:Tuple}; seed::UInt64=R2_SEED)
-    [color_xref(UInt64(x[1]), UInt64(x[2]), 
+    [color_xref(UInt64(x[1]), UInt64(x[2]),
                 length(x) > 2 ? x[3] : nothing;
                 seed=seed) for x in xrefs]
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Decompiled Code Coloring (like GaySexpr)
+# Decompiled Code Coloring (like JoySexpr)
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
     ColoredAST
 
-AST node from decompiled pseudocode with Gay.jl coloring.
+AST node from decompiled pseudocode with Joy.jl coloring.
 """
 struct ColoredAST
     kind::String
@@ -207,13 +207,13 @@ end
 """
     color_ast(kind, content, depth, position; seed=R2_SEED)
 
-Color an AST node by depth and position (like GaySexpr).
+Color an AST node by depth and position (like JoySexpr).
 """
-function color_ast(kind::String, content::Union{String,Nothing}, 
+function color_ast(kind::String, content::Union{String,Nothing},
                    depth::Int, position::Int;
-                   seed::UInt64=R2_SEED, 
+                   seed::UInt64=R2_SEED,
                    children::Vector{ColoredAST}=ColoredAST[])
-    color = gay_paren_color(seed, depth, position)
+    color = joy_paren_color(seed, depth, position)
     spin = ((depth ⊻ position) & 1 == 0) ? 1 : -1
     ColoredAST(kind, content, color, spin, depth, children)
 end
@@ -230,21 +230,21 @@ function color_decompiled(pseudocode::String; seed::UInt64=R2_SEED)
     # Simplified: split into tokens and create flat AST
     tokens = Base.split(pseudocode)
     pos_counter = Ref(0)
-    
+
     children = ColoredAST[]
     for token in tokens
         pos = pos_counter[]
         pos_counter[] += 1
         push!(children, color_ast("token", String(token), 1, pos; seed=seed))
     end
-    
+
     color_ast("function", nothing, 0, 0; seed=seed, children=children)
 end
 
 """
     render_colored_ast(ast)
 
-Render ColoredAST with ANSI colors (like gay_render_sexpr).
+Render ColoredAST with ANSI colors (like joy_render_sexpr).
 """
 function render_colored_ast(ast::ColoredAST)
     R = "\e[0m"
@@ -253,9 +253,9 @@ function render_colored_ast(ast::ColoredAST)
     g = round(Int, clamp(rgb.g, 0, 1) * 255)
     b = round(Int, clamp(rgb.b, 0, 1) * 255)
     fg = "\e[38;2;$(r);$(g);$(b)m"
-    
+
     spin_char = ast.spin > 0 ? "⁺" : "⁻"
-    
+
     if isempty(ast.children)
         return "$(fg)$(ast.content)$(R)"
     else
@@ -280,10 +280,10 @@ function render_colored_function(func::ColoredFunction)
     g = round(Int, clamp(rgb.g, 0, 1) * 255)
     b = round(Int, clamp(rgb.b, 0, 1) * 255)
     fg = "\e[38;2;$(r);$(g);$(b)m"
-    
+
     name = something(func.name, "sub_$(string(func.address, base=16))")
     size_str = isnothing(func.size) ? "" : " ($(func.size) bytes)"
-    
+
     "$(fg)$(name)$(R) @ 0x$(string(func.address, base=16))$(size_str)"
 end
 
@@ -299,10 +299,10 @@ function render_colored_xref(xref::ColoredXref)
     g = round(Int, clamp(rgb.g, 0, 1) * 255)
     b = round(Int, clamp(rgb.b, 0, 1) * 255)
     fg = "\e[38;2;$(r);$(g);$(b)m"
-    
+
     type_str = something(xref.xref_type, "ref")
     parity_char = xref.parity == 0 ? "●" : "○"
-    
+
     "$(fg)$(parity_char)$(R) 0x$(string(xref.from_addr, base=16)) $(fg)→$(R) 0x$(string(xref.to_addr, base=16)) [$(type_str)]"
 end
 
@@ -317,7 +317,7 @@ function render_colored_disasm(instructions::Vector{<:Tuple}; seed::UInt64=R2_SE
         addr = UInt64(instr[1])
         mnemonic = instr[2]
         operands = length(instr) > 2 ? instr[3] : ""
-        
+
         color = r2_color_at(addr; seed=seed)
         rgb = convert(RGB, color)
         r = round(Int, clamp(rgb.r, 0, 1) * 255)
@@ -325,7 +325,7 @@ function render_colored_disasm(instructions::Vector{<:Tuple}; seed::UInt64=R2_SE
         b = round(Int, clamp(rgb.b, 0, 1) * 255)
         fg = "\e[38;2;$(r);$(g);$(b)m"
         R = "\e[0m"
-        
+
         push!(lines, "$(fg)0x$(string(addr, base=16, pad=8))$(R)  $(mnemonic) $(operands)")
     end
     join(lines, "\n")

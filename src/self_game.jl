@@ -12,7 +12,7 @@
 # - Husserl's phenomenology of time-consciousness
 # - Ghani, Hedges, et al. "Compositional Game Theory" (2016)
 # - CyberCat Open Game Engine
-# - Gay.jl Derangeable (permutations with no fixed points)
+# - Joy.jl Derangeable (permutations with no fixed points)
 
 using SplittableRandoms: SplittableRandom, split
 using Colors
@@ -45,8 +45,8 @@ struct HusserlianMoment{T}
     timestamp::Float64        # Phenomenological time
 end
 
-function HusserlianMoment(data::T, rng::SplittableRandom; 
-                          retention_depth::Int=3, 
+function HusserlianMoment(data::T, rng::SplittableRandom;
+                          retention_depth::Int=3,
                           protention_depth::Int=2) where T
     color = color_from_rng(split(rng))
     HusserlianMoment{T}(
@@ -65,10 +65,10 @@ function advance_moment(m::HusserlianMoment{T}, new_data::T, rng::SplittableRand
                         max_retention::Int=5) where T
     # Current primal becomes first retention
     new_retention = [m.primal_impression; m.retention[1:min(end, max_retention-1)]]
-    
+
     # Protentions shift (first becomes primal expectation for comparison)
     new_protention = isempty(m.protention) ? T[] : m.protention[2:end]
-    
+
     color = color_from_rng(split(rng))
     HusserlianMoment{T}(new_data, new_retention, new_protention, color, time())
 end
@@ -85,18 +85,18 @@ Following Ghani-Hedges-Winschel-Zahn (2016):
 - Compose sequentially (;) and in parallel (⊗)
 - Return coutility to the environment
 
-Extended with Gay.jl chromatic identity.
+Extended with Joy.jl chromatic identity.
 """
 struct OpenGame{X, Y, R, S}
     # Play function: X → Y (forward pass)
     play::Function
-    
+
     # Coplay function: X × R → S (backward pass, propagates coutility)
     coplay::Function
-    
+
     # Best response function: X × R → Bool (Nash equilibrium check)
     best_response::Function
-    
+
     # Chromatic identity
     color::RGB{Float64}
     seed::UInt64
@@ -117,11 +117,11 @@ Compose games sequentially: G ; H
 """
 function compose_seq(G::OpenGame, H::OpenGame, rng::SplittableRandom)
     color = color_from_rng(split(rng))
-    
+
     OpenGame(
         x -> H.play(G.play(x)),
         (x, r) -> G.coplay(x, H.coplay(G.play(x), r)),
-        (x, r) -> G.best_response(x, H.coplay(G.play(x), r)) && 
+        (x, r) -> G.best_response(x, H.coplay(G.play(x), r)) &&
                   H.best_response(G.play(x), r),
         color,
         G.seed ⊻ H.seed
@@ -133,7 +133,7 @@ Compose games in parallel: G ⊗ H
 """
 function compose_par(G::OpenGame, H::OpenGame, rng::SplittableRandom)
     color = color_from_rng(split(rng))
-    
+
     OpenGame(
         (x1, x2) -> (G.play(x1), H.play(x2)),
         ((x1, x2), (r1, r2)) -> (G.coplay(x1, r1), H.coplay(x2, r2)),
@@ -150,14 +150,14 @@ end
 """
 Colorable Game: every state and action carries chromatic identity.
 
-Implements the Colorable protocol from Gay.jl.
+Implements the Colorable protocol from Joy.jl.
 """
 struct ColorableGame{X, A, U}
     states::Vector{X}
     actions::Vector{A}
     utility::Function  # (X, A) → U
     transition::Function  # (X, A) → X
-    
+
     # Chromatic structure
     state_colors::Dict{X, RGB{Float64}}
     action_colors::Dict{A, RGB{Float64}}
@@ -165,12 +165,12 @@ struct ColorableGame{X, A, U}
     rng::SplittableRandom
 end
 
-function ColorableGame(states, actions, utility, transition; seed::UInt64=GAY_SEED)
+function ColorableGame(states, actions, utility, transition; seed::UInt64=JOY_SEED)
     rng = SplittableRandom(seed)
-    
+
     state_colors = Dict(s => color_from_rng(split(rng)) for s in states)
     action_colors = Dict(a => color_from_rng(split(rng)) for a in actions)
-    
+
     ColorableGame(
         collect(states), collect(actions),
         utility, transition,
@@ -212,10 +212,10 @@ Ensures transition function has no fixed points via rejection sampling.
 function DerangeableGame(G::ColorableGame{X, A, Float64}) where {X, A}
     n = length(G.states)
     n < 2 && error("Need at least 2 states for derangeable game")
-    
+
     # Generate derangement
     derangement = generate_derangement(n, G.seed)
-    
+
     DerangeableGame(G, derangement)
 end
 
@@ -224,26 +224,26 @@ Generate a derangement (permutation with no fixed points).
 """
 function generate_derangement(n::Int, seed::UInt64)
     rng_state = seed
-    
+
     for attempt in 1:1000
         perm = collect(1:n)
-        
+
         # Fisher-Yates shuffle
         for i in n:-1:2
             rng_state = mix64(rng_state)
             j = 1 + (rng_state % i)
             perm[i], perm[j] = perm[j], perm[i]
         end
-        
+
         # Check for fixed points
         has_fixed = any(i -> perm[i] == i, 1:n)
         if !has_fixed
             return perm
         end
-        
+
         rng_state = mix64(rng_state)
     end
-    
+
     error("Failed to generate derangement")
 end
 
@@ -280,7 +280,7 @@ struct TwoPara{P1, P2, G}
     outer_param::P1    # Self-model parameter
     inner_param::P2    # World-model parameter
     game::G            # Base game
-    
+
     # Nested color structure
     outer_color::RGB{Float64}  # Color of self-model
     inner_color::RGB{Float64}  # Color of world-model
@@ -291,14 +291,14 @@ function TwoPara(outer::P1, inner::P2, game::G, rng::SplittableRandom) where {P1
     rng1, rng2 = split(rng), split(split(rng))
     outer_color = color_from_rng(rng1)
     inner_color = color_from_rng(rng2)
-    
+
     # Combined via XOR on fingerprints (compositionally sound)
     # XOR is associative, commutative, self-inverse - safe for nested composition
     outer_fp = color_fingerprint(rng1)
     inner_fp = color_fingerprint(rng2)
     combined_fp = outer_fp ⊻ inner_fp
     combined = color_from_fingerprint(combined_fp)
-    
+
     TwoPara(outer, inner, game, outer_color, inner_color, combined)
 end
 
@@ -318,17 +318,17 @@ function color_from_fingerprint(fp::UInt64)::RGB{Float64}
     z1 = (z1 ⊻ (z1 >> 30)) * 0xBF58476D1CE4E5B9
     z1 = (z1 ⊻ (z1 >> 27)) * 0x94D049BB133111EB
     r = (z1 ⊻ (z1 >> 31)) >> 56
-    
+
     z2 = (z1 + 0x9E3779B97F4A7C15)
     z2 = (z2 ⊻ (z2 >> 30)) * 0xBF58476D1CE4E5B9
     z2 = (z2 ⊻ (z2 >> 27)) * 0x94D049BB133111EB
     g = (z2 ⊻ (z2 >> 31)) >> 56
-    
+
     z3 = (z2 + 0x9E3779B97F4A7C15)
     z3 = (z3 ⊻ (z3 >> 30)) * 0xBF58476D1CE4E5B9
     z3 = (z3 ⊻ (z3 >> 27)) * 0x94D049BB133111EB
     b = (z3 ⊻ (z3 >> 31)) >> 56
-    
+
     RGB(r / 255.0, g / 255.0, b / 255.0)
 end
 
@@ -338,10 +338,10 @@ Apply 2-Para: instantiate game with both parameter levels.
 function apply_2para(tp::TwoPara, self_action, world_state)
     # First apply inner (world-model) parameter
     world_view = apply_world_model(tp.inner_param, world_state)
-    
+
     # Then apply outer (self-model) parameter
     self_view = apply_self_model(tp.outer_param, self_action, world_view)
-    
+
     self_view
 end
 
@@ -371,43 +371,43 @@ mutable struct SelfGame{X, A}
     colorable::ColorableGame{X, A, Float64}
     derangeable::DerangeableGame{X, A}
     two_para::TwoPara
-    
+
     # Trajectory tracking for self-avoiding walk
     visited_states::Set{X}
     trajectory::Vector{X}
     trajectory_colors::Vector{RGB{Float64}}
-    
+
     # Interaction network
     network::Dict{X, Vector{X}}  # Adjacency for random interaction structure
-    
+
     seed::UInt64
     rng::SplittableRandom
 end
 
 function SelfGame(
-    states::Vector{X}, 
+    states::Vector{X},
     actions::Vector{A},
     utility::Function,
     transition::Function;
-    seed::UInt64=GAY_SEED
+    seed::UInt64=JOY_SEED
 ) where {X, A}
     rng = SplittableRandom(seed)
-    
+
     # Build colorable game
     colorable = ColorableGame(states, actions, utility, transition; seed=seed)
-    
+
     # Make it derangeable
     derangeable = DerangeableGame(colorable)
-    
+
     # Initial Husserlian moment
     moment = HusserlianMoment(first(states), rng)
-    
+
     # 2-Para with identity parameters initially
     two_para = TwoPara(:self_model_0, :world_model_0, colorable, rng)
-    
+
     # Random interaction network (small-world-ish)
     network = build_interaction_network(states, rng)
-    
+
     SelfGame(
         moment, colorable, derangeable, two_para,
         Set{X}([first(states)]),
@@ -424,13 +424,13 @@ Build random interaction network structure.
 function build_interaction_network(states::Vector{X}, rng::SplittableRandom) where X
     n = length(states)
     network = Dict{X, Vector{X}}()
-    
+
     for s in states
         # Each state connects to ~log(n) random others
         k = max(1, Int(ceil(log2(n))))
         rng = split(rng)
         neighbors = X[]
-        
+
         for _ in 1:k
             rng = split(rng)
             idx = 1 + (rand(rng, UInt) % n)
@@ -439,10 +439,10 @@ function build_interaction_network(states::Vector{X}, rng::SplittableRandom) whe
                 push!(neighbors, neighbor)
             end
         end
-        
+
         network[s] = unique(neighbors)
     end
-    
+
     network
 end
 
@@ -458,12 +458,12 @@ Uses chromatic identity to track and verify the path.
 """
 function self_avoiding_walk!(game::SelfGame, max_steps::Int=100)
     current = game.moment.primal_impression
-    
+
     for step in 1:max_steps
         # Get neighbors not yet visited
         neighbors = get(game.network, current, eltype(game.trajectory)[])
         available = filter(n -> n ∉ game.visited_states, neighbors)
-        
+
         if isempty(available)
             # Stuck: no unvisited neighbors (semantic closure reached or trapped)
             return (
@@ -474,24 +474,24 @@ function self_avoiding_walk!(game::SelfGame, max_steps::Int=100)
                 closure = semantic_closure_check(game)
             )
         end
-        
+
         # Choose random available neighbor
         game.rng = split(game.rng)
         idx = 1 + (rand(game.rng, UInt) % length(available))
         next_state = available[idx]
-        
+
         # Advance moment
         game.rng = split(game.rng)
         game.moment = advance_moment(game.moment, next_state, game.rng)
-        
+
         # Update trajectory
         push!(game.visited_states, next_state)
         push!(game.trajectory, next_state)
         push!(game.trajectory_colors, game.moment.color)
-        
+
         current = next_state
     end
-    
+
     (
         steps = max_steps,
         reason = :max_steps_reached,
@@ -518,7 +518,7 @@ Returns closure measure in [0, 1] where 1 = perfect closure.
 function semantic_closure_check(game::SelfGame)
     n = length(game.trajectory)
     n < 2 && return 1.0
-    
+
     # Measure 1: Reafference consistency
     # Compare trajectory colors with self-model expectation
     color_variance = 0.0
@@ -528,7 +528,7 @@ function semantic_closure_check(game::SelfGame)
         color_variance += color_distance(expected, actual)^2
     end
     reafference_score = exp(-color_variance / n)
-    
+
     # Measure 2: Transition consistency
     # Check that derangement property holds (no fixed points)
     fixed_point_violations = 0
@@ -538,7 +538,7 @@ function semantic_closure_check(game::SelfGame)
         end
     end
     transition_score = 1.0 - fixed_point_violations / (n - 1)
-    
+
     # Measure 3: 2-Para coherence
     # Outer and inner colors should combine predictably
     expected_combined = RGB(
@@ -547,7 +547,7 @@ function semantic_closure_check(game::SelfGame)
         abs(blue(game.two_para.outer_color) - blue(game.two_para.inner_color))
     )
     para_coherence = 1.0 - color_distance(expected_combined, game.two_para.combined_color)
-    
+
     # Combine measures
     (reafference_score + transition_score + para_coherence) / 3
 end
@@ -574,7 +574,7 @@ function play_self_game!(
     closure_threshold::Float64=0.9
 )
     result = self_avoiding_walk!(game, max_steps)
-    
+
     (
         trajectory = result.trajectory,
         colors = result.colors,
@@ -595,7 +595,7 @@ Coutility flows backward through the game composition.
 function coutility(game::SelfGame)
     # Coutility is the semantic closure achieved, with chromatic signature
     closure = semantic_closure_check(game)
-    
+
     Coutility(closure, game.moment.color)
 end
 
@@ -607,7 +607,7 @@ function color_from_rng(rng::SplittableRandom)::RGB{Float64}
     r = rand(rng)
     g = rand(rng)
     b = rand(rng)
-    
+
     max_c = max(r, g, b)
     min_c = min(r, g, b)
     if max_c > min_c
@@ -616,7 +616,7 @@ function color_from_rng(rng::SplittableRandom)::RGB{Float64}
         g = (g - min_c) * scale
         b = (b - min_c) * scale
     end
-    
+
     RGB{Float64}(clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1))
 end
 
@@ -624,24 +624,24 @@ end
 # Demo
 # ═══════════════════════════════════════════════════════════════════════════
 
-function demo_self_game()
+function world_self_game()
     println("╔════════════════════════════════════════════════════════════════╗")
     println("║  SELF GAME: Husserlian Moment as Colorable Derangeable         ║")
     println("║  Open Game with 2-Para on Random Interaction Network           ║")
     println("╚════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # Create states and actions
     states = Symbol.(["s$i" for i in 1:20])
     actions = [:observe, :act, :reflect, :predict]
-    
+
     # Utility and transition (placeholder)
     utility = (s, a) -> rand()
     transition = (s, a) -> s  # Will be overridden by derangement
-    
+
     # Create SELF GAME
-    game = SelfGame(states, actions, utility, transition; seed=GAY_SEED)
-    
+    game = SelfGame(states, actions, utility, transition; seed=JOY_SEED)
+
     println("Game Configuration:")
     println("  States: $(length(states))")
     println("  Actions: $(length(actions))")
@@ -650,29 +650,29 @@ function demo_self_game()
     println("  2-Para outer color: $(game.two_para.outer_color)")
     println("  2-Para inner color: $(game.two_para.inner_color)")
     println()
-    
+
     # Play the game
     result = play_self_game!(game; max_steps=50)
-    
+
     println("Self-Avoiding Random Walk Result:")
     println("  Steps taken: $(result.steps)")
     println("  Reason: $(result.reason)")
     println("  Semantic closure: $(round(result.closure, digits=4))")
     println("  Achieved closure: $(result.achieved_closure)")
     println()
-    
+
     println("Trajectory (first 10):")
     for i in 1:min(10, length(result.trajectory))
         c = result.colors[i]
         println("  Step $i: $(result.trajectory[i]) → RGB($(round(red(c), digits=2)), $(round(green(c), digits=2)), $(round(blue(c), digits=2)))")
     end
     println()
-    
+
     # Coutility
     cout = coutility(game)
     println("Coutility returned to environment:")
     println("  Value (closure): $(round(cout.value, digits=4))")
     println("  Color: $(cout.color)")
-    
+
     game
 end

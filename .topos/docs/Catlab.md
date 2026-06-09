@@ -29,7 +29,7 @@ Assumes all subtypes of abstract types have same field names/organization. Enabl
 - Graphics
 - Programs
 
-## Gay.jl Extension Target: GayCatLabExt
+## Joy.jl Extension Target: JoyCatLabExt
 
 ### Key Types to Color
 - `ACSet` - Attributed C-sets (copresheaves)

@@ -1,4 +1,4 @@
-# Gay.jl
+# Joy.jl
 
 > Wide-gamut color sampling with splittable determinism — reproducible colors via SplittableRandoms.jl, inspired by Pigeons.jl's Strong Parallelism Invariance (SPI) pattern.
 
@@ -17,13 +17,13 @@
 ## Quick Start
 
 ```julia
-using Gay
+using Joy
 
-gay_seed!(42)
+joy_seed!(42)
 c1 = next_color()        # First color
 c2 = next_color()        # Second color
 
-gay_seed!(42)            # Reset
+joy_seed!(42)            # Reset
 c1 == next_color()       # true — deterministic!
 
 # Random access (no iteration needed)
@@ -48,6 +48,6 @@ color_at(1000)           # Jump directly to index 1000
 
 ## Links
 
-- [GitHub](https://github.com/bmorphism/Gay.jl)
+- [GitHub](https://github.com/bmorphism/Joy.jl)
 - [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl)
 - [Pigeons.jl](https://pigeons.run)

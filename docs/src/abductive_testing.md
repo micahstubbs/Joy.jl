@@ -1,6 +1,6 @@
 # World Teleportation Abductive Testing
 
-Gay.jl includes an **abductive testing framework** for exploring and verifying the deterministic color transformations in GayInvaders.
+Joy.jl includes an **abductive testing framework** for exploring and verifying the deterministic color transformations in JoyInvaders.
 
 ## What is Abductive Testing?
 
@@ -39,11 +39,11 @@ The framework tests four key properties:
 
 ## REPL Commands
 
-The Gay REPL provides interactive world exploration:
+The Joy REPL provides interactive world exploration:
 
 ```
 !teleport <id>   # Jump to invader's world
-!world           # Show current world state  
+!world           # Show current world state
 !back            # Return to previous world
 !abduce r g b    # Infer invader from observed RGB
 !jump <n>        # Jump to nth hypothesis
@@ -54,7 +54,7 @@ The Gay REPL provides interactive world exploration:
 ### Example Session
 
 ```
-gay[0]> !teleport 42
+joy[0]> !teleport 42
   ⚡ Teleported to world #42
   ─────────────────────────────────────────
   Invader #42
@@ -64,7 +64,7 @@ gay[0]> !teleport 42
     Spin:     ↓ (-1)
   ─────────────────────────────────────────
 
-gay[0]> !neighbors 3
+joy[0]> !neighbors 3
   Neighboring worlds (radius=3):
     [39] ██ → ██ ↑
     [40] ██ → ██ ↓
@@ -74,7 +74,7 @@ gay[0]> !neighbors 3
     [44] ██ → ██ ↓
     [45] ██ → ██ ↑
 
-gay[0]> !abduce 0.5 0.3 0.7
+joy[0]> !abduce 0.5 0.3 0.7
   🔍 Abducing invader from color...
   Target: ██
   ─────────────────────────────────────────
@@ -83,7 +83,7 @@ gay[0]> !abduce 0.5 0.3 0.7
   [2] ID=34291 conf=0.891 ██
   [3] ID=7823 conf=0.887 ██
 
-gay[0]> !jump 1
+joy[0]> !jump 1
   🚀 Jumped to hypothesis #1
 ```
 
@@ -92,17 +92,17 @@ gay[0]> !jump 1
 ### Simulate Teleportation
 
 ```julia
-using Gay: simulate_teleportation
+using Joy: simulate_teleportation
 
 # Get full state of an invader's teleportation
-sim = simulate_teleportation(42, Gay.GAY_SEED)
+sim = simulate_teleportation(42, Joy.JOY_SEED)
 # Returns: (id, seed, source, derangement, deranged, world_base, tropical_t, world, spin)
 ```
 
 ### Abductive Inference
 
 ```julia
-using Gay: abduce_invader, abduce_from_source
+using Joy: abduce_invader, abduce_from_source
 using Colors: RGB
 
 # Find invaders that could have produced this world color
@@ -121,28 +121,28 @@ id = abduce_from_source(source)  # Returns exact ID or nothing
 ### Property Testing
 
 ```julia
-using Gay: test_property, test_all_properties
-using Gay: SPIDeterminism, DerangementBijectivity
+using Joy: test_property, test_all_properties
+using Joy: SPIDeterminism, DerangementBijectivity
 
 # Test individual properties
-@assert test_property(SPIDeterminism(), 42, Gay.GAY_SEED)
-@assert test_property(DerangementBijectivity(), 42, Gay.GAY_SEED)
+@assert test_property(SPIDeterminism(), 42, Joy.JOY_SEED)
+@assert test_property(DerangementBijectivity(), 42, Joy.JOY_SEED)
 
 # Test all properties at once
-props = test_all_properties(1337, Gay.GAY_SEED)
+props = test_all_properties(1337, Joy.JOY_SEED)
 # Returns: (spi=true, bijectivity=true, idempotence=true, spin=true)
 ```
 
 ### Roundtrip Tests
 
 ```julia
-using Gay: abductive_roundtrip_test
+using Joy: abductive_roundtrip_test
 
 # Test that we can recover an invader from its world color
-@assert abductive_roundtrip_test(42, Gay.GAY_SEED)
+@assert abductive_roundtrip_test(42, Joy.JOY_SEED)
 
 # Run many tests
-using Gay: run_abductive_tests
+using Joy: run_abductive_tests
 results = run_abductive_tests(n_samples=100)
 ```
 
@@ -204,6 +204,6 @@ end
 
 ## See Also
 
-- [GayInvaders](literate/gay_invaders.md) - The invader generation system
+- [JoyInvaders](literate/joy_invaders.md) - The invader generation system
 - [Strong Parallelism Invariance](getting_started.md#spi) - Core determinism guarantees
 - [Tropical Geometry](https://en.wikipedia.org/wiki/Tropical_geometry) - Mathematical background

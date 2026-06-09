@@ -1,10 +1,10 @@
-(* gs.sg — Gay# Linear Logic Specification
+(* gs.sg — Joy# Linear Logic Specification
    Correct-by-construction 3-MATCH via trait composition
-   
+
    R1-style isolation: all interactions are Sendable across boundaries
    Traits: Colorable ⊗ Derangeable ⊗ Worldable ⊗ Sendable
-   
-   GAY_SEED = 0x6761795f636f6c6f ("gay_colo")
+
+   JOY_SEED = 0x6761795f636f6c6f ("joy_colo")
 *)
 
 (* ═══════════════════════════════════════════════════════════════
@@ -60,14 +60,14 @@ spec world_sendable =
     +world_sendable(WS).
 
 (* Full composition: Colorable ⊗ Derangeable ⊗ Worldable ⊗ Sendable *)
-spec gay_sharp =
-  -gay_sharp(X seed(S) world(W) perm(P))
+spec joy_sharp =
+  -joy_sharp(X seed(S) world(W) perm(P))
     -colorable(X seed(S)) +color(C1)
     -derangeable(perm(P)) +valid_derangement(VP)
     -worldable(W) +world(C2)
     -blend(C1 C2) +final_color(FC)
     -sendable(cell(X VP W FC)) +isolated(Cell)
-    +gay_cell(Cell).
+    +joy_cell(Cell).
 
 (* ═══════════════════════════════════════════════════════════════
    3×3×3 TENSOR STRUCTURE
@@ -101,7 +101,7 @@ spec cell =
     -axis1(T) +topology(TP) +isolated(I)
     -axis2(L) +logic(LG) +use(U)
     -sendable_check(I) ok
-    +gay_cell(SP TP LG C0).
+    +joy_cell(SP TP LG C0).
 
 spec sendable_check =
   -sendable_check(true) ok;
@@ -148,14 +148,14 @@ spec neq =
 spec rewrite =
   (* Unanimous → preserve *)
   -rewrite(unanimous(A)) +triple(A A A);
-  
+
   (* Deranged → rotate via Z_3 *)
   -rewrite(deranged(A B C))
     -to_z3(A) +n(NA) -z3_add(NA 1) +r(RA) -from_z3(RA) +species(SA)
     -to_z3(B) +n(NB) -z3_add(NB 1) +r(RB) -from_z3(RB) +species(SB)
     -to_z3(C) +n(NC) -z3_add(NC 1) +r(RC) -from_z3(RC) +species(SC)
     +triple(SA SB SC);
-  
+
   (* Mixed → flip minority *)
   -rewrite(mixed(minority(M) majority(J)))
     -to_z3(M) +n(NM) -z3_neg(NM) +r(RM) -from_z3(RM) +species(SM)
@@ -170,22 +170,22 @@ spec xor3 =
   -xor3(N1 N2 N3) +p(mod(xor(xor(N1 N2) N3) 3)).
 
 (* ═══════════════════════════════════════════════════════════════
-   PARA(Gay#) and 2-PARA(Gay#)
+   PARA(Joy#) and 2-PARA(Joy#)
    ═══════════════════════════════════════════════════════════════ *)
 
-(* Para: parametrized functor P → Gay# *)
+(* Para: parametrized functor P → Joy# *)
 spec para =
   -para(param(P) seed(S))
     -hash(P S) +h(H)
     -mod(H 3) +s(IS)
     -mod(div(H 4) 3) +t(IT)
     -mod(div(H 16) 3) +l(IL)
-    -cell(IS IT IL) +gay_cell(C)
+    -cell(IS IT IL) +joy_cell(C)
     +para_cell(P C).
 
 (* Decategorify: forget structure, extract color *)
 spec decategorify =
-  -decategorify(para_cell(P gay_cell(SP TP LG C))) +color(C).
+  -decategorify(para_cell(P joy_cell(SP TP LG C))) +color(C).
 
 (* 2-Para: functors between Para categories *)
 spec two_para =
@@ -200,7 +200,7 @@ spec hcomp =
 (* Full decategorification: 2-Para → Para → Set *)
 spec full_decategorify =
   -full_decategorify(two_para(src(P1) tgt(P2)))
-    -para(param(P1) seed(gay_seed)) +para_cell(P1 C1)
+    -para(param(P1) seed(joy_seed)) +para_cell(P1 C1)
     -decategorify(para_cell(P1 C1)) +color(FC)
     +set_element(FC).
 
@@ -254,14 +254,14 @@ spec nats_subject =
 spec wormduck =
   -neuron(id(N) type(T))
     -worldable(originary) +world(W)
-    -colorable(N seed(gay_seed)) +color(C)
+    -colorable(N seed(joy_seed)) +color(C)
     -sendable(neuron_state(N W C)) +isolated(NS)
     +wormduck_neuron(NS).
 
 (* From T-8c462e7e: worm.sex/mcp agent *)
 spec mcp_agent =
   -mcp_agent(caps(C))
-    -colorable(C seed(gay_seed)) +color(AC)
+    -colorable(C seed(joy_seed)) +color(AC)
     -sendable(agent(C AC)) +isolated(A)
     +registered_agent(A).
 
@@ -269,7 +269,7 @@ spec mcp_agent =
 spec zx_nats =
   -zx_diagram(spiders(S) edges(E))
     -derangeable(perm(S)) +valid_derangement(DS)
-    -colorable(DS seed(gay_seed)) +color(DC)
+    -colorable(DS seed(joy_seed)) +color(DC)
     -sendable(diagram(DS E DC)) +isolated(D)
     +zx_sendable(D).
 
@@ -405,10 +405,10 @@ spec r1_check =
    CONSTANTS
    ═══════════════════════════════════════════════════════════════ *)
 
-gay_seed = +seed(0x6761795f636f6c6f).
+joy_seed = +seed(0x6761795f636f6c6f).
 nats_url = +url(nats://nonlocal.info:4222).
 neurons = +count(302).
 synapses = +count(6824).
 
 (* Run verification *)
-show process #gay_seed. #spi_check. #verify_3match. &kill. end
+show process #joy_seed. #spi_check. #verify_3match. &kill. end

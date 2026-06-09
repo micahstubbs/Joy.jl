@@ -22,10 +22,10 @@
 #
 # Usage:
 #   agents = Triad(seed)
-#   
+#
 #   # Parallel sampling from all 3 agents
 #   colors = parallel_sample!(agents, 100)
-#   
+#
 #   # Verify schedule invariance
 #   fp = combined_fingerprint(agents)
 
@@ -34,7 +34,7 @@ module TriadicSubagents
 using Random
 
 # Import from parent module
-using ..Gay: GAY_SEED, splitmix64, GOLDEN, color_at, SRGB
+using ..Joy: JOY_SEED, splitmix64, GOLDEN, color_at, SRGB
 using Colors: RGB
 
 export Polarity, MINUS, ERGODIC, PLUS
@@ -60,7 +60,7 @@ end
 
 # Polarity twists (XOR constants for seed derivation)
 const MINUS_TWIST   = 0x2d2d2d2d2d2d2d2d  # "-" repeated
-const ERGODIC_TWIST = 0x5f5f5f5f5f5f5f5f  # "_" repeated  
+const ERGODIC_TWIST = 0x5f5f5f5f5f5f5f5f  # "_" repeated
 const PLUS_TWIST    = 0x2b2b2b2b2b2b2b2b  # "+" repeated
 
 """
@@ -136,7 +136,7 @@ function TriadicAgent(polarity::Polarity, base_seed::UInt64)
     agent_seed = base_seed ⊻ polarity_twist(polarity)
     # Initialize state via SplitMix64
     state = splitmix64(agent_seed)
-    
+
     TriadicAgent(polarity, agent_seed, state, 0, agent_seed)
 end
 
@@ -149,19 +149,19 @@ Updates state and fingerprint.
 function sample_agent!(agent::TriadicAgent)
     # Advance state
     agent.state = splitmix64(agent.state)
-    
+
     # Generate RGB from state bits
     r = Float64((agent.state >> 16) & 0xFF) / 255.0
     g = Float64((agent.state >> 8) & 0xFF) / 255.0
     b = Float64(agent.state & 0xFF) / 255.0
     color = RGB(r, g, b)
-    
+
     # Update fingerprint (XOR accumulation)
     agent.fingerprint = agent.fingerprint ⊻ agent.state
-    
+
     # Advance phase
     agent.phase += 1
-    
+
     return (color, agent.phase)
 end
 
@@ -201,11 +201,11 @@ struct Triad
 end
 
 """
-    Triad(seed=GAY_SEED)
+    Triad(seed=JOY_SEED)
 
 Create 3 synthetic subagents from a single seed.
 """
-function Triad(seed::UInt64=GAY_SEED)
+function Triad(seed::UInt64=JOY_SEED)
     Triad(
         seed,
         TriadicAgent(MINUS, seed),
@@ -244,7 +244,7 @@ The agents are independent, so this can run on 3 threads with zero coordination.
 """
 function parallel_sample!(agents::Triad, n::Int)
     result = Dict{Polarity, Vector{Tuple{RGB{Float64}, Int}}}()
-    
+
     # These can run in parallel (Threads.@spawn) - no shared state
     Threads.@threads for p in instances(Polarity)
         agent = get_agent(agents, p)
@@ -254,7 +254,7 @@ function parallel_sample!(agents::Triad, n::Int)
         end
         result[p] = colors
     end
-    
+
     return result
 end
 
@@ -267,14 +267,14 @@ Returns sequence of (color, polarity, phase) tuples.
 function interleaved_sample!(agents::Triad, n::Int)
     results = Vector{Tuple{RGB{Float64}, Polarity, Int}}()
     sizehint!(results, n)
-    
+
     for i in 1:n
         p = phase_to_polarity(i - 1)
         agent = get_agent(agents, p)
         color, phase = sample_agent!(agent)
         push!(results, (color, p, phase))
     end
-    
+
     return results
 end
 
@@ -289,7 +289,7 @@ XOR-combine fingerprints from all 3 agents.
 This is SCHEDULE-INVARIANT: same colors in any order produce same fingerprint.
 """
 function combined_fingerprint(agents::Triad)
-    agents.seed ⊻ 
+    agents.seed ⊻
     agent_fingerprint(agents.minus) ⊻
     agent_fingerprint(agents.ergodic) ⊻
     agent_fingerprint(agents.plus)
@@ -406,19 +406,19 @@ function visualize_agents(agents::Triad)
     println()
     println("  Seed: 0x$(string(agents.seed, base=16, pad=16))")
     println()
-    
+
     for p in instances(Polarity)
         agent = get_agent(agents, p)
         c = polarity_color(p)
         fp_hex = string(agent.fingerprint, base=16, pad=16)[1:12]
-        
+
         println("  $(c)$(polarity_symbol(p)) $(polarity_name(p))$(RESET)")
         println("    Seed:        0x$(string(agent.seed, base=16, pad=16))")
         println("    Phase:       $(agent.phase)")
         println("    Fingerprint: 0x$(fp_hex)...")
         println()
     end
-    
+
     fp = combined_fingerprint(agents)
     println("  Combined XOR Fingerprint: 0x$(string(fp, base=16, pad=16))")
     println()
@@ -439,7 +439,7 @@ function visualize_interleaved(colors::Vector{Tuple{RGB{Float64}, Polarity, Int}
     end
     println()
     println()
-    
+
     # Legend
     for p in instances(Polarity)
         c = polarity_color(p)
@@ -453,11 +453,11 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    world_triadic_subagents(; seed=GAY_SEED, n_samples=30)
+    world_triadic_subagents(; seed=JOY_SEED, n_samples=30)
 
 Build composable triadic subagents state with schedule invariance verification.
 """
-function world_triadic_subagents(; seed::UInt64=GAY_SEED, n_samples::Int=30)
+function world_triadic_subagents(; seed::UInt64=JOY_SEED, n_samples::Int=30)
     # Create two identical agent triads
     agents1 = Triad(seed)
     agents2 = Triad(seed)

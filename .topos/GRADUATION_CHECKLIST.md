@@ -32,7 +32,7 @@ Criteria for promoting files from staging area to versioned repository.
 - [ ] Tests isolated (no dependencies between tests)
 
 **Integration Tests**:
-- [ ] Works with rest of Gay.jl ecosystem
+- [ ] Works with rest of Joy.jl ecosystem
 - [ ] No breaking changes to existing APIs
 - [ ] Backward compatible OR breaking changes documented
 
@@ -200,9 +200,9 @@ Criteria for promoting files from staging area to versioned repository.
 **Current Status**: [Limbo/TBD/PARTIAL/RUNNABLE/RESEARCH/EXTRACTABLE/READY]
 
 **Graduation Decision**:
-- [ ] **PROMOTE TO src/**: Core algorithm, essential to Gay.jl
+- [ ] **PROMOTE TO src/**: Core algorithm, essential to Joy.jl
 - [ ] **PROMOTE TO examples/**: Illustrative, good learning material
-- [ ] **EXTRACT TO PACKAGE**: GayXxx.jl separate repository
+- [ ] **EXTRACT TO PACKAGE**: JoyXxx.jl separate repository
 - [ ] **ARCHIVE**: Historical reference, not needed now
 - [ ] **REJECT**: Duplicates existing functionality
 
@@ -235,7 +235,7 @@ Criteria for promoting files from staging area to versioned repository.
 
 **Action Items**:
 - [ ] Merge to `src/` immediately
-- [ ] Update `src/Gay.jl` exports
+- [ ] Update `src/Joy.jl` exports
 - [ ] Add to `.github/workflows/CI.yml` if not already tested
 - [ ] Link to PR for GitHub integration
 
@@ -249,15 +249,15 @@ Criteria for promoting files from staging area to versioned repository.
 
 **Current Status**: RUNNABLE
 
-**Graduation Decision**: **EXTRACT TO PACKAGE** (GayWhaleWorld.jl)
+**Graduation Decision**: **EXTRACT TO PACKAGE** (JoyWhaleWorld.jl)
 
 **Rationale**: Complete application ecosystem (5 files: world, bridge, curriculum, data, demo). Not core to color generation. Strong user interest (1000+ LOC, 50+ examples in docs).
 
 **Action Items**:
-- [ ] Create GayWhaleWorld.jl repository
+- [ ] Create JoyWhaleWorld.jl repository
 - [ ] Move all 5 whale_* files to new repo
 - [ ] Add examples to new repo
-- [ ] Add `using GayWhaleWorld` to main README (optional dep)
+- [ ] Add `using JoyWhaleWorld` to main README (optional dep)
 - [ ] Link to new repo from docs
 
 **Target Timeline**: Next sprint

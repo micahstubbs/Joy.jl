@@ -24,7 +24,7 @@ export @kernel_colored, verify_kernel_spi
 export index_color, iter_index_color, cartesian_color
 
 # Re-export from parent
-using ..Gay: GAY_SEED, hash_color, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64, xor_fingerprint
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Core: Predictable Eventual Colors
@@ -57,7 +57,7 @@ end
 """
 @inline function eventual_color(seed::Integer, global_index::Integer, total_iterations::Integer)
     # Hash: seed ⊕ (index × golden) ⊕ (iteration × prime)
-    h = UInt64(seed) ⊻ (UInt64(global_index) * 0x9e3779b97f4a7c15) ⊻ 
+    h = UInt64(seed) ⊻ (UInt64(global_index) * 0x9e3779b97f4a7c15) ⊻
                        (UInt64(total_iterations) * 0x517cc1b727220a95)
     r, g, b = hash_color(h, UInt64(total_iterations))
     RGB{Float32}(r, g, b)
@@ -137,25 +137,25 @@ Each workitem only touches its own slot — no synchronization needed.
 """
 function kernel_color!(ctx::KernelColorContext, global_index::Integer)
     ctx.finalized && error("Kernel context already finalized")
-    
+
     # Advance iteration for this workitem
     ctx.iteration_counts[global_index] += 1
     iter = ctx.iteration_counts[global_index]
-    
+
     if iter > ctx.max_iterations
         error("Workitem $global_index exceeded max_iterations=$(ctx.max_iterations)")
     end
-    
+
     # Compute color
-    h = ctx.seed ⊻ (UInt64(global_index) * 0x9e3779b97f4a7c15) ⊻ 
+    h = ctx.seed ⊻ (UInt64(global_index) * 0x9e3779b97f4a7c15) ⊻
                    (UInt64(iter) * 0x517cc1b727220a95)
     r, g, b = hash_color(h, UInt64(iter))
-    
+
     # Store as current color for this workitem
     ctx.final_colors[global_index, 1] = r
     ctx.final_colors[global_index, 2] = g
     ctx.final_colors[global_index, 3] = b
-    
+
     RGB{Float32}(r, g, b)
 end
 
@@ -187,16 +187,16 @@ result = @kernel_colored 42 begin
     @kernel function work_kernel!(output, @Const(seed))
         i = @index(Global)
         iter = @index(Local)  # Use local index as iteration
-        
+
         # Get deterministic color for this (workitem, iteration)
         h = seed ⊻ (UInt64(i) * 0x9e3779b97f4a7c15) ⊻ (UInt64(iter) * 0x517cc1b727220a95)
         r, g, b = hash_color(h, UInt64(iter))
-        
+
         output[i, 1] = r
         output[i, 2] = g
         output[i, 3] = b
     end
-    
+
     work_kernel!(backend)(output, seed, ndrange=n)
 end
 ```
@@ -225,7 +225,7 @@ For use inside KernelAbstractions kernels.
     gi = @index(Global)
     li = @index(Local)
     gri = @index(Group)
-    
+
     r, g, b = index_color(seed, gi, li, gri)
     colors[gi, 1] = r
     colors[gi, 2] = g
@@ -233,7 +233,7 @@ For use inside KernelAbstractions kernels.
 end
 ```
 """
-@inline function index_color(seed::UInt64, global_idx::Integer, 
+@inline function index_color(seed::UInt64, global_idx::Integer,
                              local_idx::Integer, group_idx::Integer)
     # Combine all indices for unique hash
     h = seed ⊻ (UInt64(global_idx) * 0x9e3779b97f4a7c15) ⊻
@@ -274,15 +274,15 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    verify_kernel_spi(n_workitems, iterations; seed=GAY_SEED, backend=CPU())
+    verify_kernel_spi(n_workitems, iterations; seed=JOY_SEED, backend=CPU())
 
 Verify SPI for kernel color tracking:
 1. Predicted final colors match actual
 2. Fingerprint is order-independent
 3. Different backends produce same results
 """
-function verify_kernel_spi(n_workitems::Int, iterations::Int; 
-                           seed::Integer=GAY_SEED, backend=CPU())
+function verify_kernel_spi(n_workitems::Int, iterations::Int;
+                           seed::Integer=JOY_SEED, backend=CPU())
     println("═" ^ 60)
     println("KERNEL LIFETIME SPI VERIFICATION")
     println("═" ^ 60)
@@ -290,7 +290,7 @@ function verify_kernel_spi(n_workitems::Int, iterations::Int;
     println("  iterations = $iterations")
     println("  seed = 0x$(string(seed, base=16))")
     println()
-    
+
     # 1. Predict eventual colors
     println("1. Predicting eventual colors...")
     predicted = zeros(Float32, n_workitems, 3)
@@ -303,7 +303,7 @@ function verify_kernel_spi(n_workitems::Int, iterations::Int;
     predicted_fp = xor_fingerprint(predicted)
     println("   Predicted fingerprint: 0x$(string(predicted_fp, base=16, pad=8))")
     println()
-    
+
     # 2. Simulate kernel execution (sequential)
     println("2. Simulating kernel (sequential)...")
     ctx = KernelColorContext(seed, n_workitems; max_iterations=iterations)
@@ -314,11 +314,11 @@ function verify_kernel_spi(n_workitems::Int, iterations::Int;
     end
     seq_fp = kernel_finalize!(ctx)
     println("   Sequential fingerprint: 0x$(string(seq_fp, base=16, pad=8))")
-    
+
     match1 = seq_fp == predicted_fp
     println("   Matches prediction: ", match1 ? "◆ PASS" : "◇ FAIL")
     println()
-    
+
     # 3. Simulate kernel execution (random order)
     println("3. Simulating kernel (random order)...")
     ctx2 = KernelColorContext(seed, n_workitems; max_iterations=iterations)
@@ -330,25 +330,25 @@ function verify_kernel_spi(n_workitems::Int, iterations::Int;
     end
     rand_fp = kernel_finalize!(ctx2)
     println("   Random-order fingerprint: 0x$(string(rand_fp, base=16, pad=8))")
-    
+
     match2 = rand_fp == predicted_fp
     println("   Matches prediction: ", match2 ? "◆ PASS" : "◇ FAIL")
     println()
-    
+
     # 4. Verify eventual_fingerprint matches
     println("4. Verifying eventual_fingerprint()...")
     direct_fp = eventual_fingerprint(seed, n_workitems, iterations)
     println("   Direct calculation: 0x$(string(direct_fp, base=16, pad=8))")
-    
+
     match3 = direct_fp == predicted_fp
     println("   Matches prediction: ", match3 ? "◆ PASS" : "◇ FAIL")
     println()
-    
+
     all_pass = match1 && match2 && match3
     println("═" ^ 60)
     println(all_pass ? "ALL KERNEL SPI INVARIANTS VERIFIED ◆" : "VERIFICATION FAILED ◇")
     println("═" ^ 60)
-    
+
     return all_pass
 end
 

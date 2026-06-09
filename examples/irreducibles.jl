@@ -7,7 +7,7 @@
 using Pkg
 Pkg.activate(dirname(dirname(@__FILE__)); io=devnull)
 
-using Gay
+using Joy
 using Colors
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -26,23 +26,23 @@ end
 # Named irreducibles - each a universe
 const IRREDUCIBLES = Dict{Symbol, UInt64}(
     # The original
-    :gay => Gay.GAY_SEED,  # 0x6761795f636f6c6f
-    
-    # Xenofeminist 
+    :joy => Joy.JOY_SEED,  # 0x6761795f636f6c6f
+
+    # Xenofeminist
     :xf => fnv1a("If nature is unjust, change nature!"),
     :laboria => fnv1a("Laboria Cuboniks"),
-    
+
     # Black holes
     :m87 => UInt64(2017),      # EHT M87* observation year
     :sgra => UInt64(2022),     # Sgr A* observation year
     :eht => fnv1a("Event Horizon Telescope"),
-    
+
     # Mathematical
     :phi => UInt64(1618033988),  # Golden ratio digits
     :e => UInt64(2718281828),    # Euler's number
     :pi => UInt64(3141592653),   # Pi
     :tau => UInt64(6283185307),  # Tau = 2π
-    
+
     # Pride
     :rainbow => fnv1a("rainbow"),
     :trans => fnv1a("transgender"),
@@ -50,13 +50,13 @@ const IRREDUCIBLES = Dict{Symbol, UInt64}(
     :nb => fnv1a("nonbinary"),
     :pan => fnv1a("pansexual"),
     :ace => fnv1a("asexual"),
-    
+
     # Cosmic
     :cosmic => fnv1a("cosmic microwave background"),
     :quasar => fnv1a("quasi-stellar radio source"),
     :pulsar => fnv1a("pulsating radio star"),
     :magnetar => fnv1a("magnetic neutron star"),
-    
+
     # Tech
     :julia => fnv1a("Julia programming language"),
     :unison => fnv1a("Unison programming language"),
@@ -137,10 +137,10 @@ function world_of_irreducibles()
     println("$(ansi_bold)🌈 World of Irreducibles 🌈$(ansi_reset)")
     println("$(ansi_dim)Each seed is a universe of infinite colors$(ansi_reset)")
     println()
-    
+
     # Group by category
     categories = [
-        ("Original", [:gay]),
+        ("Original", [:joy]),
         ("Xenofeminist", [:xf, :laboria]),
         ("Black Holes", [:m87, :sgra, :eht]),
         ("Mathematical", [:phi, :e, :pi, :tau]),
@@ -148,7 +148,7 @@ function world_of_irreducibles()
         ("Cosmic", [:cosmic, :quasar, :pulsar, :magnetar]),
         ("Languages", [:julia, :unison, :lisp, :haskell]),
     ]
-    
+
     for (category, names) in categories
         println("$(ansi_bold)$category$(ansi_reset)")
         for name in names
@@ -167,15 +167,15 @@ function show_differentiation(seed::UInt64, name::Symbol; depth::Int=3)
     println("$(ansi_bold)∂ Differentiation from :$name$(ansi_reset)")
     println("$(ansi_dim)seed = 0x$(string(seed, base=16))$(ansi_reset)")
     println()
-    
+
     function show_level(s::UInt64, level::Int, prefix::String="")
         c = color_at(1; seed=s)
         indent = "  " ^ level
         connector = level == 0 ? "" : (prefix == "└" ? "└── " : "├── ")
-        
+
         print("$(indent)$(connector)$(ansi_bg(c))  $(ansi_reset) ")
         println("$(ansi_fg(c))0x$(string(s, base=16, pad=16))$(ansi_reset)")
-        
+
         if level < depth
             children = differentiate(s, 2)
             for (i, child) in enumerate(children)
@@ -184,7 +184,7 @@ function show_differentiation(seed::UInt64, name::Symbol; depth::Int=3)
             end
         end
     end
-    
+
     show_level(seed, 0)
     println()
 end
@@ -196,22 +196,22 @@ end
 function create_irreducible(text::String)
     seed = fnv1a(text)
     name = Symbol(replace(lowercase(text), r"[^a-z0-9]" => "_"))
-    
+
     println("$(ansi_bold)New Irreducible: :$name$(ansi_reset)")
     println("  text = \"$text\"")
     println("  seed = 0x$(string(seed, base=16))")
     println()
-    
+
     show_stream(name, seed; n=12)
     println()
-    
+
     # Show first 6 colors with hex
     println("  First 6 colors:")
     for i in 1:6
         c = color_at(i; seed=seed)
         println("    [$i] $(ansi_bg(c))  $(ansi_reset) $(hex(c))")
     end
-    
+
     seed
 end
 
@@ -222,15 +222,15 @@ end
 function morphism(from::Symbol, to::Symbol; steps::Int=8)
     seed_from = IRREDUCIBLES[from]
     seed_to = IRREDUCIBLES[to]
-    
+
     println("$(ansi_bold)Morphism: :$from → :$to$(ansi_reset)")
     println()
-    
+
     for i in 0:steps
         t = i / steps
         # Interpolate seed (this creates a path through seed space)
         mixed_seed = UInt64(round((1-t) * seed_from + t * seed_to))
-        
+
         colors = [color_at(j; seed=mixed_seed) for j in 1:6]
         print("  t=$(round(t, digits=2)) ")
         for c in colors
@@ -248,20 +248,20 @@ end
 function main()
     # Show the world
     world_of_irreducibles()
-    
+
     # Show differentiation tree
-    show_differentiation(IRREDUCIBLES[:gay], :gay; depth=3)
+    show_differentiation(IRREDUCIBLES[:joy], :joy; depth=3)
     show_differentiation(IRREDUCIBLES[:xf], :xf; depth=2)
-    
+
     # Create new irreducible from text
     create_irreducible("Hello, World!")
     create_irreducible("amp threads")
     create_irreducible("splittable reafference")
-    
+
     # Morphism between seeds
-    morphism(:gay, :xf)
+    morphism(:joy, :xf)
     morphism(:m87, :sgra)
-    
+
     # Summary
     println("$(ansi_bold)═══ $(length(IRREDUCIBLES)) Irreducibles Defined ═══$(ansi_reset)")
     println()

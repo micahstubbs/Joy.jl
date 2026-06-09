@@ -2,7 +2,7 @@
 #
 # (defenzyme name (args...) body)
 #   - Defines a Julia function from S-expression
-#   - Creates paired GayDifferentiable for visualization
+#   - Creates paired JoyDifferentiable for visualization
 #   - Tracks binding sites for gradient attachment
 #
 # From SICP 4A: The pattern-matcher is itself data that can be manipulated.
@@ -10,8 +10,8 @@
 
 using LispSyntax
 
-export @defenzyme, @gay_gradient, @gay_forward, @gay_reverse
-export compile_sexpr, sexpr_to_julia, GayFunction
+export @defenzyme, @joy_gradient, @joy_forward, @joy_reverse
+export compile_sexpr, sexpr_to_julia, JoyFunction
 
 # ═══════════════════════════════════════════════════════════════════════════
 # S-expression → Julia compilation
@@ -32,22 +32,22 @@ function sexpr_to_julia(expr)
         if isempty(expr)
             return :()
         end
-        
+
         op = expr[1]
         args = expr[2:end]
-        
+
         # Arithmetic operators
-        if op == :+ 
+        if op == :+
             return Expr(:call, :+, map(sexpr_to_julia, args)...)
-        elseif op == :- 
+        elseif op == :-
             if length(args) == 1
                 return Expr(:call, :-, sexpr_to_julia(args[1]))
             else
                 return Expr(:call, :-, map(sexpr_to_julia, args)...)
             end
-        elseif op == :* 
+        elseif op == :*
             return Expr(:call, :*, map(sexpr_to_julia, args)...)
-        elseif op == :/ 
+        elseif op == :/
             return Expr(:call, :/, map(sexpr_to_julia, args)...)
         elseif op == :^ || op == :pow || op == :expt
             return Expr(:call, :^, map(sexpr_to_julia, args)...)
@@ -55,7 +55,7 @@ function sexpr_to_julia(expr)
             return Expr(:call, :sqrt, sexpr_to_julia(args[1]))
         elseif op == :abs
             return Expr(:call, :abs, sexpr_to_julia(args[1]))
-        
+
         # Transcendentals
         elseif op == :sin
             return Expr(:call, :sin, sexpr_to_julia(args[1]))
@@ -75,31 +75,31 @@ function sexpr_to_julia(expr)
         elseif op == :relu
             x = sexpr_to_julia(args[1])
             return :(max(0.0, $x))
-        
+
         # Comparison
-        elseif op == :< 
+        elseif op == :<
             return Expr(:call, :<, map(sexpr_to_julia, args)...)
-        elseif op == :> 
+        elseif op == :>
             return Expr(:call, :>, map(sexpr_to_julia, args)...)
-        elseif op == :<= 
+        elseif op == :<=
             return Expr(:call, :<=, map(sexpr_to_julia, args)...)
-        elseif op == :>= 
+        elseif op == :>=
             return Expr(:call, :>=, map(sexpr_to_julia, args)...)
         elseif op == :eq || op == Symbol("==")
             return Expr(:call, :(==), map(sexpr_to_julia, args)...)
-        
+
         # Control flow
         elseif op == :if
             cond = sexpr_to_julia(args[1])
             then_branch = sexpr_to_julia(args[2])
             else_branch = length(args) >= 3 ? sexpr_to_julia(args[3]) : nothing
             return Expr(:if, cond, then_branch, else_branch)
-        
+
         # Let bindings
         elseif op == :let
             bindings = args[1]
             body = args[2:end]
-            
+
             # Convert [(x val) (y val2)] to Julia let
             bind_exprs = []
             for b in bindings
@@ -107,18 +107,18 @@ function sexpr_to_julia(expr)
                 val = sexpr_to_julia(b[2])
                 push!(bind_exprs, :($var = $val))
             end
-            
-            body_expr = length(body) == 1 ? sexpr_to_julia(body[1]) : 
+
+            body_expr = length(body) == 1 ? sexpr_to_julia(body[1]) :
                         Expr(:block, map(sexpr_to_julia, body)...)
-            
+
             return Expr(:let, Expr(:block, bind_exprs...), body_expr)
-        
+
         # Lambda
         elseif op == :lambda || op == :λ || op == :fn
             params = args[1]
             body = args[2]
             return Expr(:->, Expr(:tuple, params...), sexpr_to_julia(body))
-        
+
         # Matrix operations (for neural nets)
         elseif op == :matmul || op == Symbol("@")
             return Expr(:call, :*, map(sexpr_to_julia, args)...)
@@ -128,7 +128,7 @@ function sexpr_to_julia(expr)
             return Expr(:call, :sum, sexpr_to_julia(args[1]))
         elseif op == :mean
             return Expr(:call, :mean, sexpr_to_julia(args[1]))
-        
+
         # Default: treat as function call
         else
             return Expr(:call, op, map(sexpr_to_julia, args)...)
@@ -150,57 +150,57 @@ function compile_sexpr(expr, args::Vector{Symbol})
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# GayFunction: S-expression + Julia function + enzyme binding
+# JoyFunction: S-expression + Julia function + enzyme binding
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    GayFunction
+    JoyFunction
 
-A function defined by S-expression with Gay.jl visualization.
+A function defined by S-expression with Joy.jl visualization.
 Combines:
 - Original S-expression (for pattern matching / visualization)
 - Compiled Julia function (for execution)
-- GayDifferentiable wrapper (for autodiff + colors)
+- JoyDifferentiable wrapper (for autodiff + colors)
 
 # Example
 ```julia
-gf = GayFunction(:quadratic, [:x, :y], [:+, [:^, :x, 2], [:*, 2, [:*, :x, :y]], [:^, :y, 2]])
+gf = JoyFunction(:quadratic, [:x, :y], [:+, [:^, :x, 2], [:*, 2, [:*, :x, :y]], [:^, :y, 2]])
 gf(3.0, 4.0)  # => 49.0
 show_gradient(gf, [3.0, 4.0])  # Visualize gradient flow
 ```
 """
-struct GayFunction
+struct JoyFunction
     name::Symbol
     args::Vector{Symbol}
     sexpr::Any
     julia_func::Function
-    differentiable::GayDifferentiable
+    differentiable::JoyDifferentiable
     seed::UInt64
 end
 
-function GayFunction(name::Symbol, args::Vector{Symbol}, sexpr; seed::UInt64=0x454E5A594D450000)
+function JoyFunction(name::Symbol, args::Vector{Symbol}, sexpr; seed::UInt64=0x454E5A594D450000)
     julia_func = compile_sexpr(sexpr, args)
-    diff = GayDifferentiable(julia_func, sexpr; seed=seed, n_inputs=length(args))
-    GayFunction(name, args, sexpr, julia_func, diff, seed)
+    diff = JoyDifferentiable(julia_func, sexpr; seed=seed, n_inputs=length(args))
+    JoyFunction(name, args, sexpr, julia_func, diff, seed)
 end
 
 # Call the function (use invokelatest to handle world age)
-(gf::GayFunction)(inputs...) = Base.invokelatest(gf.julia_func, inputs...)
+(gf::JoyFunction)(inputs...) = Base.invokelatest(gf.julia_func, inputs...)
 
 """
-    show_gradient(gf::GayFunction, inputs::Vector{Float64}; mode::EnzymeMode=Reverse)
+    show_gradient(gf::JoyFunction, inputs::Vector{Float64}; mode::EnzymeMode=Reverse)
 
 Visualize gradient flow through the function.
 """
-function show_gradient(gf::GayFunction, inputs::Vector{Float64}; mode::EnzymeMode=Reverse)
-    ge = gay_autodiff(gf.differentiable, inputs; mode=mode)
-    
+function show_gradient(gf::JoyFunction, inputs::Vector{Float64}; mode::EnzymeMode=Reverse)
+    ge = joy_autodiff(gf.differentiable, inputs; mode=mode)
+
     println("\n$(gf.name) at $(gf.args) = $inputs")
     println("  Value: $(gf(inputs...))")
     println("  Gradient visualization:")
-    println("    ", gay_render_enzyme(ge))
+    println("    ", joy_render_enzyme(ge))
     println("  Gradient magnetization: ", round(gradient_magnetization(ge), digits=4))
-    
+
     return ge
 end
 
@@ -217,24 +217,24 @@ Define a differentiable function with S-expression body.
 
 # Example
 ```julia
-@defenzyme rosenbrock(x, y) = [:+, 
-    [:^, [:-, 1, :x], 2], 
+@defenzyme rosenbrock(x, y) = [:+,
+    [:^, [:-, 1, :x], 2],
     [:*, 100, [:^, [:-, :y, [:^, :x, 2]], 2]]]
 
 rosenbrock(1.0, 1.0)  # => 0.0 (global minimum)
-gay_gradient(rosenbrock, [0.5, 0.5])  # Visualize gradient
+joy_gradient(rosenbrock, [0.5, 0.5])  # Visualize gradient
 ```
 """
 macro defenzyme(expr)
     if expr.head == :(=)
         call = expr.args[1]
         body = expr.args[2]
-        
+
         name = call.args[1]
         args = call.args[2:end]
-        
+
         return quote
-            const $(esc(name)) = GayFunction(
+            const $(esc(name)) = JoyFunction(
                 $(QuoteNode(name)),
                 Symbol[$(map(QuoteNode, args)...)],
                 $(esc(body));
@@ -247,33 +247,33 @@ macro defenzyme(expr)
 end
 
 """
-    @gay_gradient(gf, inputs...)
+    @joy_gradient(gf, inputs...)
 
 Compute and visualize gradient.
 """
-macro gay_gradient(gf, inputs...)
+macro joy_gradient(gf, inputs...)
     return quote
         show_gradient($(esc(gf)), Float64[$(map(esc, inputs)...)])
     end
 end
 
 """
-    @gay_forward(gf, inputs...)
+    @joy_forward(gf, inputs...)
 
 Compute forward-mode gradient.
 """
-macro gay_forward(gf, inputs...)
+macro joy_forward(gf, inputs...)
     return quote
         show_gradient($(esc(gf)), Float64[$(map(esc, inputs)...)]; mode=Forward)
     end
 end
 
 """
-    @gay_reverse(gf, inputs...)
+    @joy_reverse(gf, inputs...)
 
 Compute reverse-mode gradient.
 """
-macro gay_reverse(gf, inputs...)
+macro joy_reverse(gf, inputs...)
     return quote
         show_gradient($(esc(gf)), Float64[$(map(esc, inputs)...)]; mode=Reverse)
     end
@@ -289,19 +289,19 @@ Lisp-style function definition with enzyme binding.
 Usage:
   (defenzyme quadratic (x y) (+ (^ x 2) (* 2 (* x y)) (^ y 2)))
   (quadratic 3 4)  ; => 49
-  (gay-grad quadratic 3 4)  ; Visualize gradient
+  (joy-grad quadratic 3 4)  ; Visualize gradient
 """
 
-# Parse Lisp defenzyme and create GayFunction
+# Parse Lisp defenzyme and create JoyFunction
 function lisp_defenzyme(name::Symbol, args, body)
     arg_symbols = Symbol[a isa Symbol ? a : Symbol(a) for a in args]
-    return GayFunction(name, arg_symbols, body)
+    return JoyFunction(name, arg_symbols, body)
 end
 
 # Registry of defined enzyme functions
-const ENZYME_REGISTRY = Dict{Symbol, GayFunction}()
+const ENZYME_REGISTRY = Dict{Symbol, JoyFunction}()
 
-function register_enzyme(name::Symbol, gf::GayFunction)
+function register_enzyme(name::Symbol, gf::JoyFunction)
     ENZYME_REGISTRY[name] = gf
 end
 
@@ -322,13 +322,13 @@ Build composable enzyme DSL state with classic optimization functions.
 """
 function world_enzyme_dsl()
     # Quadratic: f(x,y) = x² + 2xy + y² = (x+y)²
-    quadratic = GayFunction(:quadratic, [:x, :y],
+    quadratic = JoyFunction(:quadratic, [:x, :y],
                            [:+, [:^, :x, 2], [:*, 2, [:*, :x, :y]], [:^, :y, 2]])
     quad_val = quadratic(3.0, 4.0)
     quad_grad = show_gradient(quadratic, [3.0, 4.0])
 
     # Rosenbrock: f(x,y) = (1-x)² + 100(y-x²)²
-    rosenbrock = GayFunction(:rosenbrock, [:x, :y],
+    rosenbrock = JoyFunction(:rosenbrock, [:x, :y],
                             [:+, [:^, [:-, 1, :x], 2],
                                  [:*, 100, [:^, [:-, :y, [:^, :x, 2]], 2]]])
     rosen_min = rosenbrock(1.0, 1.0)
@@ -336,7 +336,7 @@ function world_enzyme_dsl()
     rosen_grad = show_gradient(rosenbrock, [0.0, 0.0])
 
     # Neural network layer: σ(Wx + b) simplified as σ(ax + b)
-    nn_layer = GayFunction(:nn_layer, [:x, :a, :b],
+    nn_layer = JoyFunction(:nn_layer, [:x, :a, :b],
                           [:tanh, [:+, [:*, :a, :x], :b]])
     nn_val = nn_layer(1.0, 2.0, 0.5)
     nn_grad = show_gradient(nn_layer, [1.0, 2.0, 0.5])

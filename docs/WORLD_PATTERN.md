@@ -2,12 +2,12 @@
 
 ## Overview
 
-The World Builder pattern replaces ephemeral `demo_` functions with persistent, composable `world_` functions. This aligns Gay.jl with categorical principles where worlds are objects in a category and transformations are morphisms.
+The World Builder pattern replaces ephemeral `world_` functions with persistent, composable `world_` functions. This aligns Joy.jl with categorical principles where worlds are objects in a category and transformations are morphisms.
 
 ## Categorical Perspective
 
 ```
-World := Object in Gay
+World := Object in Joy
 Transformation := Morphism between Worlds
 Composition := world₁ ⊗ world₂ (monoidal product)
 ```
@@ -45,24 +45,24 @@ function Base.merge(w1::AncestryWorld, w2::AncestryWorld)
     AncestryWorld(merged, merge(w1.metadata, w2.metadata))
 end
 
-fingerprint(w::AncestryWorld) = gay_fingerprint(w.acset)
+fingerprint(w::AncestryWorld) = joy_fingerprint(w.acset)
 ```
 
 ## Naming Conventions
 
 | Old Pattern | New Pattern | Rationale |
 |-------------|-------------|-----------|
-| `demo_ancestry()` | `world_ancestry()` | Persists, composes |
-| `demo_search()` | `world_search()` | Returns searchable world |
+| `world_ancestry()` | `world_ancestry()` | Persists, composes |
+| `world_search()` | `world_search()` | Returns searchable world |
 | `show_results()` | `world_results()` | Structured return |
 
 ## Migration Guide
 
-1. Change function name: `demo_X` → `world_X`
+1. Change function name: `world_X` → `world_X`
 2. Remove `println()` calls (use logging if needed)
 3. Return structured World type instead of nothing
 4. Implement required interface methods
-5. Add to exports in `src/Gay.jl`
+5. Add to exports in `src/Joy.jl`
 
 ## Verification
 

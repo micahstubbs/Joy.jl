@@ -1,65 +1,65 @@
-# Gay Seed Differentiation: From the irreducible GAY_SEED, differentiate the API
+# Joy Seed Differentiation: From the irreducible JOY_SEED, differentiate the API
 #
-# The gay seed (0x6761795f636f6c6f = "gay_colo") is the irreducible root.
+# The joy seed (0x6761795f636f6c6f = "joy_colo") is the irreducible root.
 # From it, all color operations differentiate via splittable RNG splits.
 #
-#              GAY_SEED (irreducible)
+#              JOY_SEED (irreducible)
 #                   │
 #        ┌──────────┼──────────┬──────────┐
 #        ▼          ▼          ▼          ▼
-#    gay-next   gay-at    gay-palette  pride
+#    joy-next   joy-at    joy-palette  pride
 #        │          │          │          │
 #      split₁    split₂    split₃     split₄
 #        │          │          │          │
 #       RGB₁     RGB₂...   RGB₁...   fixed colors
 
-using Gay
+using Joy
 
 # ═══════════════════════════════════════════════════════════════════════════
 # The Irreducible Seed
 # ═══════════════════════════════════════════════════════════════════════════
 
-const IRREDUCIBLE = Gay.GAY_SEED  # 0x6761795f636f6c6f
+const IRREDUCIBLE = Joy.JOY_SEED  # 0x6761795f636f6c6f
 
 println("═══════════════════════════════════════════════════════════════════════")
-println("  ◈ Gay Seed Differentiation")
-println("  From the irreducible GAY_SEED, differentiate the full API")
+println("  ◈ Joy Seed Differentiation")
+println("  From the irreducible JOY_SEED, differentiate the full API")
 println("═══════════════════════════════════════════════════════════════════════")
 println()
 
 println("The Irreducible Seed:")
-println("  GAY_SEED = 0x$(string(IRREDUCIBLE, base=16))")
+println("  JOY_SEED = 0x$(string(IRREDUCIBLE, base=16))")
 println("  Bytes: \"$(String(reinterpret(UInt8, [IRREDUCIBLE])))\"")
 println()
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Differentiation 1: gay-next (sequential color stream)
+# Differentiation 1: joy-next (sequential color stream)
 # ═══════════════════════════════════════════════════════════════════════════
 
 println("┌─────────────────────────────────────────────────────────────────────┐")
-println("│ Differentiation 1: (gay-next)                                       │")
+println("│ Differentiation 1: (joy-next)                                       │")
 println("│ Sequential color stream via repeated splits                         │")
 println("└─────────────────────────────────────────────────────────────────────┘")
 println()
 
-gay_seed!(IRREDUCIBLE)
-println("  (gay-seed 0x$(string(IRREDUCIBLE, base=16)))")
+joy_seed!(IRREDUCIBLE)
+println("  (joy-seed 0x$(string(IRREDUCIBLE, base=16)))")
 println()
 
 for i in 1:6
     c = next_color()
     r, g, b = round.(Int, 255 .* (c.r, c.g, c.b))
     hex = "#" * uppercase(string(r, base=16, pad=2) * string(g, base=16, pad=2) * string(b, base=16, pad=2))
-    println("  (gay-next) → \e[48;2;$(r);$(g);$(b)m  \e[0m $hex  ; invocation=$i")
+    println("  (joy-next) → \e[48;2;$(r);$(g);$(b)m  \e[0m $hex  ; invocation=$i")
 end
 println()
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Differentiation 2: gay-at (random access by index)
+# Differentiation 2: joy-at (random access by index)
 # ═══════════════════════════════════════════════════════════════════════════
 
 println("┌─────────────────────────────────────────────────────────────────────┐")
-println("│ Differentiation 2: (gay-at i)                                       │")
+println("│ Differentiation 2: (joy-at i)                                       │")
 println("│ Random access - same index always yields same color                 │")
 println("└─────────────────────────────────────────────────────────────────────┘")
 println()
@@ -69,24 +69,24 @@ for i in indices
     c = color_at(i)
     r, g, b = round.(Int, 255 .* (c.r, c.g, c.b))
     hex = "#" * uppercase(string(r, base=16, pad=2) * string(g, base=16, pad=2) * string(b, base=16, pad=2))
-    println("  (gay-at $i) → \e[48;2;$(r);$(g);$(b)m  \e[0m $hex")
+    println("  (joy-at $i) → \e[48;2;$(r);$(g);$(b)m  \e[0m $hex")
 end
 println()
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Differentiation 3: gay-palette (visually distinct colors)
+# Differentiation 3: joy-palette (visually distinct colors)
 # ═══════════════════════════════════════════════════════════════════════════
 
 println("┌─────────────────────────────────────────────────────────────────────┐")
-println("│ Differentiation 3: (gay-palette n)                                  │")
+println("│ Differentiation 3: (joy-palette n)                                  │")
 println("│ n visually distinct colors (CIEDE2000 distance ≥ 30)                │")
 println("└─────────────────────────────────────────────────────────────────────┘")
 println()
 
-gay_seed!(IRREDUCIBLE)
+joy_seed!(IRREDUCIBLE)
 palette = next_palette(8)
 
-print("  (gay-palette 8) → ")
+print("  (joy-palette 8) → ")
 for c in palette
     r, g, b = round.(Int, 255 .* (c.r, c.g, c.b))
     print("\e[48;2;$(r);$(g);$(b)m  \e[0m")
@@ -118,11 +118,11 @@ end
 println()
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Differentiation 5: gay-space (colorspace transformation)
+# Differentiation 5: joy-space (colorspace transformation)
 # ═══════════════════════════════════════════════════════════════════════════
 
 println("┌─────────────────────────────────────────────────────────────────────┐")
-println("│ Differentiation 5: (gay-space :cs)                                  │")
+println("│ Differentiation 5: (joy-space :cs)                                  │")
 println("│ Same seed, different colorspace = different RGB but same intent     │")
 println("└─────────────────────────────────────────────────────────────────────┘")
 println()
@@ -133,7 +133,7 @@ for (cs, name) in colorspaces
     c = color_at(42; seed=IRREDUCIBLE)
     r, g, b = round.(Int, 255 .* (c.r, c.g, c.b))
     hex = "#" * uppercase(string(r, base=16, pad=2) * string(g, base=16, pad=2) * string(b, base=16, pad=2))
-    println("  (gay-at 42) @ $name → \e[48;2;$(r);$(g);$(b)m  \e[0m $hex")
+    println("  (joy-at 42) @ $name → \e[48;2;$(r);$(g);$(b)m  \e[0m $hex")
 end
 println()
 
@@ -147,13 +147,13 @@ println("│ S-expression primitives with deterministic colors                  
 println("└─────────────────────────────────────────────────────────────────────┘")
 println()
 
-gay_seed!(2017)  # EHT M87* observation year
+joy_seed!(2017)  # EHT M87* observation year
 
 ring = comrade_ring(1.0, 0.3)
 gauss = comrade_gaussian(0.5, 0.5)
 model = sky_add(ring, gauss)
 
-println("  (gay-seed 2017)")
+println("  (joy-seed 2017)")
 println()
 sky_show(ring)
 sky_show(gauss)
@@ -170,14 +170,14 @@ println("═══════════════════════�
 println("  Differentiation Tree")
 println("═══════════════════════════════════════════════════════════════════════")
 println()
-println("                    GAY_SEED")
+println("                    JOY_SEED")
 println("                 0x6761795f636f6c6f")
-println("                 \"gay_colo\" (irreducible)")
+println("                 \"joy_colo\" (irreducible)")
 println("                        │")
 println("         ┌──────────────┼──────────────┬──────────────┐")
 println("         │              │              │              │")
 println("         ▼              ▼              ▼              ▼")
-println("     gay-next       gay-at       gay-palette      pride")
+println("     joy-next       joy-at       joy-palette      pride")
 println("     (stream)      (random)      (distinct)      (fixed)")
 println("         │              │              │              │")
 println("     split(rng)   skip-to(i)    rejection      flag→RGB")
@@ -198,25 +198,25 @@ println()
 # ═══════════════════════════════════════════════════════════════════════════
 
 println("═══════════════════════════════════════════════════════════════════════")
-println("  Lisp Interface (Gay REPL)")
+println("  Lisp Interface (Joy REPL)")
 println("═══════════════════════════════════════════════════════════════════════")
 println()
 println("  ┌─────────────────────┬───────────────────────────────────────────┐")
 println("  │ Lisp Form           │ Description                               │")
 println("  ├─────────────────────┼───────────────────────────────────────────┤")
-println("  │ (gay-next)          │ Next deterministic color                  │")
-println("  │ (gay-next n)        │ Next n colors                             │")
-println("  │ (gay-at i)          │ Color at index i (O(i) splits)            │")
-println("  │ (gay-palette n)     │ n visually distinct colors                │")
-println("  │ (gay-seed n)        │ Set RNG seed                              │")
-println("  │ (gay-space :p3)     │ Set colorspace (:srgb, :p3, :rec2020)     │")
+println("  │ (joy-next)          │ Next deterministic color                  │")
+println("  │ (joy-next n)        │ Next n colors                             │")
+println("  │ (joy-at i)          │ Color at index i (O(i) splits)            │")
+println("  │ (joy-palette n)     │ n visually distinct colors                │")
+println("  │ (joy-seed n)        │ Set RNG seed                              │")
+println("  │ (joy-space :p3)     │ Set colorspace (:srgb, :p3, :rec2020)     │")
 println("  │ (pride :rainbow)    │ Pride flag colors                         │")
 println("  │ (comrade-ring r w)  │ Ring primitive                            │")
 println("  │ (comrade-show m)    │ Display sky model                         │")
 println("  └─────────────────────┴───────────────────────────────────────────┘")
 println()
 
-println("\e[32m◆ All differentiations from GAY_SEED demonstrated\e[0m")
+println("\e[32m◆ All differentiations from JOY_SEED demonstrated\e[0m")
 println("\e[32m◆ Lisp interface maps kebab-case → snake_case\e[0m")
 println("\e[32m◆ Strong Parallelism Invariance maintained\e[0m")
 println()

@@ -26,8 +26,8 @@
 
 module ErgodicBridge
 
-using ..Gay: GAY_SEED, hash_color, splitmix64, splitmix64_mix, color_at
-using ..Gay: GOLDEN, MIX1, MIX2
+using ..Joy: JOY_SEED, hash_color, splitmix64, splitmix64_mix, color_at
+using ..Joy: GOLDEN, MIX1, MIX2
 using Base.Threads: @threads, nthreads
 using Statistics: mean, std, var
 
@@ -52,15 +52,15 @@ struct WallClockBridge
     end_time_ns::UInt64
     n_colors::Int
     n_threads::Int
-    
+
     # Forward proof: what we computed
     fingerprint::UInt64
     color_checkpoints::Vector{UInt64}  # Fingerprints at time intervals
-    
+
     # Backward proof: time attestation
     time_hash::UInt64  # Hash incorporating wall clock
     entropy_at_completion::Float64
-    
+
     # Invariant tracking
     order_independent::Bool
     bandwidth_preserved::Bool
@@ -74,22 +74,22 @@ Create a bidirectional wall clock bridge by computing colors with time attestati
 """
 function create_bridge(seed, n_colors::Integer; checkpoint_interval::Int=1000)
     seed_u64 = UInt64(seed isa Integer ? seed : hash(seed))
-    
+
     start_time = time_ns()
-    
+
     # Parallel color generation with checkpointing
     n_checkpoints = max(1, n_colors ÷ checkpoint_interval)
     checkpoints = zeros(UInt64, n_checkpoints)
-    
+
     # Compute colors in parallel, tracking fingerprint
     partial_fps = zeros(UInt64, nthreads())
-    
+
     @threads for i in 1:n_colors
         tid = Threads.threadid()
         r, g, b = hash_color(seed_u64, UInt64(i))
         h = splitmix64_mix(seed_u64 ⊻ UInt64(i))
         partial_fps[tid] ⊻= h
-        
+
         # Checkpoint at intervals
         if i % checkpoint_interval == 0
             cp_idx = i ÷ checkpoint_interval
@@ -98,24 +98,24 @@ function create_bridge(seed, n_colors::Integer; checkpoint_interval::Int=1000)
             end
         end
     end
-    
+
     # Final fingerprint
     fingerprint = reduce(⊻, partial_fps)
-    
+
     end_time = time_ns()
-    
+
     # Backward proof: incorporate wall clock into hash
     elapsed_ns = end_time - start_time
     time_hash = splitmix64_mix(fingerprint ⊻ elapsed_ns)
-    
+
     # Measure entropy at completion
     entropy = measure_color_entropy(seed_u64, min(n_colors, 10000))
-    
+
     # Check invariants
     order_ok = verify_order_independence(seed_u64, min(n_colors, 1000))
     bandwidth_ok = entropy > 0.9  # Normalized entropy threshold
     ergodic_ok = verify_ergodicity(seed_u64, min(n_colors, 10000))
-    
+
     WallClockBridge(
         seed_u64, start_time, end_time, n_colors, nthreads(),
         fingerprint, checkpoints, time_hash, entropy,
@@ -133,7 +133,7 @@ function verify_bridge(bridge::WallClockBridge; recompute::Bool=true)
         # Quick verification: check invariants only
         return bridge.order_independent && bridge.bandwidth_preserved && bridge.ergodic
     end
-    
+
     # Recompute fingerprint
     partial_fps = zeros(UInt64, nthreads())
     @threads for i in 1:bridge.n_colors
@@ -142,19 +142,19 @@ function verify_bridge(bridge::WallClockBridge; recompute::Bool=true)
         partial_fps[tid] ⊻= h
     end
     computed_fp = reduce(⊻, partial_fps)
-    
+
     if computed_fp != bridge.fingerprint
         return false
     end
-    
+
     # Verify time hash
     elapsed_ns = bridge.end_time_ns - bridge.start_time_ns
     expected_time_hash = splitmix64_mix(bridge.fingerprint ⊻ elapsed_ns)
-    
+
     if expected_time_hash != bridge.time_hash
         return false
     end
-    
+
     true
 end
 
@@ -170,17 +170,17 @@ Measures color distribution bandwidth (entropy, variance, coverage).
 struct ColorBandwidth
     seed::UInt64
     n_samples::Int
-    
+
     # Channel statistics
     r_entropy::Float64
     g_entropy::Float64
     b_entropy::Float64
-    
+
     # Combined metrics
     total_entropy::Float64  # Normalized [0, 1]
     color_variance::Float64
     gamut_coverage::Float64  # Fraction of color space covered
-    
+
     # Horizon analysis
     short_horizon_entropy::Float64   # First 100 colors
     medium_horizon_entropy::Float64  # First 10000 colors
@@ -194,29 +194,29 @@ Measure color bandwidth across the sample space.
 """
 function measure_bandwidth(seed, n_samples::Integer)
     seed_u64 = UInt64(seed isa Integer ? seed : hash(seed))
-    
+
     # Collect samples
     colors = Vector{NTuple{3, Float32}}(undef, n_samples)
     @threads for i in 1:n_samples
         colors[i] = hash_color(seed_u64, UInt64(i))
     end
-    
+
     r_vals = [c[1] for c in colors]
     g_vals = [c[2] for c in colors]
     b_vals = [c[3] for c in colors]
-    
+
     # Compute entropy for each channel (discretize into 256 bins)
     r_ent = channel_entropy(r_vals)
     g_ent = channel_entropy(g_vals)
     b_ent = channel_entropy(b_vals)
-    
+
     # Combined entropy (normalized to [0, 1])
     max_entropy = log2(256)  # Maximum for 256 bins
     total_ent = (r_ent + g_ent + b_ent) / (3 * max_entropy)
-    
+
     # Variance
     color_var = (var(r_vals) + var(g_vals) + var(b_vals)) / 3
-    
+
     # Gamut coverage (unique colors in 16-bit space)
     quantized = Set{UInt64}()
     for (r, g, b) in colors
@@ -224,12 +224,12 @@ function measure_bandwidth(seed, n_samples::Integer)
         push!(quantized, q)
     end
     coverage = length(quantized) / min(n_samples, 256^3)
-    
+
     # Horizon analysis
     short_ent = measure_horizon_entropy(seed_u64, 100)
     medium_ent = measure_horizon_entropy(seed_u64, min(10000, n_samples))
     long_ent = total_ent
-    
+
     ColorBandwidth(
         seed_u64, n_samples,
         r_ent, g_ent, b_ent,
@@ -245,7 +245,7 @@ function channel_entropy(vals::Vector{Float32})
         bin = clamp(Int(floor(v * 255)) + 1, 1, 256)
         counts[bin] += 1
     end
-    
+
     # Compute entropy
     n = length(vals)
     entropy = 0.0
@@ -263,7 +263,7 @@ function measure_horizon_entropy(seed::UInt64, n::Int)
     r_vals = Float32[c[1] for c in colors]
     g_vals = Float32[c[2] for c in colors]
     b_vals = Float32[c[3] for c in colors]
-    
+
     max_ent = log2(min(n, 256))
     (channel_entropy(r_vals) + channel_entropy(g_vals) + channel_entropy(b_vals)) / (3 * max_ent)
 end
@@ -284,16 +284,16 @@ Measures how well the color generator explores its state space.
 struct ErgodicMeasure
     seed::UInt64
     n_samples::Int
-    
+
     # Mixing metrics
     mixing_time::Int          # Steps to reach stationary distribution
     spectral_gap::Float64     # Gap in transition matrix spectrum
     autocorrelation::Float64  # Decay rate of color autocorrelation
-    
+
     # Coverage metrics
     visited_fraction::Float64  # Fraction of color space visited
     revisit_rate::Float64      # Rate of revisiting same colors
-    
+
     # Ergodicity score [0, 1]
     ergodicity_score::Float64
     is_ergodic::Bool
@@ -306,13 +306,13 @@ Measure ergodicity of color generation.
 """
 function measure_ergodicity(seed, n_samples::Integer; threshold::Float64=0.8)
     seed_u64 = UInt64(seed isa Integer ? seed : hash(seed))
-    
+
     # Generate color sequence
     colors = [hash_color(seed_u64, UInt64(i)) for i in 1:n_samples]
-    
+
     # Autocorrelation (lag-1)
     autocorr = compute_autocorrelation(colors)
-    
+
     # Visited fraction (in quantized space)
     visited = Set{UInt32}()
     for (r, g, b) in colors
@@ -321,20 +321,20 @@ function measure_ergodicity(seed, n_samples::Integer; threshold::Float64=0.8)
     end
     max_states = 16^3  # 4-bit per channel
     visited_frac = length(visited) / max_states
-    
+
     # Revisit rate
     revisits = n_samples - length(visited)
     revisit_rate = revisits / n_samples
-    
+
     # Mixing time estimate (steps to reach 90% of stationary)
     mixing = estimate_mixing_time(colors)
-    
+
     # Spectral gap estimate (from autocorrelation decay)
     spectral = 1.0 - abs(autocorr)
-    
+
     # Combined ergodicity score
     score = 0.3 * visited_frac + 0.3 * (1 - abs(autocorr)) + 0.2 * spectral + 0.2 * (1 - revisit_rate)
-    
+
     ErgodicMeasure(
         seed_u64, n_samples,
         mixing, spectral, autocorr,
@@ -348,16 +348,16 @@ function compute_autocorrelation(colors::Vector{NTuple{3, Float32}})
     if n < 2
         return 0.0
     end
-    
+
     # Convert to scalar (luminance)
     lum = [0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3] for c in colors]
     μ = mean(lum)
     σ² = var(lum)
-    
+
     if σ² < 1e-10
         return 0.0
     end
-    
+
     # Lag-1 autocorrelation
     autocov = sum((lum[i] - μ) * (lum[i+1] - μ) for i in 1:n-1) / (n - 1)
     autocov / σ²
@@ -365,22 +365,22 @@ end
 
 function estimate_mixing_time(colors::Vector{NTuple{3, Float32}})
     n = length(colors)
-    
+
     # Track cumulative histogram convergence
     target_coverage = 0.9
     visited = Set{UInt32}()
     max_states = 16^3
-    
+
     for i in 1:n
         r, g, b = colors[i]
         q = UInt32(floor(r * 15)) | (UInt32(floor(g * 15)) << 4) | (UInt32(floor(b * 15)) << 8)
         push!(visited, q)
-        
+
         if length(visited) >= target_coverage * max_states
             return i
         end
     end
-    
+
     return n  # Didn't reach target
 end
 
@@ -390,12 +390,12 @@ function verify_order_independence(seed::UInt64, n::Int)
     for i in 1:n
         fp1 ⊻= splitmix64_mix(seed ⊻ UInt64(i))
     end
-    
+
     fp2 = UInt64(0)
     for i in n:-1:1
         fp2 ⊻= splitmix64_mix(seed ⊻ UInt64(i))
     end
-    
+
     fp1 == fp2
 end
 
@@ -428,7 +428,7 @@ Detect all obstructions to compositionality.
 function detect_obstructions(seed, n_samples::Integer)
     seed_u64 = UInt64(seed isa Integer ? seed : hash(seed))
     obstructions = CompositionObstruction[]
-    
+
     # 1. Order dependence obstruction
     if !verify_order_independence(seed_u64, min(n_samples, 1000))
         push!(obstructions, CompositionObstruction(
@@ -437,7 +437,7 @@ function detect_obstructions(seed, n_samples::Integer)
             Dict(:seed => seed_u64)
         ))
     end
-    
+
     # 2. Bandwidth reduction obstruction
     bw = measure_bandwidth(seed_u64, min(n_samples, 10000))
     if bw.total_entropy < 0.7
@@ -447,7 +447,7 @@ function detect_obstructions(seed, n_samples::Integer)
             Dict(:entropy => bw.total_entropy, :coverage => bw.gamut_coverage)
         ))
     end
-    
+
     # 3. Ergodicity obstruction
     erg = measure_ergodicity(seed_u64, min(n_samples, 10000))
     if !erg.is_ergodic
@@ -457,7 +457,7 @@ function detect_obstructions(seed, n_samples::Integer)
             Dict(:score => erg.ergodicity_score, :mixing_time => erg.mixing_time)
         ))
     end
-    
+
     # 4. Horizon divergence obstruction
     if abs(bw.short_horizon_entropy - bw.long_horizon_entropy) > 0.2
         push!(obstructions, CompositionObstruction(
@@ -466,7 +466,7 @@ function detect_obstructions(seed, n_samples::Integer)
             Dict(:short => bw.short_horizon_entropy, :long => bw.long_horizon_entropy)
         ))
     end
-    
+
     obstructions
 end
 
@@ -477,13 +477,13 @@ Analyze color bandwidth across multiple horizons.
 """
 function horizon_analysis(seed; horizons::Vector{Int}=[100, 1000, 10000, 100000])
     seed_u64 = UInt64(seed isa Integer ? seed : hash(seed))
-    
+
     results = Dict{Int, NamedTuple}()
-    
+
     for h in horizons
         bw = measure_bandwidth(seed_u64, h)
         erg = measure_ergodicity(seed_u64, h)
-        
+
         results[h] = (
             entropy = bw.total_entropy,
             coverage = bw.gamut_coverage,
@@ -491,7 +491,7 @@ function horizon_analysis(seed; horizons::Vector{Int}=[100, 1000, 10000, 100000]
             mixing_time = erg.mixing_time
         )
     end
-    
+
     results
 end
 
@@ -504,10 +504,10 @@ function demo_ergodic_bridge()
     println("ERGODIC BRIDGE: Wall Clock ↔ Color Bandwidth ↔ Compositionality")
     println("═" ^ 70)
     println()
-    
-    seed = GAY_SEED
+
+    seed = JOY_SEED
     n = 1_000_000
-    
+
     # 1. Create bidirectional bridge
     println("1. CREATING WALL CLOCK BRIDGE")
     t = @elapsed bridge = create_bridge(seed, n)
@@ -517,21 +517,21 @@ function demo_ergodic_bridge()
     println("   Fingerprint: 0x$(string(bridge.fingerprint, base=16, pad=16))")
     println("   Time hash: 0x$(string(bridge.time_hash, base=16, pad=16))")
     println()
-    
+
     # 2. Verify bridge
     println("2. BIDIRECTIONAL VERIFICATION")
     valid = verify_bridge(bridge)
     println("   Forward (time→colors): $(bridge.fingerprint != 0 ? "◆" : "◇")")
     println("   Backward (colors→time): $(valid ? "◆" : "◇")")
     println()
-    
+
     # 3. Invariant status
     println("3. COMPOSITION INVARIANTS")
     println("   Order independence: $(bridge.order_independent ? "◆" : "◇")")
     println("   Bandwidth preserved: $(bridge.bandwidth_preserved ? "◆" : "◇")")
     println("   Ergodic: $(bridge.ergodic ? "◆" : "◇")")
     println()
-    
+
     # 4. Color bandwidth
     println("4. COLOR BANDWIDTH ANALYSIS")
     bw = measure_bandwidth(seed, 100_000)
@@ -539,7 +539,7 @@ function demo_ergodic_bridge()
     println("   Gamut coverage: $(round(bw.gamut_coverage * 100, digits=2))%")
     println("   Color variance: $(round(bw.color_variance, digits=4))")
     println()
-    
+
     # 5. Ergodicity
     println("5. ERGODICITY MEASUREMENT")
     erg = measure_ergodicity(seed, 100_000)
@@ -549,7 +549,7 @@ function demo_ergodic_bridge()
     println("   Autocorrelation: $(round(erg.autocorrelation, digits=4))")
     println("   Visited states: $(round(erg.visited_fraction * 100, digits=2))%")
     println()
-    
+
     # 6. Horizon analysis
     println("6. HORIZON ANALYSIS")
     horizons = horizon_analysis(seed; horizons=[100, 1000, 10000, 100000])
@@ -560,7 +560,7 @@ function demo_ergodic_bridge()
         println("   $(lpad(h, 6)) │ $(lpad(round(r.entropy, digits=3), 7)) │ $(lpad(round(r.coverage * 100, digits=1), 7))% │ $(round(r.ergodicity, digits=3))")
     end
     println()
-    
+
     # 7. Obstruction detection
     println("7. COMPOSITION OBSTRUCTIONS")
     obs = detect_obstructions(seed, 100_000)
@@ -572,7 +572,7 @@ function demo_ergodic_bridge()
         end
     end
     println()
-    
+
     println("═" ^ 70)
     println("ERGODIC BRIDGE COMPLETE")
     println("═" ^ 70)

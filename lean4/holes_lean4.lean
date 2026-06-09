@@ -1,7 +1,7 @@
 import Mathlib.Tactic
 
 /-! # Holes Colored — Lean 4 formalization
-    Gay MCP seed=42 colored, 10 holes, GF(3) trit conservation.
+    Joy MCP seed=42 colored, 10 holes, GF(3) trit conservation.
     Aristotle: fill the sorries. -/
 
 /-- GF(3): the field with three elements -/
@@ -34,7 +34,7 @@ structure Hole where
   trit : Trit
   status : HoleStatus
 
--- The 10 holes (Gay MCP seed=42 colored)
+-- The 10 holes (Joy MCP seed=42 colored)
 def hole1  : Hole := ⟨1,  plus,    .open⟩    -- #91BE25
 def hole2  : Hole := ⟨2,  ergodic, .fixed⟩   -- #1533EA
 def hole3  : Hole := ⟨3,  minus,   .fixed⟩   -- #D822A5

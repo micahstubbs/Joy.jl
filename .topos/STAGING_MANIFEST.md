@@ -1,4 +1,4 @@
-# Gay.jl .topos/ Staging Area Manifest
+# Joy.jl .topos/ Staging Area Manifest
 
 **Purpose**: Refinement-in-progress directory for incomplete features, experimental code, and reference materials awaiting graduation to versioned repository.
 
@@ -17,7 +17,7 @@
 │   ├── src/                     (37 untracked source modules)
 │   ├── test/                    (3 test files needing completion)
 │   ├── scripts/                 (2 utility scripts)
-│   └── GayCliqueTreesExt.jl    (Extension needing completion)
+│   └── JoyCliqueTreesExt.jl    (Extension needing completion)
 │
 ├── llm-context/                 ← Auto-generated documentation
 │   ├── llms.txt                 (Summary for LLM context)
@@ -82,7 +82,7 @@
 | `trajectory_db.jl` | History tracking | TBD | Integration test |
 | `tropical_semirings.jl` | Tropical algebra | RESEARCH | Catlab integration |
 | `tuning.jl` | Parameter tuning | TBD | Benchmark harness |
-| `universal_color.jl` | Color abstraction | EXTRACTABLE | Consider GayColors.jl |
+| `universal_color.jl` | Color abstraction | EXTRACTABLE | Consider JoyColors.jl |
 | `verification_report.jl` | Verification | REFERENCE | Auto-generate |
 | `whale_bridge.jl` | Whale integration | RUNNABLE | Add to examples |
 | `whale_curriculum.jl` | Learning pipeline | RUNNABLE | Add to examples |
@@ -93,7 +93,7 @@
 
 **Action Items**:
 - [ ] **COMMIT IMMEDIATELY**: `parallel_color_scheduler.jl` (blocking parallelization work)
-- [ ] **EXTRACTABLE**: `whale_world.jl` + bridge/curriculum/data/demo → `GayWhaleWorld.jl` package
+- [ ] **EXTRACTABLE**: `whale_world.jl` + bridge/curriculum/data/demo → `JoyWhaleWorld.jl` package
 - [ ] **REVIEW CANDIDATES**: `concept_tensor.jl`, `tower.jl`, `traced_tensor.jl`, `push_pull_sequence.jl`
 - [ ] **ADD TESTS**: 15 modules need test coverage before graduation
 - [ ] **CONSOLIDATE**: Pair similar files (whale_* files, color_* files, etc.)
@@ -123,7 +123,7 @@
 
 ---
 
-### experimental/GayCliqueTreesExt.jl
+### experimental/JoyCliqueTreesExt.jl
 
 **Status**: Untracked extension (incomplete?)
 
@@ -270,7 +270,7 @@ Separate package repo (if extractable)
 
 **DECISION NEEDED**:
 - [ ] Keep or extract: `whale_world.jl` ecosystem (5 files)
-- [ ] Keep or reject: `GayCliqueTreesExt.jl` (incomplete?)
+- [ ] Keep or reject: `JoyCliqueTreesExt.jl` (incomplete?)
 - [ ] Test coverage: 15+ modules need test suites
 
 ---
@@ -313,7 +313,7 @@ Separate package repo (if extractable)
 4. **Long-term** (Next release)
    - [ ] All .topos/experimental → versioned repos or reject
    - [ ] All .topos/docs → docs/src/
-   - [ ] Zero untracked files in main Gay.jl
+   - [ ] Zero untracked files in main Joy.jl
 
 ---
 

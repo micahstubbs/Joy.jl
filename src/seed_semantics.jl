@@ -1,10 +1,10 @@
 # Auto-generated stub for seed_semantics.jl
 module SeedSemantics
 
-export GaySeed, SeedDictionary, ChromaticMessage, seed_color, seed_fingerprint, register_seed!, lookup_seed, derangeable_transmit, confusion_distance, perceive_as_original, OneTimePad, otp_encrypt, otp_decrypt, verify_otp_integrity, SeedConversation, exchange!, conversation_entropy, CANONICAL_SEEDS, world_seed_semantics
+export JoySeed, SeedDictionary, ChromaticMessage, seed_color, seed_fingerprint, register_seed!, lookup_seed, derangeable_transmit, confusion_distance, perceive_as_original, OneTimePad, otp_encrypt, otp_decrypt, verify_otp_integrity, SeedConversation, exchange!, conversation_entropy, CANONICAL_SEEDS, world_seed_semantics
 
 # Stub definitions
-struct GaySeed end
+struct JoySeed end
 struct SeedDictionary end
 struct ChromaticMessage end
 seed_color(args...; kwargs...) = nothing

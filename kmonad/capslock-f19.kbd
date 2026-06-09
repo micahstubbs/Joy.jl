@@ -18,18 +18,18 @@
   ;; macOS configuration
   input  (iokit-name)
   output (kext)
-  
+
   ;; Linux configuration (uncomment and adjust for your keyboard)
   ;; input  (device-file "/dev/input/by-id/YOUR-KEYBOARD-HERE")
   ;; output (uinput-sink "KMonad F19")
-  
+
   ;; Windows configuration (uncomment for Windows)
   ;; input  (low-level-hook)
   ;; output (send-event-sink)
-  
+
   ;; Allow unmapped keys to pass through
   fallthrough true
-  
+
   ;; Don't allow shell commands (security)
   allow-cmd false
 )
@@ -60,11 +60,11 @@
 ;; (defalias
 ;;   ;; Tap = Escape, Hold = Hyper (all modifiers)
 ;;   hyper (tap-hold-next-release 200 esc (around lctl (around lsft (around lalt lmet))))
-;;   
+;;
 ;;   ;; Or just F19 on tap, Hyper on hold
 ;;   f19h  (tap-hold-next-release 200 f19 (around lctl (around lsft (around lalt lmet))))
 ;; )
-;; 
+;;
 ;; (deflayer hyper-layer
 ;;   @hyper
 ;; )
@@ -85,7 +85,7 @@
 ;;   lsft z    x    c    v    b    n    m    ,    .    /    rsft
 ;;   fn   lctl lalt lmet           spc            rmet ralt
 ;; )
-;; 
+;;
 ;; (deflayer default
 ;;   esc  f1   f2   f3   f4   f5   f6   f7   f8   f9   f10  f11  f12
 ;;   grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc

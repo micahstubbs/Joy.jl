@@ -2,18 +2,18 @@
 #
 # Run with: julia --project=. -t auto examples/benchmark_parallel.jl
 
-using Gay
+using Joy
 using Chairmarks
 using OhMyThreads: tmap, tforeach
 
 println("═══════════════════════════════════════════════════════════════════════")
-println("  Gay.jl Parallel Color Generation Benchmark")
+println("  Joy.jl Parallel Color Generation Benchmark")
 println("  Threads: $(Threads.nthreads())")
 println("═══════════════════════════════════════════════════════════════════════")
 println()
 
 # Warmup
-gay_seed!(42)
+joy_seed!(42)
 _ = [color_at(i) for i in 1:10]
 _ = tmap(i -> color_at(i), 1:10)
 
@@ -28,27 +28,27 @@ for n in SIZES
     println("─────────────────────────────────────────────────────────────────────────")
     println("  n = $n colors")
     println("─────────────────────────────────────────────────────────────────────────")
-    
+
     # Sequential: comprehension
     print("  Sequential (comprehension):  ")
     b_seq = @b [color_at(i; seed=SEED) for i in 1:$n]
     println(b_seq)
-    
+
     # Sequential: map
     print("  Sequential (map):            ")
     b_map = @b map(i -> color_at(i; seed=SEED), 1:$n)
     println(b_map)
-    
+
     # Parallel: tmap (OhMyThreads)
     print("  Parallel (tmap):             ")
     b_par = @b tmap(i -> color_at(i; seed=SEED), 1:$n)
     println(b_par)
-    
+
     # Parallel: parallel_palette API
     print("  Parallel (parallel_palette): ")
     b_api = @b parallel_palette($n; seed=SEED)
     println(b_api)
-    
+
     # Calculate speedup
     seq_time = b_seq.time
     par_time = b_par.time
@@ -96,9 +96,9 @@ println()
 
 for n in [6, 12, 24]
     print("  next_palette($n): ")
-    gay_seed!(SEED)
+    joy_seed!(SEED)
     b = @b begin
-        gay_seed!(SEED)
+        joy_seed!(SEED)
         next_palette($n, SRGB())
     end
     println(b)

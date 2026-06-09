@@ -32,7 +32,7 @@ export QuiverRepresentation, indecomposables
 export NarrativeQuiver, NARRATIVE_A3
 export pluck!, measure_path, entangle_arrows
 export ADE_TYPE, gabriel_check, dynkin_diagram
-export demo_quantum_quiver
+export world_quantum_quiver
 
 # ═══════════════════════════════════════════════════════════════════════════
 # QUIVER STRUCTURE
@@ -78,7 +78,7 @@ target(a::QuiverArrow) = a.target
 # ═══════════════════════════════════════════════════════════════════════════
 
 const SUBJECT = QuiverVertex(1, :Subject)
-const PROCESS = QuiverVertex(2, :Process)  
+const PROCESS = QuiverVertex(2, :Process)
 const OBJECT = QuiverVertex(3, :Object)
 
 # The 6 canonical arrows (matching 3! permutations)
@@ -116,7 +116,7 @@ A quantum arrow: superposition of classical arrows.
 struct QuantumArrow
     amplitudes::Vector{ComplexF64}
     arrows::Vector{QuiverArrow}
-    
+
     function QuantumArrow(amps::Vector{ComplexF64}, arrows::Vector{QuiverArrow})
         length(amps) == length(arrows) || error("Amplitude/arrow count mismatch")
         # Normalize
@@ -147,10 +147,10 @@ function measure!(qa::QuantumArrow)
     probs = abs2.(qa.amplitudes)
     cumprobs = cumsum(probs)
     r = rand()
-    
+
     idx = findfirst(p -> r <= p, cumprobs)
     idx = isnothing(idx) ? length(probs) : idx
-    
+
     (qa.arrows[idx], probs[idx])
 end
 
@@ -160,14 +160,14 @@ Entangle two quantum arrows (tensor product).
 function entangle(a::QuantumArrow, b::QuantumArrow)
     new_amps = ComplexF64[]
     new_arrows = Tuple{QuiverArrow, QuiverArrow}[]
-    
+
     for (αi, ai) in zip(a.amplitudes, a.arrows)
         for (βj, bj) in zip(b.amplitudes, b.arrows)
             push!(new_amps, αi * βj)
             push!(new_arrows, (ai, bj))
         end
     end
-    
+
     (amplitudes=new_amps, pairs=new_arrows)
 end
 
@@ -187,13 +187,13 @@ end
 
 function QuiverPath(arrows::Vector{QuiverArrow})
     isempty(arrows) && error("Use trivial_path for empty paths")
-    
+
     # Check composability
     for i in 1:(length(arrows)-1)
-        target(arrows[i]) == source(arrows[i+1]) || 
+        target(arrows[i]) == source(arrows[i+1]) ||
             error("Arrows not composable: $(arrows[i].label) → $(arrows[i+1].label)")
     end
-    
+
     QuiverPath(arrows, source(arrows[1]), target(arrows[end]))
 end
 
@@ -217,7 +217,7 @@ Compose two paths (if composable).
 """
 function compose(p1::QuiverPath, p2::QuiverPath)
     p1.stop == p2.start || return nothing  # Not composable
-    
+
     if isempty(p1.arrows)
         return p2
     elseif isempty(p2.arrows)
@@ -248,7 +248,7 @@ end
 
 function Base.:*(a::PathAlgebraElement, b::PathAlgebraElement)
     result = Dict{QuiverPath, ComplexF64}()
-    
+
     for (p1, c1) in a.coeffs
         for (p2, c2) in b.coeffs
             composed = compose(p1, p2)
@@ -257,7 +257,7 @@ function Base.:*(a::PathAlgebraElement, b::PathAlgebraElement)
             end
         end
     end
-    
+
     PathAlgebraElement(result)
 end
 
@@ -267,7 +267,7 @@ A quantum path: superposition of classical paths.
 struct QuantumPath
     amplitudes::Vector{ComplexF64}
     paths::Vector{QuiverPath}
-    
+
     function QuantumPath(amps::Vector{ComplexF64}, paths::Vector{QuiverPath})
         norm = sqrt(sum(abs2, amps))
         norm > 0 ? new(amps ./ norm, paths) : new(amps, paths)
@@ -285,10 +285,10 @@ function measure_path(qp::QuantumPath)
     probs = abs2.(qp.amplitudes)
     cumprobs = cumsum(probs)
     r = rand()
-    
+
     idx = findfirst(p -> r <= p, cumprobs)
     idx = isnothing(idx) ? length(probs) : idx
-    
+
     (qp.paths[idx], probs[idx])
 end
 
@@ -320,53 +320,53 @@ Gabriel's theorem guarantees these are ALL indecomposables.
 """
 function indecomposables(Q::Quiver=LINEAR_A3)
     length(Q.vertices) == 3 || error("Only implemented for A₃")
-    
+
     S = Q.vertices[1]
     P = Q.vertices[2]
     O = Q.vertices[3]
-    
+
     a1 = Q.arrows[1]  # S → P
     a2 = Q.arrows[2]  # P → O
-    
+
     reps = QuiverRepresentation[]
-    
+
     # Simple representations: S, P, O
     # S: (1,0,0)
     push!(reps, QuiverRepresentation(Q,
         Dict(S => 1, P => 0, O => 0),
         Dict(a1 => zeros(0,1), a2 => zeros(0,0))
     ))
-    
+
     # P: (0,1,0)
     push!(reps, QuiverRepresentation(Q,
         Dict(S => 0, P => 1, O => 0),
         Dict(a1 => zeros(1,0), a2 => zeros(0,1))
     ))
-    
+
     # O: (0,0,1)
     push!(reps, QuiverRepresentation(Q,
         Dict(S => 0, P => 0, O => 1),
         Dict(a1 => zeros(0,0), a2 => zeros(1,0))
     ))
-    
+
     # SP: (1,1,0) with id: V_S → V_P
     push!(reps, QuiverRepresentation(Q,
         Dict(S => 1, P => 1, O => 0),
         Dict(a1 => [1.0+0.0im;;], a2 => zeros(0,1))
     ))
-    
+
     # PO: (0,1,1) with id: V_P → V_O
     push!(reps, QuiverRepresentation(Q,
         Dict(S => 0, P => 1, O => 1),
         Dict(a1 => zeros(1,0), a2 => [1.0+0.0im;;])
     ))
-    
+
     # SPO: (1,1,1) with id at both arrows
     push!(reps, QuiverRepresentation(Q,
         Dict(S => 1, P => 1, O => 1),
         Dict(a1 => [1.0+0.0im;;], a2 => [1.0+0.0im;;])
     ))
-    
+
     reps
 end
 
@@ -389,7 +389,7 @@ Uses Gabriel's theorem: finite type ⟺ underlying graph is Dynkin.
 """
 function gabriel_check(Q::Quiver)
     n = length(Q.vertices)
-    
+
     # Build adjacency matrix (ignoring arrow directions)
     adj = zeros(Int, n, n)
     for arrow in Q.arrows
@@ -398,37 +398,37 @@ function gabriel_check(Q::Quiver)
         adj[i,j] = 1
         adj[j,i] = 1  # Undirected for Dynkin classification
     end
-    
+
     # Count edges
     num_edges = sum(adj) ÷ 2
-    
+
     # Check for cycles (finite type requires tree + no multi-edges)
     if num_edges >= n
         return (type=NOT_ADE, reason="Contains cycle")
     end
-    
+
     # Check degree sequence
     degrees = vec(sum(adj, dims=2))
     max_degree = maximum(degrees)
-    
+
     if max_degree > 3
         return (type=NOT_ADE, reason="Vertex with degree > 3")
     end
-    
+
     # A_n: linear (all degrees ≤ 2)
     if max_degree <= 2
         return (type=A_n, reason="Linear graph (A_$n)")
     end
-    
+
     # D_n or E_n: has exactly one vertex of degree 3
     branch_count = count(d -> d == 3, degrees)
-    
+
     if branch_count == 1
         # Find branch lengths
         branch_vertex = findfirst(d -> d == 3, degrees)
         # Count lengths of 3 branches
         # ... (simplified: just check E conditions)
-        
+
         if n == 6
             return (type=E_6, reason="E₆ configuration")
         elseif n == 7
@@ -439,7 +439,7 @@ function gabriel_check(Q::Quiver)
             return (type=D_n, reason="D_$n configuration")
         end
     end
-    
+
     (type=NOT_ADE, reason="Unknown configuration")
 end
 
@@ -449,7 +449,7 @@ Generate ASCII Dynkin diagram for a quiver.
 function dynkin_diagram(Q::Quiver)
     classification = gabriel_check(Q)
     n = length(Q.vertices)
-    
+
     if classification.type == A_n
         # A_n: o—o—o—...—o
         nodes = ["○" for _ in 1:n]
@@ -485,16 +485,16 @@ function pluck!(qa::QuantumArrow, quiver::Quiver; max_length::Int=3)
     # Start with the quantum arrow as a length-1 path
     initial_paths = [QuiverPath([a]) for a in qa.arrows]
     qp = QuantumPath(qa.amplitudes, initial_paths)
-    
+
     # Extend paths probabilistically
     for _ in 2:max_length
         new_paths = QuiverPath[]
         new_amps = ComplexF64[]
-        
+
         for (amp, path) in zip(qp.amplitudes, qp.paths)
             # Find arrows that can extend this path
             extendable = [a for a in quiver.arrows if source(a) == path.stop]
-            
+
             if isempty(extendable)
                 # Path terminates
                 push!(new_paths, path)
@@ -509,10 +509,10 @@ function pluck!(qa::QuantumArrow, quiver::Quiver; max_length::Int=3)
                 end
             end
         end
-        
+
         qp = QuantumPath(new_amps, new_paths)
     end
-    
+
     qp
 end
 
@@ -523,11 +523,11 @@ function entangle_arrows(a1::QuiverArrow, a2::QuiverArrow)
     # |Φ⁺⟩ = (|00⟩ + |11⟩)/√2 analog for arrows
     qa1 = QuantumArrow(a1)
     qa2 = QuantumArrow(a2)
-    
+
     # Create entangled pair
     amps = [1/sqrt(2) + 0.0im, 1/sqrt(2) + 0.0im]
     pairs = [(a1, a1), (a2, a2)]  # Correlated
-    
+
     (amplitudes=amps, pairs=pairs, state=:bell_phi_plus)
 end
 
@@ -535,12 +535,12 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════
 
-function demo_quantum_quiver()
+function world_quantum_quiver()
     println("═══════════════════════════════════════════════════════════════")
     println("  QUANTUM QUIVER: Superposition over Path Algebras")
     println("═══════════════════════════════════════════════════════════════")
     println()
-    
+
     # The narrative quiver
     println("NARRATIVE QUIVER (A₃ type with bidirectional arrows):")
     println("  Vertices: Subject, Process, Object")
@@ -549,14 +549,14 @@ function demo_quantum_quiver()
         println("    $(a.source.label) —[$(a.label)]→ $(a.target.label)")
     end
     println()
-    
+
     # Gabriel's theorem
     println("GABRIEL'S THEOREM CHECK:")
     result = gabriel_check(LINEAR_A3)
     println("  Linear A₃: $(result.type) — $(result.reason)")
     println("  Dynkin diagram: $(dynkin_diagram(LINEAR_A3))")
     println()
-    
+
     # Indecomposable representations
     println("INDECOMPOSABLE REPRESENTATIONS (6 total, matching 3!):")
     indecs = indecomposables(LINEAR_A3)
@@ -567,17 +567,17 @@ function demo_quantum_quiver()
         println("  $i. $(join(active, "")) — dimension vector $(dv)")
     end
     println()
-    
+
     # Quantum arrow
     println("QUANTUM ARROW (superposition of observe | initiate):")
     qa = superpose(QuantumArrow(OBSERVE), QuantumArrow(INITIATE))
     println("  Amplitudes: $(round.(qa.amplitudes, digits=3))")
     println("  Arrows: $([(a.label) for a in qa.arrows])")
-    
+
     collapsed, prob = measure!(qa)
     println("  Measured: $(collapsed.label) (p = $(round(prob, digits=3)))")
     println()
-    
+
     # Pluck the quiver
     println("PLUCK THE QUANTUM QUIVER:")
     qa2 = QuantumArrow(INITIATE)
@@ -588,14 +588,14 @@ function demo_quantum_quiver()
         println("    $(path) — |amp|² = $(round(abs2(amp), digits=3))")
     end
     println()
-    
+
     # Entanglement
     println("ENTANGLED ARROWS (Bell state):")
     bell = entangle_arrows(OBSERVE, AFFECT)
     println("  |Φ⁺⟩ = (|observe,observe⟩ + |affect,affect⟩)/√2")
     println("  State: $(bell.state)")
     println()
-    
+
     # Path algebra
     println("PATH ALGEBRA MULTIPLICATION:")
     p1 = QuiverPath([INITIATE])
@@ -603,7 +603,7 @@ function demo_quantum_quiver()
     composed = compose(p1, p2)
     println("  $(p1) ∘ $(p2) = $(composed)")
     println()
-    
+
     println("═══════════════════════════════════════════════════════════════")
     println("  \"A quiver is a category freely generated by a graph.\"")
     println("  — The arrows vibrate in superposition until observed")

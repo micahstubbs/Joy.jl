@@ -1,6 +1,6 @@
 # Sky Models (Comrade.jl-style)
 
-Gay.jl includes a Comrade.jl-inspired sky model system for creating colored S-expressions that represent VLBI (Very Long Baseline Interferometry) sky models.
+Joy.jl includes a Comrade.jl-inspired sky model system for creating colored S-expressions that represent VLBI (Very Long Baseline Interferometry) sky models.
 
 This is inspired by [Comrade.jl](https://github.com/ptiede/Comrade.jl), the Julia package used by the Event Horizon Telescope collaboration for black hole imaging.
 
@@ -79,9 +79,9 @@ I(x,y) = 1 if sqrt(x^2 + y^2) < R, else 0
 ### M87* Style Model
 
 ```julia
-using Gay
+using Joy
 
-gay_seed!(2017)
+joy_seed!(2017)
 
 # Ring + central gaussian (like Event Horizon Telescope M87* image)
 ring = comrade_ring(0.8, 0.15)
@@ -94,7 +94,7 @@ comrade_show(m87)
 ### Sgr A* Style Model
 
 ```julia
-gay_seed!(2022)
+joy_seed!(2022)
 
 # Asymmetric crescent (like Sagittarius A*)
 crescent = comrade_crescent(0.8, 0.4, 0.2)
@@ -107,7 +107,7 @@ comrade_show(sgra)
 ### Multi-Ring Structure
 
 ```julia
-gay_seed!(1069)
+joy_seed!(1069)
 
 # Multiple concentric rings (photon ring orbits)
 model = comrade_ring(0.5, 0.1)

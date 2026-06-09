@@ -4,7 +4,7 @@ EditURL = "../literate/comrade_sky_models.jl"
 
 # Comrade.jl-Style Sky Models
 
-Gay.jl includes a **colored S-expression DSL** inspired by
+Joy.jl includes a **colored S-expression DSL** inspired by
 [Comrade.jl](https://github.com/ptiede/Comrade.jl), the Event Horizon
 Telescope's VLBI imaging package.
 
@@ -16,27 +16,27 @@ and radio astronomy models.
 
 Comrade.jl uses [Pigeons.jl](https://pigeons.run) for Bayesian inference.
 Pigeons uses SplittableRandoms.jl for reproducible MCMC chains.
-Gay.jl uses the same SplittableRandoms pattern for reproducible colors!
+Joy.jl uses the same SplittableRandoms pattern for reproducible colors!
 
 ```
 Comrade.jl (EHT imaging)
     └── Pigeons.jl (parallel tempering)
           └── SplittableRandoms.jl
-                └── Gay.jl (deterministic colors)
+                └── Joy.jl (deterministic colors)
 ```
 
 ## Setup
 
 ````@example comrade_sky_models
-using Gay
+using Joy
 ````
 
 ## Sky Model Primitives
 
-Gay.jl provides primitives matching VLBISkyModels.jl:
+Joy.jl provides primitives matching VLBISkyModels.jl:
 
 ````@example comrade_sky_models
-gay_seed!(2017)  # EHT M87* observation year
+joy_seed!(2017)  # EHT M87* observation year
 ````
 
 ### Ring
@@ -76,7 +76,7 @@ println("Crescent: ", sky_show(crescent))
 Combine primitives with `sky_add` — like Comrade's `+` operator:
 
 ````@example comrade_sky_models
-gay_seed!(2017)
+joy_seed!(2017)
 
 m87_model = sky_add(
     comrade_ring(1.0, 0.3),
@@ -92,7 +92,7 @@ comrade_show(m87_model)
 ### Sgr A* Style (Galactic Center)
 
 ````@example comrade_sky_models
-gay_seed!(2022)  # Sgr A* observation year
+joy_seed!(2022)  # Sgr A* observation year
 
 sgra_model = sky_add(
     comrade_crescent(1.2, 0.6, 0.3),
@@ -106,7 +106,7 @@ comrade_show(sgra_model)
 ### Multi-Ring Structure
 
 ````@example comrade_sky_models
-gay_seed!(42069)
+joy_seed!(42069)
 
 rings_model = sky_add(
     comrade_ring(0.6, 0.2),
@@ -131,19 +131,19 @@ This makes complex model compositions visually parseable:
 ```
 
 The colors are determined by:
-1. The seed (`gay_seed!`)
+1. The seed (`joy_seed!`)
 2. The order of primitive creation
 3. The splittable RNG state
 
 ## Using the Model Builder
 
 ````@example comrade_sky_models
-gay_seed!(1337)
+joy_seed!(1337)
 model_m87 = comrade_model(seed=1337, style=:m87)
 println("\n=== Built-in M87 Model ===")
 comrade_show(model_m87)
 
-gay_seed!(1337)
+joy_seed!(1337)
 model_sgra = comrade_model(seed=1337, style=:sgra)
 println("\n=== Built-in Sgr A* Model ===")
 comrade_show(model_sgra)
@@ -154,7 +154,7 @@ comrade_show(model_sgra)
 Apply Comrade-style modifiers:
 
 ````@example comrade_sky_models
-gay_seed!(42)
+joy_seed!(42)
 base = sky_add(
     comrade_ring(1.0, 0.25),
     comrade_gaussian(0.3)
@@ -215,7 +215,7 @@ All 1000 models are reproducible — same seeds give same models!
 
 The primitives map to actual VLBISkyModels.jl types:
 
-| Gay.jl | VLBISkyModels.jl | Physical Meaning |
+| Joy.jl | VLBISkyModels.jl | Physical Meaning |
 |--------|------------------|------------------|
 | `Ring` | `MRing` convolved | Photon ring |
 | `Gaussian` | `Gaussian` | Jet base, central emission |

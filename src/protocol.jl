@@ -1,5 +1,5 @@
 # Universal Color View Protocol
-# Trait-based interface for any system to integrate Gay.jl deterministic colors
+# Trait-based interface for any system to integrate Joy.jl deterministic colors
 
 using Colors: RGB, HSL
 
@@ -72,17 +72,17 @@ Implement `color_seed(x::T)::UInt64` to return the seed.
 abstract type HasColorSeed end
 
 """
-    colorize(x, seed::UInt64=GAY_SEED) -> RGB{Float32}
+    colorize(x, seed::UInt64=JOY_SEED) -> RGB{Float32}
 
 Get a deterministic color for any object. Default implementation uses hash.
 Override for domain-specific coloring strategies.
 """
-function colorize(x, seed::UInt64=GAY_SEED)
+function colorize(x, seed::UInt64=JOY_SEED)
     idx = UInt64(hash(x))
     return hash_color_rgb(idx, seed)
 end
 
-function colorize(x::Integer, seed::UInt64=GAY_SEED)
+function colorize(x::Integer, seed::UInt64=JOY_SEED)
     return hash_color_rgb(UInt64(x), seed)
 end
 
@@ -106,12 +106,12 @@ Each element gets a deterministic color based on its index.
 # Example
 ```julia
 items = ["apple", "banana", "cherry"]
-for (item, color, idx) in ColorView(items, GAY_SEED)
+for (item, color, idx) in ColorView(items, JOY_SEED)
     println("\$item is colored \$(color)")
 end
 
 # Random access with color
-cv = ColorView(items, GAY_SEED)
+cv = ColorView(items, JOY_SEED)
 item, color = cv[2]  # ("banana", RGB{Float32}(...))
 ```
 """
@@ -120,7 +120,7 @@ struct ColorView{T}
     seed::UInt64
 end
 
-ColorView(data) = ColorView(data, GAY_SEED)
+ColorView(data) = ColorView(data, JOY_SEED)
 
 Base.length(cv::ColorView) = length(cv.data)
 
@@ -168,14 +168,14 @@ end
 @colorable Point
 
 p = Point(1.0, 2.0)
-c = colorize(p, GAY_SEED)  # Deterministic color from field hash
+c = colorize(p, JOY_SEED)  # Deterministic color from field hash
 ```
 """
 macro colorable(T)
     quote
-        function Gay.colorize(x::$(esc(T)), seed::UInt64=Gay.GAY_SEED)
+        function Joy.colorize(x::$(esc(T)), seed::UInt64=Joy.JOY_SEED)
             field_hash = hash(x)
-            Gay.hash_color_rgb(UInt64(field_hash & typemax(Int64)), seed)
+            Joy.hash_color_rgb(UInt64(field_hash & typemax(Int64)), seed)
         end
     end
 end
@@ -192,7 +192,7 @@ A colored view of an N-dimensional array. Each element index maps to a color.
 # Example
 ```julia
 A = rand(10, 10)
-cv = ColoredView(A, GAY_SEED)
+cv = ColoredView(A, JOY_SEED)
 cv[3, 5]  # Returns (value, color) tuple
 ```
 """
@@ -201,7 +201,7 @@ struct ColoredView{T,N} <: AbstractArray{Tuple{T,RGB{Float32}},N}
     seed::UInt64
 end
 
-ColoredView(data::AbstractArray) = ColoredView(data, GAY_SEED)
+ColoredView(data::AbstractArray) = ColoredView(data, JOY_SEED)
 
 Base.size(cv::ColoredView) = size(cv.data)
 
@@ -244,20 +244,20 @@ function spi_verify(f::Function, args...; n_trials::Int=100)
 end
 
 """
-    parallel_spi_verify(f::Function, items::AbstractVector, seed::UInt64; 
+    parallel_spi_verify(f::Function, items::AbstractVector, seed::UInt64;
                         n_threads::Int=Threads.nthreads()) -> NamedTuple
 
 Verify SPI holds under parallel execution.
 Compares fingerprints from parallel vs sequential coloring.
 """
-function parallel_spi_verify(f::Function, items::AbstractVector, seed::UInt64; 
+function parallel_spi_verify(f::Function, items::AbstractVector, seed::UInt64;
                               n_threads::Int=Threads.nthreads())
     n = length(items)
-    
+
     # Parallel coloring
     parallel_colors = Vector{RGB{Float32}}(undef, n)
     chunk_size = cld(n, n_threads)
-    
+
     Threads.@threads for tid in 1:n_threads
         start_idx = (tid - 1) * chunk_size + 1
         end_idx = min(tid * chunk_size, n)
@@ -265,13 +265,13 @@ function parallel_spi_verify(f::Function, items::AbstractVector, seed::UInt64;
             parallel_colors[i] = f(items[i], seed)
         end
     end
-    
+
     parallel_fp = color_fingerprint(parallel_colors)
-    
+
     # Sequential coloring
     sequential_colors = [f(item, seed) for item in items]
     sequential_fp = color_fingerprint(sequential_colors)
-    
+
     (spi_verified = parallel_fp == sequential_fp,
      parallel_fingerprint = parallel_fp,
      sequential_fingerprint = sequential_fp,

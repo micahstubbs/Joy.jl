@@ -1,20 +1,20 @@
-# GAY JEPSEN: Fault-Injection Verification Spec
+# JOY JEPSEN: Fault-Injection Verification Spec
 # Tests SPI invariance under adversarial conditions for all .topos formats
 
 [metadata]
-name = "gay_jepsen"
+name = "joy_jepsen"
 version = "0.1.0"
 spec_version = "2024.1"
-implementation = "src/gay_jepsen.jl"
+implementation = "src/joy_jepsen.jl"
 
 [module]
-julia_module = "GayJepsen"
+julia_module = "JoyJepsen"
 exports = [
     "HyperbolicBulk", "ReafferentState", "BulkBoundary",
     "GaloisGadget", "GaloisConnection", "RxEmissionGadget",
-    "FaultType", "FaultInjector", "GayJepsenTest", "TestResult",
-    "ParaParaGayState", "ParaParaGaySharp", "ParaAlignment",
-    "verify_spi_under_faults", "para_para_lift", "optimal_gay_seeds"
+    "FaultType", "FaultInjector", "JoyJepsenTest", "TestResult",
+    "ParaParaJoyState", "ParaParaJoySharp", "ParaAlignment",
+    "verify_spi_under_faults", "para_para_lift", "optimal_joy_seeds"
 ]
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -32,7 +32,7 @@ inscrutability = 1  # Low: visible in output
 
 [[faults.types]]
 name = "TritFlip"
-description = "Flip trits in balanced ternary representation (gayzip attack)"
+description = "Flip trits in balanced ternary representation (joyzip attack)"
 target = "ternary_encoding"
 inscrutability = 2  # Medium: harder to detect
 
@@ -99,14 +99,14 @@ rank = 4
 name = "checkerboard_interleave"
 bits_hidden = 32
 description = "Parity hides causal order in parallel execution"
-implementation = "ParaParaGayState"
+implementation = "ParaParaJoyState"
 
 [[inscrutability.levels]]
 rank = 5
 name = "xor_masked_backpressure"
 bits_hidden = 24
 description = "Flow direction encoded in color"
-implementation = "chromatic_flow in gayzip"
+implementation = "chromatic_flow in joyzip"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # SEMANTIC RUNTIMES FOR FIXED POINT SEARCH
@@ -123,7 +123,7 @@ metric = "bits_preserved"
 
 [[semantic_runtimes.runtime]]
 name = "UmweltSaturation"
-description = "Phenomenal closure: Para(Para(Gay)) saturates color space"
+description = "Phenomenal closure: Para(Para(Joy)) saturates color space"
 function = "find_fixed_points_umwelt"
 optimal_seed = 1069
 metric = "closure"
@@ -143,14 +143,14 @@ metric = "bits_restored"
 
 [[canonical_seeds.seed]]
 value = 1069
-name = "GAY_SEED"
+name = "JOY_SEED"
 properties = ["tikkun_optimal", "umwelt_closure", "semiotic_convergence"]
 bits_restored = 64
 closure = 0.0
 
 [[canonical_seeds.seed]]
 value = 69
-name = "GAY_69"
+name = "JOY_69"
 properties = ["para_alignment_optimal", "color_distance_zero"]
 color_distance = 0.0
 quality = 1.0
@@ -162,10 +162,10 @@ quality = 1.0
 [format_tests]
 
 [[format_tests.test]]
-format = "gayzip"
+format = "joyzip"
 faults = ["TritFlip", "ChannelReorder", "TimingPerturb"]
 spi_required = true
-description = "Verify gayzip compression maintains SPI under ternary attacks"
+description = "Verify joyzip compression maintains SPI under ternary attacks"
 
 [[format_tests.test]]
 format = "jpeg3000"
@@ -187,20 +187,20 @@ description = "Verify nilfs3 transaction coloring survives partition"
 
 [[commands.command]]
 name = "verify_all"
-julia = "GayJepsen.verify_spi_under_faults()"
+julia = "JoyJepsen.verify_spi_under_faults()"
 description = "Run all SPI verification tests"
 
 [[commands.command]]
 name = "demo"
-julia = "GayJepsen.demo_gay_jepsen()"
+julia = "JoyJepsen.demo_joy_jepsen()"
 description = "Run demo showing all components"
 
 [[commands.command]]
 name = "find_optimal"
-julia = "GayJepsen.demo_optimal_fixed_points()"
+julia = "JoyJepsen.demo_optimal_fixed_points()"
 description = "Search for optimal fixed points across all semantic runtimes"
 
 [[commands.command]]
 name = "para_align"
-julia = "GayJepsen.para_para_lift(UInt64(69))"
-description = "Check Para(Para(Gay)) ↔ Para(Para(Gay#)) alignment"
+julia = "JoyJepsen.para_para_lift(UInt64(69))"
+description = "Check Para(Para(Joy)) ↔ Para(Para(Joy#)) alignment"

@@ -4,14 +4,14 @@
 Evolution of meaning through chromatic communication.
 
 Framework:
-- Alice and Bob exchange colored messages derived from gay_seeds
+- Alice and Bob exchange colored messages derived from joy_seeds
 - Derangeable confusion: colors hide their origins (semantic noise)
 - One-time pad: deterministic colors as encryption keys
-- Catalog: Optimal gay_seeds by semantic property
+- Catalog: Optimal joy_seeds by semantic property
 
 Theory:
 - Color as fundamental semantic unit
-- gay_seed determines meaning deterministically
+- joy_seed determines meaning deterministically
 - Communication preserves or obscures seed information
 - Evolution: colors converge to or diverge from origin seeds
 """
@@ -24,22 +24,22 @@ export
     # Semantic types
     ChromaticMessage,
     SemanticColor,
-    GaySeedCatalog,
-    
+    JoySeedCatalog,
+
     # Agents
     ChromaticAgent,
-    
+
     # Communication
     alice_encodes,
     bob_decodes,
     measure_semantic_drift,
     derange_color,
-    
+
     # Catalog building
     create_seed_catalog,
     classify_seed_semantics,
     find_optimal_seeds,
-    
+
     # OTP verification
     build_otp_pad,
     verify_otp_integrity
@@ -92,12 +92,12 @@ struct SemanticColor
     color::RGB{Float64}
     origin_seed::UInt64
     semantic_meaning::String  # Human-readable interpretation
-    
+
     # Semantic properties
     entropy::Float64          # Randomness in channels
     saturation::Float64       # Color intensity
     hue_angle::Float64        # Position in color wheel
-    
+
     # Trace back to seed
     seed_distance::Float64    # Hamming distance from reconstructed seed
 end
@@ -115,21 +115,21 @@ end
 mutable struct ChromaticAgent
     name::String
     id::UInt64
-    
+
     # Private key (base seed)
     private_seed::UInt64
     private_color::RGB{Float64}
-    
+
     # Shared knowledge
     known_agents::Dict{String, UInt64}  # agent_name -> seed
     received_messages::Vector{ChromaticMessage}
-    
+
     # Learning state
     semantic_model::Dict{String, Float64}  # meaning -> frequency
 end
 
-"""Catalog of good gay seeds with semantic properties"""
-struct GaySeedCatalog
+"""Catalog of good joy seeds with semantic properties"""
+struct JoySeedCatalog
     seeds::Vector{UInt64}
     colors::Vector{RGB{Float64}}
     names::Vector{String}  # Semantic labels
@@ -179,10 +179,10 @@ function alice_encodes(
     message_seed::UInt64,
     bob_seed::UInt64
 )::RGB{Float64}
-    
+
     # Step 1: Base message color
     message_color = color_from_seed(message_seed)
-    
+
     # Step 2: Contextualization - blend with Bob's seed
     # (showing she knows who Bob is)
     bob_color = color_from_seed(bob_seed)
@@ -191,14 +191,14 @@ function alice_encodes(
         (message_color.g + bob_color.g) / 2,
         (message_color.b + bob_color.b) / 2
     )
-    
+
     # Step 3: Alice's signature (XOR with her private color)
     signed = RGB(
         blended.r ⊕ alice.private_color.r,
         blended.g ⊕ alice.private_color.g,
         blended.b ⊕ alice.private_color.b
     )
-    
+
     signed
 end
 
@@ -216,7 +216,7 @@ function bob_decodes(
     received_color::RGB{Float64},
     alice_seed::UInt64
 )::Tuple{RGB{Float64}, Float64}
-    
+
     # Step 1: Remove Alice's signature (using known alice_seed)
     alice_color = color_from_seed(alice_seed)
     unsigned = RGB(
@@ -224,7 +224,7 @@ function bob_decodes(
         received_color.g ⊕ alice_color.g,
         received_color.b ⊕ alice_color.b
     )
-    
+
     # Step 2: De-contextualize
     # (Remove his own seed to see Alice's message)
     decontextualized = RGB(
@@ -232,14 +232,14 @@ function bob_decodes(
         unsigned.g - bob.private_color.g,
         unsigned.b - bob.private_color.b
     )
-    
+
     # Clamp to valid range
     recovered = RGB(
         clamp(decontextualized.r, 0, 1),
         clamp(decontextualized.g, 0, 1),
         clamp(decontextualized.b, 0, 1)
     )
-    
+
     # Measure recovery quality (how close to original message)
     # Lower distance = better decoding
     distance = sqrt(
@@ -247,7 +247,7 @@ function bob_decodes(
         (unsigned.g - decontextualized.g)^2 +
         (unsigned.b - decontextualized.b)^2
     )
-    
+
     recovered, distance
 end
 
@@ -282,13 +282,13 @@ function derange_color(color::RGB{Float64}, strength::Float64=DERANGE_STRENGTH):
     noise_r = randn() * strength
     noise_g = randn() * strength
     noise_b = randn() * strength
-    
+
     deranged = RGB(
         clamp(color.r + noise_r, 0, 1),
         clamp(color.g + noise_g, 0, 1),
         clamp(color.b + noise_b, 0, 1)
     )
-    
+
     deranged
 end
 
@@ -301,7 +301,7 @@ Returns string describing the color and its properties.
 """
 function infer_semantic_meaning(color::RGB{Float64})::String
     brightness = (color.r + color.g + color.b) / 3
-    
+
     # Rough semantic interpretation based on channels
     if color.r > 0.7 && color.g < 0.3
         "RED: Intense, passionate, high-energy"
@@ -329,24 +329,24 @@ Compute semantic properties of a color derived from seed.
 """
 function analyze_color_semantics(seed::UInt64)::SemanticColor
     color = color_from_seed(seed)
-    
+
     # Entropy: how random/uniform are the channels?
     entropy = -sum([
         color.r > 0 ? color.r * log(color.r) : 0,
         color.g > 0 ? color.g * log(color.g) : 0,
         color.b > 0 ? color.b * log(color.b) : 0
     ])
-    
+
     # Saturation: how intense?
     saturation = maximum([color.r, color.g, color.b])
-    
+
     # Hue angle (simplified)
     hue_angle = atan(color.g, color.r) * 180 / π
-    
+
     # Seed distance: can we recover the seed?
     recovered = seed_from_color(color)
     seed_distance = Float64(count_ones(recovered ⊻ seed)) / 64
-    
+
     SemanticColor(
         color=color,
         origin_seed=seed,
@@ -359,7 +359,7 @@ function analyze_color_semantics(seed::UInt64)::SemanticColor
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# GOOD GAY SEED CATALOG
+# GOOD JOY SEED CATALOG
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
@@ -374,39 +374,39 @@ end
 """
     create_seed_catalog(num_seeds=256)
 
-Build a catalog of good gay seeds with semantic analysis.
+Build a catalog of good joy seeds with semantic analysis.
 
 Selects seeds with:
 - High entropy (good randomness)
 - Diverse hue angles (spread across color space)
 - Recoverable from color (good for OTP)
 """
-function create_seed_catalog(num_seeds::Int64=256)::GaySeedCatalog
+function create_seed_catalog(num_seeds::Int64=256)::JoySeedCatalog
     seeds = UInt64[]
     colors = RGB{Float64}[]
     names = String[]
     properties = Dict{String, Float64}[]
     entropy_scores = Float64[]
     reversibility_scores = Float64[]
-    
+
     # Generate candidate seeds
     for i in 0:(num_seeds*10-1)
         seed = UInt64(0xDEADBEEF) ⊻ UInt64(i)
         semantic = analyze_color_semantics(seed)
-        
+
         # Scoring heuristics
         entropy = semantic.entropy
         reversibility = 1.0 - semantic.seed_distance  # High = recoverable
-        
+
         push!(seeds, seed)
         push!(colors, semantic.color)
         push!(entropy_scores, entropy)
         push!(reversibility_scores, reversibility)
-        
+
         # Semantic name
         name = "$(semantic.semantic_meaning) (E=$(round(entropy; digits=2)), R=$(round(reversibility; digits=2)))"
         push!(names, name)
-        
+
         props = Dict(
             "entropy" => entropy,
             "saturation" => semantic.saturation,
@@ -415,12 +415,12 @@ function create_seed_catalog(num_seeds::Int64=256)::GaySeedCatalog
         )
         push!(properties, props)
     end
-    
+
     # Select best seeds (high entropy + reversible)
     scores = entropy_scores .* reversibility_scores
     best_indices = sortperm(scores; rev=true)[1:num_seeds]
-    
-    GaySeedCatalog(
+
+    JoySeedCatalog(
         seeds=seeds[best_indices],
         colors=colors[best_indices],
         names=names[best_indices],
@@ -441,25 +441,25 @@ Criteria:
 - :balanced - good mix of RGB channels
 """
 function find_optimal_seeds(
-    catalog::GaySeedCatalog;
+    catalog::JoySeedCatalog;
     criteria::Symbol=:entropy,
     num_results::Int64=10
 )::Vector{Tuple{UInt64, RGB{Float64}, String}}
-    
+
     scores = if criteria == :entropy
         catalog.entropy_scores
     elseif criteria == :reversible
         catalog.reversibility_scores
     elseif criteria == :balanced
         # Balance: 1.0 when channels are equal, 0 when one dominates
-        [1.0 - (maximum([c.r, c.g, c.b]) - minimum([c.r, c.g, c.b])) 
+        [1.0 - (maximum([c.r, c.g, c.b]) - minimum([c.r, c.g, c.b]))
          for c in catalog.colors]
     else
         catalog.entropy_scores
     end
-    
+
     best_indices = sortperm(scores; rev=true)[1:min(num_results, length(scores))]
-    
+
     [(
         catalog.seeds[i],
         catalog.colors[i],
@@ -502,12 +502,12 @@ function verify_otp_integrity(
     pad1::Vector{RGB{Float64}},
     pad2::Vector{RGB{Float64}}
 )::Tuple{Int64, Vector{Int64}}
-    
+
     @assert length(pad1) == length(pad2) "Pad lengths must match"
-    
+
     matches = 0
     mismatches = Int64[]
-    
+
     for i in 1:length(pad1)
         # Exact match (bitwise)
         if pad1[i].r == pad2[i].r && pad1[i].g == pad2[i].g && pad1[i].b == pad2[i].b
@@ -516,7 +516,7 @@ function verify_otp_integrity(
             push!(mismatches, i)
         end
     end
-    
+
     matches, mismatches
 end
 
@@ -563,20 +563,20 @@ function exchange_meaning(
     bob::ChromaticAgent,
     message_seed::UInt64
 )::Tuple{RGB{Float64}, RGB{Float64}, Float64}
-    
+
     # Store known agent
     bob.known_agents[alice.name] = alice.private_seed
     alice.known_agents[bob.name] = bob.private_seed
-    
+
     # Alice encodes
     encoded = alice_encodes(alice, message_seed, bob.private_seed)
-    
+
     # Bob decodes
     decoded, recovery_distance = bob_decodes(bob, encoded, alice.private_seed)
-    
+
     # Measure drift
     drift = measure_semantic_drift(message_seed, decoded)
-    
+
     (encoded, decoded, drift)
 end
 

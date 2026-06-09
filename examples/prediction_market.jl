@@ -19,14 +19,14 @@ Tracing (from the screenshot):
 
 Perpetual markets follow Fokker-Planck:
     dP/dt = -∇·(drift × P) + D∇²P
-    
+
     drift = information flow (news, trades)
     diffusion = noise trading, uncertainty
-    
+
 Kalshi, Polymarket, Metaculus = implementations of this structure.
 """
 
-using Gay
+using Joy
 using Colors: RGB
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -66,7 +66,7 @@ function example_markets()
         :senate => Market(:senate, "GOP wins Senate 2026?", 0.60, 1.5e6, Symbol[]),
         :trifecta => Market(:trifecta, "GOP trifecta 2028?", 0.35, 900e3, [:election, :senate]),
     )
-    
+
     correlations = Dict{Tuple{Symbol,Symbol}, Float64}(
         (:fed_cut, :sp500_up) => 0.4,
         (:recession, :sp500_up) => -0.6,
@@ -76,7 +76,7 @@ function example_markets()
         (:senate, :trifecta) => 0.7,
         (:btc_100k, :fed_cut) => 0.35,
     )
-    
+
     MarketSystem(markets, correlations)
 end
 
@@ -119,15 +119,15 @@ Render a single market.
 function render_market(m::Market; indent::Int=0)
     c = prob_color(m.prob)
     pad = "  "^indent
-    
+
     # Probability bar
     bar_width = 20
     filled = round(Int, m.prob * bar_width)
     bar = "$(ansi(c))" * "█"^filled * "$(R)" * "░"^(bar_width - filled)
-    
+
     prob_pct = round(m.prob * 100, digits=1)
     vol_str = m.volume >= 1e6 ? "$(round(m.volume/1e6, digits=1))M" : "$(round(m.volume/1e3, digits=0))k"
-    
+
     println("$pad$(ansi(c))●$(R) $(m.question)")
     println("$pad  $bar $(prob_pct)%  (\$$vol_str volume)")
 end
@@ -136,24 +136,24 @@ end
 Render the market system with hierarchy.
 """
 function render_market_system(sys::MarketSystem; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)Prediction Market System$(R)")
     println("  ════════════════════════════════════════════════════════════")
     println()
-    
+
     # Group by dependencies (root markets first)
     roots = [m for (id, m) in sys.markets if isempty(m.dependencies)]
     dependents = [m for (id, m) in sys.markets if !isempty(m.dependencies)]
-    
+
     println("  $(BOLD)Root Markets$(R) (no dependencies):")
     println()
     for m in roots
         render_market(m; indent=1)
         println()
     end
-    
+
     println("  $(BOLD)Derived Markets$(R) (depend on root markets):")
     println()
     for m in dependents
@@ -169,12 +169,12 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_market_transducer(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_in = next_color(SRGB())
     c_state = next_color(SRGB())
     c_out = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)Prediction Market as 2-Transducer$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -200,12 +200,12 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_market_blanket(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_ext = next_color(SRGB())
     c_bln = next_color(SRGB())
     c_int = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)Market Maker as Markov Blanket$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -240,12 +240,12 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_market_tracing(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_z = next_color(SRGB())  # Outer system
     c_y1 = next_color(SRGB()) # First subsystem
     c_y2 = next_color(SRGB()) # Second subsystem
-    
+
     println()
     println("  $(BOLD)Tracing: Nested Market Structure$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -275,8 +275,8 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_perpetual_dynamics(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)Perpetual Markets: Fokker-Planck Dynamics$(R)")
     println("  ════════════════════════════════════════════════════════════")
@@ -311,17 +311,17 @@ function main(; seed::Integer=42)
     println("  ║          $(BOLD)PREDICTION MARKETS$(R) as Compositional Systems            ║")
     println("  ║   Kalshi, Polymarket, Metaculus — structured probability           ║")
     println("  ╚════════════════════════════════════════════════════════════════════╝")
-    
+
     sys = example_markets()
     render_market_system(sys; seed=seed)
-    
+
     render_market_transducer(seed=seed)
     render_market_blanket(seed=seed)
     render_market_tracing(seed=seed)
     render_perpetual_dynamics(seed=seed)
-    
+
     # Final
-    gay_seed!(seed + 100)
+    joy_seed!(seed + 100)
     c = next_color(SRGB())
     println()
     println("  $(ansi(c))Price is probability. Structure is arbitrage.$(R)")

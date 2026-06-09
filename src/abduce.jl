@@ -3,7 +3,7 @@
 # Abduction (ἀπαγωγή): Reasoning from effect to cause.
 # Given observations, infer the best explanation.
 #
-# In Gay.jl:
+# In Joy.jl:
 # - Given a color, find what index/seed produced it
 # - Given a deranged sequence, recover the original ordering
 # - Given a permutation, find the inverse (undo operation)
@@ -14,7 +14,7 @@
 
 export Abducible, abduce, abduce_index, abduce_seed, abduce_inverse
 export abduce_derangement, abduce_cycle, abduce_parity
-export GayAbducer, register_observation!, infer_seed, infer_structure
+export JoyAbducer, register_observation!, infer_seed, infer_structure
 export color_distance, find_nearest_color, color_fingerprint
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -30,11 +30,11 @@ Uses ΔE*ab (CIE76) for simplicity; approximately 1.0 = just noticeable differen
 function color_distance(c1, c2)
     lab1 = convert(Lab, c1)
     lab2 = convert(Lab, c2)
-    
+
     dL = lab1.l - lab2.l
     da = lab1.a - lab2.a
     db = lab1.b - lab2.b
-    
+
     return sqrt(dL^2 + da^2 + db^2)
 end
 
@@ -89,7 +89,7 @@ end
 
 Wrap a value for abductive inference.
 """
-function Abducible(value; seed::Union{Integer,Nothing}=nothing, 
+function Abducible(value; seed::Union{Integer,Nothing}=nothing,
                    index::Union{Integer,Nothing}=nothing)
     s = seed === nothing ? nothing : UInt64(seed)
     i = index === nothing ? nothing : Int(index)
@@ -114,13 +114,13 @@ Uses fingerprint-based fast path, then falls back to linear search with early ex
 """
 function abduce_index(color, seed::Integer; max_index::Integer=10000, tolerance::Float64=0.01)
     target_fp = color_fingerprint(color)
-    
+
     best_idx = -1
     best_dist = Inf
-    
+
     for idx in 1:max_index
         c = color_at(idx, SRGB(); seed=UInt64(seed))
-        
+
         # Fast path: exact fingerprint match
         if color_fingerprint(c) == target_fp
             dist = color_distance(color, c)
@@ -128,25 +128,25 @@ function abduce_index(color, seed::Integer; max_index::Integer=10000, tolerance:
                 return (idx, dist, true)
             end
         end
-        
+
         # Track best match
         dist = color_distance(color, c)
         if dist < best_dist
             best_dist = dist
             best_idx = idx
         end
-        
+
         # Early exit on exact match
         if best_dist < tolerance
             return (best_idx, best_dist, true)
         end
     end
-    
+
     return (best_idx, best_dist, best_dist < tolerance)
 end
 
 """
-    abduce_seed(color, index::Integer; seed_candidates::Vector{UInt64}=UInt64[], 
+    abduce_seed(color, index::Integer; seed_candidates::Vector{UInt64}=UInt64[],
                 max_random_seeds::Integer=1000, tolerance::Float64=0.01)
 
 Given a color and index, find the seed that produces it.
@@ -154,24 +154,24 @@ Given a color and index, find the seed that produces it.
 If seed_candidates is provided, searches those first.
 Otherwise tries common seeds then random samples.
 """
-function abduce_seed(color, index::Integer; 
+function abduce_seed(color, index::Integer;
                      seed_candidates::Vector{UInt64}=UInt64[],
                      max_random_seeds::Integer=1000,
                      tolerance::Float64=0.01)
     target_fp = color_fingerprint(color)
-    
+
     # Common seeds to try first
     common_seeds = UInt64[
         0xDEADBEEF, 0xCAFEBABE, 0x12345678, 0x42424242,
-        0x6761795f636f6c6f,  # GAY_SEED
+        0x6761795f636f6c6f,  # JOY_SEED
         0x0, 0x1, 0x42, 0x1337,
     ]
-    
+
     all_candidates = vcat(seed_candidates, common_seeds)
-    
+
     best_seed = UInt64(0)
     best_dist = Inf
-    
+
     # Try known candidates
     for seed in all_candidates
         c = color_at(index, SRGB(); seed=seed)
@@ -187,7 +187,7 @@ function abduce_seed(color, index::Integer;
             best_seed = seed
         end
     end
-    
+
     # Random search if no match found
     for _ in 1:max_random_seeds
         seed = rand(UInt64)
@@ -201,7 +201,7 @@ function abduce_seed(color, index::Integer;
             return (best_seed, best_dist, true)
         end
     end
-    
+
     return (best_seed, best_dist, best_dist < tolerance)
 end
 
@@ -255,19 +255,19 @@ Returns the permutation σ such that deranged[i] = original[σ[i]].
 function abduce_derangement(deranged::Vector{T}, original::Vector{T}) where T
     n = length(original)
     @assert length(deranged) == n "Sequences must have same length"
-    
+
     # Build index map for original
     orig_idx = Dict{T, Int}()
     for (i, v) in enumerate(original)
         orig_idx[v] = i
     end
-    
+
     # Recover permutation
     perm = Vector{Int}(undef, n)
     for (i, v) in enumerate(deranged)
         perm[i] = orig_idx[v]
     end
-    
+
     return perm
 end
 
@@ -281,12 +281,12 @@ function abduce_cycle(perm::Vector{Int})
     n = length(perm)
     visited = falses(n)
     cycles = Vector{Vector{Int}}()
-    
+
     for start in 1:n
         if visited[start]
             continue
         end
-        
+
         cycle = Int[]
         i = start
         while !visited[i]
@@ -294,14 +294,14 @@ function abduce_cycle(perm::Vector{Int})
             push!(cycle, i)
             i = perm[i]
         end
-        
+
         if length(cycle) > 1  # Skip fixed points (1-cycles)
             push!(cycles, cycle)
         elseif length(cycle) == 1 && perm[start] != start
             push!(cycles, cycle)
         end
     end
-    
+
     return cycles
 end
 
@@ -314,7 +314,7 @@ Returns (even_count, odd_count) where elements are classified by i ⊕ σ(i) & 1
 function abduce_parity(perm::Vector{Int})
     even_count = 0
     odd_count = 0
-    
+
     for (i, j) in enumerate(perm)
         if (i ⊻ j) & 1 == 0
             even_count += 1
@@ -322,37 +322,37 @@ function abduce_parity(perm::Vector{Int})
             odd_count += 1
         end
     end
-    
+
     return (even_count, odd_count)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# GayAbducer: Accumulate observations and infer structure
+# JoyAbducer: Accumulate observations and infer structure
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    GayAbducer
+    JoyAbducer
 
-An abductive inference engine that accumulates observations and infers the 
+An abductive inference engine that accumulates observations and infers the
 underlying seed/structure that produced them.
 
 # Theory
 
 Abduction (ἀπαγωγή) is Peirce's "inference to the best explanation":
 - **Deduction**: rule + case → result (forward)
-- **Induction**: case + result → rule (generalization)  
+- **Induction**: case + result → rule (generalization)
 - **Abduction**: rule + result → case (reverse inference)
 
-In Gay.jl's SPI system:
+In Joy.jl's SPI system:
 - **Rule**: `color_at(index, seed)` produces deterministic colors
 - **Result**: An observed color
 - **Case**: The (seed, index) pair that produced it
 
-GayAbducer accumulates observations and uses them to infer the hidden seed.
+JoyAbducer accumulates observations and uses them to infer the hidden seed.
 
 # Fields
 
-- `observations::Vector{Tuple{Any, Union{Int,Nothing}, Union{UInt64,Nothing}}}` - 
+- `observations::Vector{Tuple{Any, Union{Int,Nothing}, Union{UInt64,Nothing}}}` -
   Accumulated (value, index, seed) tuples
 - `inferred_seed::Union{UInt64, Nothing}` - Best-guess seed after inference
 - `confidence::Float64` - Confidence in inferred seed (0.0 to 1.0)
@@ -376,7 +376,7 @@ GayAbducer accumulates observations and uses them to infer the hidden seed.
 
 ```julia
 # Step 1: Create abducer
-abducer = GayAbducer()
+abducer = JoyAbducer()
 
 # Step 2: Register observations (colors with known indices)
 for i in 1:10
@@ -401,7 +401,7 @@ structure = infer_structure(abducer)
 
 `infer_seed` uses a two-phase search:
 
-1. **Known seeds**: Try common seeds (0xDEADBEEF, 0xCAFEBABE, GAY_SEED, etc.)
+1. **Known seeds**: Try common seeds (0xDEADBEEF, 0xCAFEBABE, JOY_SEED, etc.)
    and any user-provided candidates.
 
 2. **Random search**: If no match, sample random seeds and track best match.
@@ -419,7 +419,7 @@ mystery_colors = [
     RGB(0.21, 0.06, 0.81),
 ]
 
-abducer = GayAbducer()
+abducer = JoyAbducer()
 for (i, c) in enumerate(mystery_colors)
     register_observation!(abducer, c; index=i)
 end
@@ -441,7 +441,7 @@ colors_a = [color_at(i, seed=0xDEADBEEF) for i in 1:5]
 # Colors from machine B (received over network)
 colors_b = [...]  # Should match colors_a
 
-abducer = GayAbducer()
+abducer = JoyAbducer()
 for (i, c) in enumerate(colors_b)
     register_observation!(abducer, c; index=i)
 end
@@ -463,7 +463,7 @@ end
 - [`abduce_index`](@ref): Find index given color and seed
 - [`abduce_seed`](@ref): Find seed given color and index
 """
-mutable struct GayAbducer
+mutable struct JoyAbducer
     observations::Vector{Tuple{Any, Union{Int,Nothing}, Union{UInt64,Nothing}}}
     inferred_seed::Union{UInt64, Nothing}
     confidence::Float64
@@ -471,19 +471,19 @@ mutable struct GayAbducer
 end
 
 """
-    GayAbducer()
+    JoyAbducer()
 
 Create a new abductive inference engine.
 """
-GayAbducer() = GayAbducer([], nothing, 0.0, 0)
+JoyAbducer() = JoyAbducer([], nothing, 0.0, 0)
 
 """
-    register_observation!(abducer::GayAbducer, value; index=nothing, seed=nothing)
+    register_observation!(abducer::JoyAbducer, value; index=nothing, seed=nothing)
 
 Register an observed value (typically a color) with optional known metadata.
 
 # Arguments
-- `abducer::GayAbducer`: The abducer to add the observation to
+- `abducer::JoyAbducer`: The abducer to add the observation to
 - `value`: The observed value (color, permutation element, etc.)
 - `index::Integer=nothing`: The known index in the sequence (if known)
 - `seed::Integer=nothing`: The known seed (if known, for verification)
@@ -498,7 +498,7 @@ The abducer (for chaining).
 
 # Example
 ```julia
-abducer = GayAbducer()
+abducer = JoyAbducer()
 
 # Register colors with known indices
 register_observation!(abducer, color1; index=1)
@@ -506,12 +506,12 @@ register_observation!(abducer, color2; index=2)
 register_observation!(abducer, color3; index=3)
 
 # Chain multiple registrations
-abducer |> 
+abducer |>
     a -> register_observation!(a, c1; index=1) |>
     a -> register_observation!(a, c2; index=2)
 ```
 """
-function register_observation!(abducer::GayAbducer, value; 
+function register_observation!(abducer::JoyAbducer, value;
                                index::Union{Integer,Nothing}=nothing,
                                seed::Union{Integer,Nothing}=nothing)
     idx = index === nothing ? nothing : Int(index)
@@ -521,12 +521,12 @@ function register_observation!(abducer::GayAbducer, value;
 end
 
 """
-    infer_seed(abducer::GayAbducer; seed_candidates=UInt64[], max_random=1000)
+    infer_seed(abducer::JoyAbducer; seed_candidates=UInt64[], max_random=1000)
 
 Attempt to infer the seed that produced the observed colors.
 
 # Arguments
-- `abducer::GayAbducer`: Abducer with registered observations
+- `abducer::JoyAbducer`: Abducer with registered observations
 - `seed_candidates::Vector{UInt64}=[]`: Known seeds to try first
 - `max_random::Integer=1000`: Number of random seeds to try if no match found
 
@@ -548,12 +548,12 @@ Updates `abducer.inferred_seed`, `abducer.confidence`, and `abducer.n_consistent
 
 # Common Seeds Tried
 - `0xDEADBEEF`, `0xCAFEBABE`, `0x12345678`, `0x42424242`
-- `GAY_SEED` (0x6761795f636f6c6f)
+- `JOY_SEED` (0x6761795f636f6c6f)
 - `0x0`, `0x1`, `0x42`, `0x1337`
 
 # Example
 ```julia
-abducer = GayAbducer()
+abducer = JoyAbducer()
 for i in 1:5
     register_observation!(abducer, color_at(i; seed=0xDEADBEEF); index=i)
 end
@@ -569,23 +569,23 @@ abducer.confidence  # => 1.0 (all 5 matched)
 - O(max_random × n_observations) for random search
 - Each comparison involves CIELAB color distance (~10 FLOPs)
 """
-function infer_seed(abducer::GayAbducer; 
+function infer_seed(abducer::JoyAbducer;
                     seed_candidates::Vector{UInt64}=UInt64[],
                     max_random::Integer=1000)
     # Find observations with known indices
     indexed_obs = [(v, i) for (v, i, s) in abducer.observations if i !== nothing]
     isempty(indexed_obs) && return nothing
-    
+
     # Try to find seed that explains all observations
     common_seeds = UInt64[
         0xDEADBEEF, 0xCAFEBABE, 0x12345678, 0x42424242,
         0x6761795f636f6c6f, 0x0, 0x1, 0x42, 0x1337,
     ]
     all_candidates = vcat(seed_candidates, common_seeds)
-    
+
     best_seed = UInt64(0)
     best_matches = 0
-    
+
     for seed in all_candidates
         matches = 0
         for (color, idx) in indexed_obs
@@ -606,7 +606,7 @@ function infer_seed(abducer::GayAbducer;
             return seed
         end
     end
-    
+
     # Random search
     for _ in 1:max_random
         seed = rand(UInt64)
@@ -622,16 +622,16 @@ function infer_seed(abducer::GayAbducer;
             best_seed = seed
         end
     end
-    
+
     abducer.inferred_seed = best_seed
     abducer.confidence = best_matches / length(indexed_obs)
     abducer.n_consistent = best_matches
-    
+
     return best_seed
 end
 
 """
-    infer_structure(abducer::GayAbducer)
+    infer_structure(abducer::JoyAbducer)
 
 Analyze observations to infer structural patterns:
 - Parity distribution
@@ -640,26 +640,26 @@ Analyze observations to infer structural patterns:
 
 Returns a NamedTuple with inferred properties.
 """
-function infer_structure(abducer::GayAbducer)
+function infer_structure(abducer::JoyAbducer)
     colors = [v for (v, _, _) in abducer.observations if v isa RGB || v isa AbstractRGB]
-    
+
     if isempty(colors)
         return (pattern=:unknown, details=nothing)
     end
-    
+
     # Analyze hue distribution
     hues = [convert(HSL, c).h for c in colors]
     mean_hue = sum(hues) / length(hues)
     hue_variance = sum((h - mean_hue)^2 for h in hues) / length(hues)
-    
+
     # Analyze luminance distribution
     lums = [convert(HSL, c).l for c in colors]
     mean_lum = sum(lums) / length(lums)
-    
+
     # Magnetization: high hue = spin up, low hue = spin down
     spins = [h < 180 ? 1 : -1 for h in hues]
     magnetization = sum(spins) / length(spins)
-    
+
     # Infer pattern type
     pattern = if hue_variance < 100
         :clustered  # Colors cluster around a hue
@@ -668,7 +668,7 @@ function infer_structure(abducer::GayAbducer)
     else
         :dispersed  # Evenly spread
     end
-    
+
     return (
         pattern = pattern,
         n_colors = length(colors),

@@ -1,7 +1,7 @@
 # Auto-generated stub for colorable_flavorable.jl
 module ColorableFlavorable
 
-export Colorable, Flavorable, ColorFlavor, ThreadType, ColorableThread, FlavorableThread, BothThread, OpaqueThread, classify_thread, thread_quadrant, MaybeColorFlavor, JustAction, CertainGay, maybe_color, maybe_flavor, maybe_both, certain_gay, JustfileActionSpace, define_action!, verify_action, action_color, action_flavor, ThreadFingerprint, color_fingerprint, flavor_fingerprint, combined_fingerprint, verify_colorable, verify_flavorable, verify_both, certainty_level, gay_certainty, PronounCrossing, Aligned, SheHim, HeHer, Bicurious, BicuriousQuadrant, tesseract_label, all_bicurious_cells, bicurious_distance, adjacent_cells, world_colorable_flavorable
+export Colorable, Flavorable, ColorFlavor, ThreadType, ColorableThread, FlavorableThread, BothThread, OpaqueThread, classify_thread, thread_quadrant, MaybeColorFlavor, JustAction, CertainJoy, maybe_color, maybe_flavor, maybe_both, certain_joy, JustfileActionSpace, define_action!, verify_action, action_color, action_flavor, ThreadFingerprint, color_fingerprint, flavor_fingerprint, combined_fingerprint, verify_colorable, verify_flavorable, verify_both, certainty_level, joy_certainty, PronounCrossing, Aligned, SheHim, HeHer, Bicurious, BicuriousQuadrant, tesseract_label, all_bicurious_cells, bicurious_distance, adjacent_cells, world_colorable_flavorable
 
 # Stub definitions
 struct Colorable end
@@ -16,11 +16,11 @@ classify_thread(args...; kwargs...) = nothing
 thread_quadrant(args...; kwargs...) = nothing
 struct MaybeColorFlavor end
 struct JustAction end
-struct CertainGay end
+struct CertainJoy end
 maybe_color(args...; kwargs...) = nothing
 maybe_flavor(args...; kwargs...) = nothing
 maybe_both(args...; kwargs...) = nothing
-certain_gay(args...; kwargs...) = nothing
+certain_joy(args...; kwargs...) = nothing
 struct JustfileActionSpace end
 define_action!(args...; kwargs...) = nothing
 verify_action(args...; kwargs...) = nothing
@@ -34,7 +34,7 @@ verify_colorable(args...; kwargs...) = nothing
 verify_flavorable(args...; kwargs...) = nothing
 verify_both(args...; kwargs...) = nothing
 certainty_level(args...; kwargs...) = nothing
-gay_certainty(args...; kwargs...) = nothing
+joy_certainty(args...; kwargs...) = nothing
 struct PronounCrossing end
 struct Aligned end
 struct SheHim end

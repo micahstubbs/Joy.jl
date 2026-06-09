@@ -11,12 +11,12 @@ julia --threads=auto scripts/generate_gallery.jl
 ## How It Works
 
 ```julia
-using Gay
+using Joy
 
 const MASTER_SEED = 42069
 const N_MODELS = 1069
 
-gay_seed!(MASTER_SEED)
+joy_seed!(MASTER_SEED)
 
 for i in 1:N_MODELS
     style = [:m87, :sgra, :rings, :custom][mod1(i, 4)]
@@ -84,11 +84,11 @@ The entire gallery is **fully reproducible**:
 
 ```julia
 # Run 1
-gay_seed!(42069)
+joy_seed!(42069)
 models_run1 = [generate_model(style, seed) for ...]
 
 # Run 2 (any machine, any thread count)
-gay_seed!(42069)
+joy_seed!(42069)
 models_run2 = [generate_model(style, seed) for ...]
 
 # Identical results guaranteed by SPI

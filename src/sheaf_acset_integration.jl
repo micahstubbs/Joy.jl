@@ -1,7 +1,7 @@
 """
     SheafACSetIntegration
 
-Bridges StructuredDecompositions.jl's `decide_sheaf_tree_shape` with Gay.jl's
+Bridges StructuredDecompositions.jl's `decide_sheaf_tree_shape` with Joy.jl's
 chromatic ACSet system for neighbor-aware local rewriting gadgets.
 
 Key insight: Thread ancestry forests form copresheaves over the continuation category,
@@ -19,7 +19,7 @@ Seed 1069 balanced ternary: [+1, -1, -1, +1, +1, +1, +1]
 """
 module SheafACSetIntegration
 
-using ..Gay
+using ..Joy
 using Colors
 using SplittableRandoms
 

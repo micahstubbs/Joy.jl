@@ -10,11 +10,11 @@ __precompile__(false)  # Disable precompilation due to complex constructor patte
 
 using Colors, ColorTypes
 
-export GamutConstraint, GaySRGBGamut, GayP3Gamut, GayRec2020Gamut
+export GamutConstraint, JoySRGBGamut, JoyP3Gamut, JoyRec2020Gamut
 export LearnableGamutMap, GamutParameters
 export map_to_gamut, is_in_gamut, gamut_distance
 export learn_gamut_map!, gamut_loss, chroma_preservation_loss
-export GayChain, chain_to_gamut, verify_chain_in_gamut, process_gay_chain
+export JoyChain, chain_to_gamut, verify_chain_in_gamut, process_joy_chain
 export enzyme_gamut_gradient, enzyme_learn_gamut!
 
 # Gamut Subobject Classifier exports
@@ -36,38 +36,38 @@ a lattice structure.
 abstract type GamutConstraint end
 
 """
-    GaySRGBGamut <: GamutConstraint
+    JoySRGBGamut <: GamutConstraint
 
 sRGB gamut - the smallest standard gamut.
 The bottom of our gamut lattice.
 """
-struct GaySRGBGamut <: GamutConstraint end
+struct JoySRGBGamut <: GamutConstraint end
 
 """
-    GayP3Gamut <: GamutConstraint
+    JoyP3Gamut <: GamutConstraint
 
 Display P3 gamut - intermediate gamut used by Apple devices.
 """
-struct GayP3Gamut <: GamutConstraint end
+struct JoyP3Gamut <: GamutConstraint end
 
 """
-    GayRec2020Gamut <: GamutConstraint
+    JoyRec2020Gamut <: GamutConstraint
 
 Rec.2020 gamut - the widest standard gamut.
 The top of our gamut lattice.
 """
-struct GayRec2020Gamut <: GamutConstraint end
+struct JoyRec2020Gamut <: GamutConstraint end
 
 # Gamut hierarchy: sRGB ⊂ P3 ⊂ Rec2020
-Base.issubset(::GaySRGBGamut, ::GaySRGBGamut) = true
-Base.issubset(::GaySRGBGamut, ::GayP3Gamut) = true
-Base.issubset(::GaySRGBGamut, ::GayRec2020Gamut) = true
-Base.issubset(::GayP3Gamut, ::GayP3Gamut) = true
-Base.issubset(::GayP3Gamut, ::GayRec2020Gamut) = true
-Base.issubset(::GayRec2020Gamut, ::GayRec2020Gamut) = true
-Base.issubset(::GayP3Gamut, ::GaySRGBGamut) = false
-Base.issubset(::GayRec2020Gamut, ::GaySRGBGamut) = false
-Base.issubset(::GayRec2020Gamut, ::GayP3Gamut) = false
+Base.issubset(::JoySRGBGamut, ::JoySRGBGamut) = true
+Base.issubset(::JoySRGBGamut, ::JoyP3Gamut) = true
+Base.issubset(::JoySRGBGamut, ::JoyRec2020Gamut) = true
+Base.issubset(::JoyP3Gamut, ::JoyP3Gamut) = true
+Base.issubset(::JoyP3Gamut, ::JoyRec2020Gamut) = true
+Base.issubset(::JoyRec2020Gamut, ::JoyRec2020Gamut) = true
+Base.issubset(::JoyP3Gamut, ::JoySRGBGamut) = false
+Base.issubset(::JoyRec2020Gamut, ::JoySRGBGamut) = false
+Base.issubset(::JoyRec2020Gamut, ::JoyP3Gamut) = false
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Gamut Truth Values (Subobject Classifier)
@@ -117,74 +117,74 @@ end
 The characteristic morphism χ_G: Color → Ω.
 Returns the GamutTruth for whether color is in gamut G.
 """
-function characteristic_morphism(classifier::GamutSubobjectClassifier{GaySRGBGamut}, color::RGB)
+function characteristic_morphism(classifier::GamutSubobjectClassifier{JoySRGBGamut}, color::RGB)
     # sRGB: all components in [0,1]
     r, g, b = Float64(color.r), Float64(color.g), Float64(color.b)
-    
+
     # Distance from gamut boundary (negative = inside)
     dist_r = max(0.0 - r, r - 1.0, 0.0)
     dist_g = max(0.0 - g, g - 1.0, 0.0)
     dist_b = max(0.0 - b, b - 1.0, 0.0)
     distance = sqrt(dist_r^2 + dist_g^2 + dist_b^2)
-    
+
     in_gamut = (0.0 <= r <= 1.0) && (0.0 <= g <= 1.0) && (0.0 <= b <= 1.0)
-    
+
     # If inside, compute distance to boundary as negative
     if in_gamut
         min_to_edge = min(r, 1-r, g, 1-g, b, 1-b)
         distance = -min_to_edge
     end
-    
+
     return GamutTruth(in_gamut, distance)
 end
 
-function characteristic_morphism(classifier::GamutSubobjectClassifier{GayP3Gamut}, color::RGB)
+function characteristic_morphism(classifier::GamutSubobjectClassifier{JoyP3Gamut}, color::RGB)
     # P3 has slightly wider gamut than sRGB
     # For simplicity, we use a scaling factor (actual implementation would use proper matrices)
     r, g, b = Float64(color.r), Float64(color.g), Float64(color.b)
-    
+
     # P3 allows values slightly outside [0,1] in sRGB encoding
     # Approximate P3 boundary
     margin = 0.1  # P3 extends ~10% beyond sRGB
-    
+
     dist_r = max(-margin - r, r - (1.0 + margin), 0.0)
     dist_g = max(-margin - g, g - (1.0 + margin), 0.0)
     dist_b = max(-margin - b, b - (1.0 + margin), 0.0)
     distance = sqrt(dist_r^2 + dist_g^2 + dist_b^2)
-    
-    in_gamut = (-margin <= r <= 1.0 + margin) && 
-               (-margin <= g <= 1.0 + margin) && 
+
+    in_gamut = (-margin <= r <= 1.0 + margin) &&
+               (-margin <= g <= 1.0 + margin) &&
                (-margin <= b <= 1.0 + margin)
-    
+
     if in_gamut
         min_to_edge = min(r + margin, 1 + margin - r, g + margin, 1 + margin - g, b + margin, 1 + margin - b)
         distance = -min_to_edge
     end
-    
+
     return GamutTruth(in_gamut, distance)
 end
 
-function characteristic_morphism(classifier::GamutSubobjectClassifier{GayRec2020Gamut}, color::RGB)
+function characteristic_morphism(classifier::GamutSubobjectClassifier{JoyRec2020Gamut}, color::RGB)
     # Rec2020 has the widest gamut
     r, g, b = Float64(color.r), Float64(color.g), Float64(color.b)
-    
+
     # Rec2020 extends ~20% beyond sRGB
     margin = 0.2
-    
+
     dist_r = max(-margin - r, r - (1.0 + margin), 0.0)
     dist_g = max(-margin - g, g - (1.0 + margin), 0.0)
     dist_b = max(-margin - b, b - (1.0 + margin), 0.0)
     distance = sqrt(dist_r^2 + dist_g^2 + dist_b^2)
-    
-    in_gamut = (-margin <= r <= 1.0 + margin) && 
-               (-margin <= g <= 1.0 + margin) && 
+
+    in_gamut = (-margin <= r <= 1.0 + margin) &&
+               (-margin <= g <= 1.0 + margin) &&
                (-margin <= b <= 1.0 + margin)
-    
+
     if in_gamut
         min_to_edge = min(r + margin, 1 + margin - r, g + margin, 1 + margin - g, b + margin, 1 + margin - b)
         distance = -min_to_edge
     end
-    
+
     return GamutTruth(in_gamut, distance)
 end
 
@@ -194,14 +194,14 @@ end
 Pull back a color to be within gamut via chroma reduction.
 This is the left adjoint to the subobject inclusion.
 """
-function gamut_pullback(classifier::GamutSubobjectClassifier{GaySRGBGamut}, color::RGB)
-    r, g, b = clamp(Float64(color.r), 0.0, 1.0), 
-              clamp(Float64(color.g), 0.0, 1.0), 
+function gamut_pullback(classifier::GamutSubobjectClassifier{JoySRGBGamut}, color::RGB)
+    r, g, b = clamp(Float64(color.r), 0.0, 1.0),
+              clamp(Float64(color.g), 0.0, 1.0),
               clamp(Float64(color.b), 0.0, 1.0)
     return RGB(r, g, b)
 end
 
-function gamut_pullback(classifier::GamutSubobjectClassifier{GayP3Gamut}, color::RGB)
+function gamut_pullback(classifier::GamutSubobjectClassifier{JoyP3Gamut}, color::RGB)
     margin = 0.1
     r = clamp(Float64(color.r), -margin, 1.0 + margin)
     g = clamp(Float64(color.g), -margin, 1.0 + margin)
@@ -209,7 +209,7 @@ function gamut_pullback(classifier::GamutSubobjectClassifier{GayP3Gamut}, color:
     return RGB(r, g, b)
 end
 
-function gamut_pullback(classifier::GamutSubobjectClassifier{GayRec2020Gamut}, color::RGB)
+function gamut_pullback(classifier::GamutSubobjectClassifier{JoyRec2020Gamut}, color::RGB)
     margin = 0.2
     r = clamp(Float64(color.r), -margin, 1.0 + margin)
     g = clamp(Float64(color.g), -margin, 1.0 + margin)
@@ -225,20 +225,20 @@ Returns the smallest gamut containing the color.
 """
 function probe_gamut_subobject(gamuts::Vector{<:GamutConstraint}, color::RGB)
     results = Pair{GamutConstraint, GamutTruth}[]
-    
+
     for gamut in gamuts
         classifier = GamutSubobjectClassifier(gamut)
         truth = characteristic_morphism(classifier, color)
         push!(results, gamut => truth)
     end
-    
+
     # Sort by gamut size (smallest first that contains the color)
     for (gamut, truth) in results
         if truth.in_gamut
             return gamut
         end
     end
-    
+
     # Return largest if none contain it
     return last(gamuts)
 end
@@ -265,9 +265,9 @@ Construct the standard world gamut classifier for sRGB ⊂ P3 ⊂ Rec2020.
 """
 function world_gamut_classifier()
     classifiers = Dict{Symbol, GamutSubobjectClassifier}(
-        :srgb => GamutSubobjectClassifier(GaySRGBGamut()),
-        :p3 => GamutSubobjectClassifier(GayP3Gamut()),
-        :rec2020 => GamutSubobjectClassifier(GayRec2020Gamut())
+        :srgb => GamutSubobjectClassifier(JoySRGBGamut()),
+        :p3 => GamutSubobjectClassifier(JoyP3Gamut()),
+        :rec2020 => GamutSubobjectClassifier(JoyRec2020Gamut())
     )
     order = [:srgb, :p3, :rec2020]
     return WorldGamutClassifier(classifiers, order)
@@ -332,17 +332,17 @@ Apply learnable gamut mapping to transform color.
 """
 function map_to_gamut(m::LearnableGamutMap, color::RGB)
     r, g, b = Float64(color.r), Float64(color.g), Float64(color.b)
-    
+
     # Apply compression
     γ = m.params.compression_gamma
     r_out = sign(r) * abs(r)^γ * m.params.chroma_scale
     g_out = sign(g) * abs(g)^γ * m.params.chroma_scale
     b_out = sign(b) * abs(b)^γ * m.params.chroma_scale
-    
+
     # Clamp to target gamut
     classifier = GamutSubobjectClassifier(m.target)
     result = gamut_pullback(classifier, RGB(r_out, g_out, b_out))
-    
+
     return result
 end
 
@@ -411,16 +411,16 @@ Train the gamut map using gradient descent.
 function learn_gamut_map!(m::LearnableGamutMap, colors::Vector{<:RGB}; lr::Float64=0.01, epochs::Int=100)
     for epoch in 1:epochs
         loss = gamut_loss(m, colors)
-        
+
         # Finite difference gradient
         ε = 1e-5
-        
+
         m.params.compression_gamma += ε
         loss_plus = gamut_loss(m, colors)
         m.params.compression_gamma -= 2ε
         loss_minus = gamut_loss(m, colors)
         m.params.compression_gamma += ε
-        
+
         grad = (loss_plus - loss_minus) / (2ε)
         m.params.compression_gamma -= lr * grad
         m.params.compression_gamma = clamp(m.params.compression_gamma, 0.1, 3.0)
@@ -429,51 +429,51 @@ function learn_gamut_map!(m::LearnableGamutMap, colors::Vector{<:RGB}; lr::Float
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-# GayChain Integration
+# JoyChain Integration
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    GayChain
+    JoyChain
 
 A chain of colors representing a trajectory through color space.
 """
-struct GayChain{T<:RGB}
+struct JoyChain{T<:RGB}
     colors::Vector{T}
     gamut::GamutConstraint
 end
 
-GayChain(colors::Vector{<:RGB}) = GayChain(colors, GaySRGBGamut())
-GayChain(colors::Vector{<:RGB}, gamut::GamutConstraint) = GayChain{eltype(colors)}(colors, gamut)
+JoyChain(colors::Vector{<:RGB}) = JoyChain(colors, JoySRGBGamut())
+JoyChain(colors::Vector{<:RGB}, gamut::GamutConstraint) = JoyChain{eltype(colors)}(colors, gamut)
 
 """
-    chain_to_gamut(chain::GayChain, target::GamutConstraint)
+    chain_to_gamut(chain::JoyChain, target::GamutConstraint)
 
 Map entire chain to target gamut.
 """
-function chain_to_gamut(chain::GayChain, target::GamutConstraint)
+function chain_to_gamut(chain::JoyChain, target::GamutConstraint)
     mapper = LearnableGamutMap(chain.gamut, target)
     mapped = [map_to_gamut(mapper, c) for c in chain.colors]
-    return GayChain(mapped, target)
+    return JoyChain(mapped, target)
 end
 
 """
-    verify_chain_in_gamut(chain::GayChain)
+    verify_chain_in_gamut(chain::JoyChain)
 
 Verify all colors in chain are within its declared gamut.
 """
-function verify_chain_in_gamut(chain::GayChain)
+function verify_chain_in_gamut(chain::JoyChain)
     return all(c -> is_in_gamut(c, chain.gamut), chain.colors)
 end
 
 """
-    process_gay_chain(chain::GayChain)
+    process_joy_chain(chain::JoyChain)
 
-Process a GayChain, ensuring all colors are valid.
+Process a JoyChain, ensuring all colors are valid.
 """
-function process_gay_chain(chain::GayChain)
+function process_joy_chain(chain::JoyChain)
     classifier = GamutSubobjectClassifier(chain.gamut)
     processed = [gamut_pullback(classifier, c) for c in chain.colors]
-    return GayChain(processed, chain.gamut)
+    return JoyChain(processed, chain.gamut)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════

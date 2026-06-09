@@ -3,25 +3,25 @@
 Abduction (ἀπαγωγή) is Peirce's "inference to the best explanation" - reasoning
 from observed effects back to their causes.
 
-In Gay.jl, colors are **signs** produced deterministically by the SPI system.
+In Joy.jl, colors are **signs** produced deterministically by the SPI system.
 Abduction lets us recover the hidden parameters (seed, index) that produced them.
 
 ## The Three Modes of Inference
 
-| Mode | Formula | Gay.jl Example |
+| Mode | Formula | Joy.jl Example |
 |------|---------|----------------|
 | **Deduction** | rule + case → result | `color_at(42, seed=0xDEADBEEF)` → color |
 | **Induction** | cases + results → rule | Many (idx, color) pairs → "golden angle hue spacing" |
 | **Abduction** | rule + result → case | color + rule → (seed=0xDEADBEEF, idx=42) |
 
-## GayAbducer: The Inference Engine
+## JoyAbducer: The Inference Engine
 
-`GayAbducer` accumulates observations and infers the underlying seed.
+`JoyAbducer` accumulates observations and infers the underlying seed.
 
 ### Basic Usage
 
 ```julia
-using Gay
+using Joy
 
 # Someone generated these colors - what seed did they use?
 mystery_colors = [
@@ -31,7 +31,7 @@ mystery_colors = [
 ]
 
 # Create abducer and register observations
-abducer = GayAbducer()
+abducer = JoyAbducer()
 for (i, c) in enumerate(mystery_colors)
     register_observation!(abducer, c; index=i)
 end
@@ -47,7 +47,7 @@ println("Confidence: $(abducer.confidence * 100)%")
 If we have a list of likely seeds, provide them for faster inference:
 
 ```julia
-abducer = GayAbducer()
+abducer = JoyAbducer()
 # ... register observations ...
 
 seed = infer_seed(abducer; seed_candidates=[
@@ -70,7 +70,7 @@ colors_a = [color_at(i; seed=seed_a) for i in 1:10]
 colors_b = receive_colors()  # Should match colors_a
 
 # Verify consistency
-abducer = GayAbducer()
+abducer = JoyAbducer()
 for (i, c) in enumerate(colors_b)
     register_observation!(abducer, c; index=i)
 end
@@ -168,7 +168,7 @@ even, odd = abduce_parity(perm)
 Beyond seed recovery, analyze structural patterns:
 
 ```julia
-abducer = GayAbducer()
+abducer = JoyAbducer()
 for i in 1:20
     register_observation!(abducer, color_at(i; seed=0xDEADBEEF); index=i)
 end
@@ -217,7 +217,7 @@ matches = find_nearest_color(target_color, palette; top_k=3)
 ```
 
 - **Sign**: The observed color
-- **Object**: The hidden (seed, index) pair that caused it  
+- **Object**: The hidden (seed, index) pair that caused it
 - **Interpretant**: The SPI rule that connects them
 
 Abduction completes the triangle by inferring the Object from Sign + Interpretant.
@@ -227,6 +227,6 @@ Abduction completes the triangle by inferring the Object from Sign + Interpretan
 Run the interactive demo:
 
 ```julia
-using Gay
+using Joy
 semiosis(:abduce)
 ```

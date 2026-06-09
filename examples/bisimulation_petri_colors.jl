@@ -8,7 +8,7 @@
 #    - Applied to Petri nets by Nielsen, Joyal, Winskel, and more recently
 #      by Fabrizio Genovese at 20squares/statebox
 #
-# 2. **Strong Parallelism Invariance (SPI)** from Gay.jl/XF.jl
+# 2. **Strong Parallelism Invariance (SPI)** from Joy.jl/XF.jl
 #    - CPU sequential ≈ CPU parallel ≈ GPU produce identical fingerprints
 #    - Same seed → same colors, regardless of execution order
 #    - XOR fingerprinting as the "observation" that cannot distinguish
@@ -24,8 +24,8 @@
 using Pkg
 Pkg.activate(dirname(dirname(@__FILE__)))
 
-using Gay
-using Gay: hash_color, xor_fingerprint, ka_colors, ka_colors!
+using Joy
+using Joy: hash_color, xor_fingerprint, ka_colors, ka_colors!
 using KernelAbstractions
 using KernelAbstractions: CPU
 using Colors
@@ -199,7 +199,7 @@ end
 
 """
 A bisimulation between nets N₁ and N₂ is a span:
-    
+
        R
       ↙ ↘
     N₁   N₂
@@ -216,7 +216,7 @@ struct SPISpan
     n::Int
     # The seed is the apex; projections are:
     # - to_sequential: seed → SequentialCPU
-    # - to_parallel: seed → ParallelCPU  
+    # - to_parallel: seed → ParallelCPU
     # - to_gpu: seed → MetalGPU
 end
 
@@ -240,7 +240,7 @@ end
 The Blume-Capel model has spin-1 variables φ ∈ {-1, 0, +1}.
 
 As a Petri net:
-- Places: three states (SPIN_DOWN, SPIN_ZERO, SPIN_UP)  
+- Places: three states (SPIN_DOWN, SPIN_ZERO, SPIN_UP)
 - Transitions: six possible flips (all pairs)
 - Tokens: one per lattice site
 
@@ -297,14 +297,14 @@ end
 # Part 5: Demonstration
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_petri_bisimulation()
+function world_petri_bisimulation()
     println()
     println("═" ^ 75)
     println("  PETRI NETS AND BISIMULATION")
     println("  From Baez, Genovese, Master, Shulman: 'Categories of Nets' (LICS 2021)")
     println("═" ^ 75)
     println()
-    
+
     # Show spin Petri net structure
     println("  Spin-1 Petri Net (Blume-Capel):")
     println("  ─────────────────────────────────")
@@ -318,42 +318,42 @@ function demo_petri_bisimulation()
         println("        $from_sym → $to_sym")
     end
     println()
-    
+
     # Show marking evolution
     println("  Marking Evolution (single spin):")
     m = Marking(Dict(SPIN_DOWN => 0, SPIN_ZERO => 0, SPIN_UP => 1))
     println("    Initial: $m")
-    
+
     m = fire(m, SpinTransition(SPIN_UP, SPIN_ZERO))
     println("    After ↑→○: $m")
-    
+
     m = fire(m, SpinTransition(SPIN_ZERO, SPIN_DOWN))
     println("    After ○→↓: $m")
     println()
 end
 
-function demo_spi_as_bisimulation()
+function world_spi_as_bisimulation()
     println("═" ^ 75)
     println("  SPI AS BISIMULATION")
     println("  Different execution paths, same observation")
     println("═" ^ 75)
     println()
-    
+
     seed = UInt64(42069)
     n = 10000
-    
+
     # Create processes
     seq = SequentialCPU(seed, n)
     par64 = ParallelCPU(seed, n, 64)
     par256 = ParallelCPU(seed, n, 256)
     gpu = MetalGPU(seed, n)
-    
+
     # Compute observations
     obs_seq = observe(seq)
     obs_par64 = observe(par64)
     obs_par256 = observe(par256)
     obs_gpu = observe(gpu)
-    
+
     println("  Observations (XOR fingerprints):")
     println("  ─────────────────────────────────")
     println("    Sequential CPU:    0x$(string(obs_seq, base=16, pad=8))")
@@ -361,7 +361,7 @@ function demo_spi_as_bisimulation()
     println("    Parallel CPU(256): 0x$(string(obs_par256, base=16, pad=8))")
     println("    Metal GPU:         0x$(string(obs_gpu, base=16, pad=8))")
     println()
-    
+
     # Check bisimilarity
     println("  Bisimulation Checks (P ∼ Q iff observe(P) == observe(Q)):")
     println("  ─────────────────────────────────────────────────────────")
@@ -370,7 +370,7 @@ function demo_spi_as_bisimulation()
     println("    Parallel(64) ≃ Parallel(256): $(par64 ≃ par256 ? "◆" : "◇")")
     println("    Sequential ≃ GPU:           $(seq ≃ gpu ? "◆" : "◇")")
     println()
-    
+
     all_bisimilar = (seq ≃ par64) && (seq ≃ par256) && (seq ≃ gpu)
     if all_bisimilar
         println("  ◆ ALL PROCESSES ARE BISIMILAR")
@@ -379,12 +379,12 @@ function demo_spi_as_bisimulation()
     println()
 end
 
-function demo_span_structure()
+function world_span_structure()
     println("═" ^ 75)
     println("  THE SPI SPAN: Seed as Common Refinement")
     println("═" ^ 75)
     println()
-    
+
     println("  In categorical terms, SPI is a span:")
     println()
     println("                    Seed")
@@ -396,64 +396,64 @@ function demo_span_structure()
     println("  The seed is the 'apex' - it determines all behavior.")
     println("  Each projection (seq/par/gpu) produces the same observable.")
     println()
-    
+
     seed = UInt64(0xCAFEBABE)
     n = 1000
     span = SPISpan(seed, n)
-    
+
     seq = project_sequential(span)
     par = project_parallel(span)
     gpu = project_gpu(span)
-    
+
     println("  Example span with seed=0x$(string(seed, base=16)):")
     println("    project_sequential → observe → 0x$(string(observe(seq), base=16, pad=8))")
     println("    project_parallel   → observe → 0x$(string(observe(par), base=16, pad=8))")
     println("    project_gpu        → observe → 0x$(string(observe(gpu), base=16, pad=8))")
     println()
-    
+
     # Show that span projections are bisimilar
     all_same = observe(seq) == observe(par) == observe(gpu)
     println("  Span coherence: all projections bisimilar? $(all_same ? "◆ YES" : "◇ NO")")
     println()
 end
 
-function demo_xor_commutativity()
+function world_xor_commutativity()
     println("═" ^ 75)
     println("  XOR COMMUTATIVITY: Why Order Doesn't Matter")
     println("═" ^ 75)
     println()
-    
+
     println("  XOR is commutative and associative:")
     println("    a ⊕ b = b ⊕ a")
     println("    (a ⊕ b) ⊕ c = a ⊕ (b ⊕ c)")
     println()
     println("  This means: XOR fingerprint is ORDER-INVARIANT")
     println()
-    
+
     seed = UInt64(42)
     n = 1000
-    
+
     # Original order
     fp_original = firing_sequence_fingerprint(seed, n)
-    
+
     # Reversed order
     perm_reverse = collect(n:-1:1)
     fp_reversed = shuffled_firing_fingerprint(seed, n, perm_reverse)
-    
+
     # Random shuffle
     perm_random = shuffle(MersenneTwister(123), collect(1:n))
     fp_random = shuffled_firing_fingerprint(seed, n, perm_random)
-    
+
     println("  Fingerprints with different orderings:")
     println("    Original order (1,2,...,n):  0x$(string(fp_original, base=16, pad=8))")
     println("    Reversed order (n,...,2,1):  0x$(string(fp_reversed, base=16, pad=8))")
     println("    Random permutation:          0x$(string(fp_random, base=16, pad=8))")
     println()
-    
+
     all_same = fp_original == fp_reversed == fp_random
     println("  All identical? $(all_same ? "◆ YES - XOR is order-invariant!" : "◇ NO")")
     println()
-    
+
     println("  This is why parallel execution produces same fingerprint:")
     println("  • Threads may compute colors in ANY order")
     println("  • But XOR(all colors) is the same regardless")
@@ -461,13 +461,13 @@ function demo_xor_commutativity()
     println()
 end
 
-function demo_categorical_picture()
+function world_categorical_picture()
     println("═" ^ 75)
     println("  THE CATEGORICAL PICTURE")
     println("  Following Baez, Genovese, Master, Shulman")
     println("═" ^ 75)
     println()
-    
+
     println("  Three kinds of nets generate three kinds of categories:")
     println()
     println("    Pre-nets    →  Strict Monoidal Categories")
@@ -486,7 +486,7 @@ function demo_categorical_picture()
     println("    • XOR is commutative (order doesn't matter)")
     println("    • Fingerprint is the 'final marking'")
     println()
-    
+
     println("  The bisimulation functor:")
     println()
     println("    observe: ComputationalWorld → UInt32")
@@ -512,15 +512,15 @@ function main()
     println("║" * " " ^ 73 * "║")
     println("║  The bridge between categorical semantics and SPI                     ║")
     println("╚" * "═" ^ 73 * "╝")
-    
-    demo_petri_bisimulation()
-    demo_spi_as_bisimulation()
-    demo_span_structure()
-    demo_xor_commutativity()
-    demo_categorical_picture()
-    
+
+    world_petri_bisimulation()
+    world_spi_as_bisimulation()
+    world_span_structure()
+    world_xor_commutativity()
+    world_categorical_picture()
+
     println("═" ^ 75)
-    println("  SUMMARY: The Gay.jl SPI Bridge")
+    println("  SUMMARY: The Joy.jl SPI Bridge")
     println("═" ^ 75)
     println()
     println("  1. Petri nets generate monoidal categories (Baez et al.)")

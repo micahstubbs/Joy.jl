@@ -1,6 +1,6 @@
 # Pride Flags
 
-Gay.jl includes authentic color palettes for various pride flags.
+Joy.jl includes authentic color palettes for various pride flags.
 
 ## Functions
 
@@ -38,7 +38,7 @@ progress
 ### Display Pride Flags
 
 ```julia
-using Gay
+using Joy
 
 # Rainbow flag
 show_colors(rainbow())

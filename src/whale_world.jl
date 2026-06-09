@@ -1,5 +1,5 @@
 # Whale World: Parallel SPI Demonstration Through Tripartite Synergy
-# 
+#
 # Dependencies: This module needs splitmix64, hue_to_pc, and NOTE_NAMES
 # which are also defined in spc_repl.jl. We define local versions here
 # for independence.
@@ -23,7 +23,7 @@
 #
 # 2. COLOR CHAIN GENERATION (the core SPI primitive):
 #    chain_i = [color_at(j; seed=whale_seed(i)) for j in 1:12]
-#    
+#
 #    KEY PROPERTY: color_at(j; seed) is a PURE FUNCTION
 #    - Same inputs always produce same output
 #    - No hidden state, no side effects
@@ -32,18 +32,18 @@
 # 3. TRIPARTITE SYNERGY (N choose 3):
 #    For each triple (i, j, k):
 #      intervals_i = chain_to_intervals(chain_i)
-#      intervals_j = chain_to_intervals(chain_j)  
+#      intervals_j = chain_to_intervals(chain_j)
 #      intervals_k = chain_to_intervals(chain_k)
-#      
+#
 #      synergy = gadget_classify(intervals_i, intervals_j, intervals_k)
-#      
+#
 #    The synergy computation is embarrassingly parallel because
 #    color_at() has no dependencies between calls.
 #
 # 4. FIRST-CONTACT VERIFICATION:
 #    Alice and Bob each compute color_fingerprint(shared_seeds)
 #    If fingerprints match → same world → trust established
-#    
+#
 #    The fingerprint is a hash of:
 #      hash([color_at(i; seed=s) for s in shared_seeds for i in 1:12])
 #
@@ -125,17 +125,17 @@ mutable struct WhaleWorld
     base_seed::UInt64
     whales::Dict{String, Whale}
     synergies::Dict{Tuple{String,String,String}, TripartiteSynergy}
-    
+
     # State tracking for transient interface
     current_triad::Union{Nothing, Tuple{String,String,String}}
     focus_whale::Union{Nothing, String}
     coupling_threshold::Float64
-    
+
     # Trajectory history
     trajectory::Vector{NamedTuple}
 end
 
-function WhaleWorld(base_seed::UInt64=GAY_SEED)
+function WhaleWorld(base_seed::UInt64=JOY_SEED)
     WhaleWorld(
         base_seed,
         Dict{String, Whale}(),
@@ -166,17 +166,17 @@ Create a whale with deterministic color chain.
 """
 function create_whale(world::WhaleWorld, id::String; clan::String="EC-1")::Whale
     seed = whale_seed(world, id)
-    
+
     # Generate 12-color chain (THE CORE SPI PRIMITIVE)
     # This is PURE: same seed always gives same chain
     chain = [color_at(i; seed=seed) for i in 1:12]
-    
+
     # Derive pitch classes from hue
     notes = [hue_to_pc(c) for c in chain]
-    
+
     # Compute intervals
     intervals = [(notes[i+1] - notes[i] + 12) % 12 for i in 1:11]
-    
+
     Whale(id, seed, chain, notes, intervals, clan)
 end
 
@@ -186,7 +186,7 @@ Add a whale to the world.
 function add_whale!(world::WhaleWorld, id::String; clan::String="EC-1")
     whale = create_whale(world, id; clan=clan)
     world.whales[id] = whale
-    
+
     # Record trajectory
     push!(world.trajectory, (
         action = :add_whale,
@@ -194,7 +194,7 @@ function add_whale!(world::WhaleWorld, id::String; clan::String="EC-1")
         seed = whale.seed,
         timestamp = time()
     ))
-    
+
     whale
 end
 
@@ -204,14 +204,14 @@ Remove a whale from the world.
 function remove_whale!(world::WhaleWorld, id::String)
     if haskey(world.whales, id)
         delete!(world.whales, id)
-        
+
         # Remove associated synergies
         for key in collect(keys(world.synergies))
             if id in key
                 delete!(world.synergies, key)
             end
         end
-        
+
         push!(world.trajectory, (action = :remove_whale, id = id, timestamp = time()))
     end
 end
@@ -236,15 +236,15 @@ function compute_synergy(w1::Whale, w2::Whale, w3::Whale)::TripartiteSynergy
     sum1 = sum(w1.intervals)
     sum2 = sum(w2.intervals)
     sum3 = sum(w3.intervals)
-    
+
     # XOR residue: should be 0 for perfect cancellation
     xor_residue = (sum1 + sum2 + sum3) % 12
-    
+
     # Parity analysis
     parities = [sum1 % 2, sum2 % 2, sum3 % 2]
     majority = sum(parities) >= 2 ? 1 : 0
     parity_agreement = count(==(majority), parities) / 3.0
-    
+
     # Gadget classification
     gadget_class = if xor_residue == 0
         :XOR
@@ -255,7 +255,7 @@ function compute_synergy(w1::Whale, w2::Whale, w3::Whale)::TripartiteSynergy
     else
         :CLAUSE
     end
-    
+
     # Interval correlation (cross-correlation)
     function interval_correlation(a::Vector{Int}, b::Vector{Int})
         n = min(length(a), length(b))
@@ -264,19 +264,19 @@ function compute_synergy(w1::Whale, w2::Whale, w3::Whale)::TripartiteSynergy
         end
         mean_a = sum(a[1:n]) / n
         mean_b = sum(b[1:n]) / n
-        
+
         cov = sum((a[i] - mean_a) * (b[i] - mean_b) for i in 1:n) / n
         std_a = sqrt(sum((a[i] - mean_a)^2 for i in 1:n) / n)
         std_b = sqrt(sum((b[i] - mean_b)^2 for i in 1:n) / n)
-        
+
         (std_a > 0 && std_b > 0) ? cov / (std_a * std_b) : 0.0
     end
-    
+
     corr_12 = interval_correlation(w1.intervals, w2.intervals)
     corr_23 = interval_correlation(w2.intervals, w3.intervals)
     corr_13 = interval_correlation(w1.intervals, w3.intervals)
     avg_corr = (corr_12 + corr_23 + corr_13) / 3.0
-    
+
     # Combined coupling score
     # XOR gadgets get bonus (they enable efficient communication)
     xor_bonus = gadget_class == :XOR ? 0.3 : 0.0
@@ -286,10 +286,10 @@ function compute_synergy(w1::Whale, w2::Whale, w3::Whale)::TripartiteSynergy
         0.2 * (avg_corr + 1.0) / 2.0 +  # Normalize corr from [-1,1] to [0,1]
         xor_bonus
     )
-    
+
     # Color fingerprint for verification
     fingerprint = hash((w1.seed, w2.seed, w3.seed, gadget_class))
-    
+
     TripartiteSynergy(
         (w1.id, w2.id, w3.id),
         (w1.seed, w2.seed, w3.seed),
@@ -312,11 +312,11 @@ and produce identical results because color_at() is pure.
 function compute_all_synergies!(world::WhaleWorld)
     whale_ids = sort(collect(keys(world.whales)))
     n = length(whale_ids)
-    
+
     if n < 3
         return world.synergies
     end
-    
+
     # N choose 3 combinations
     # These can be computed in PARALLEL with SPI guarantee
     for i in 1:n-2
@@ -325,19 +325,19 @@ function compute_all_synergies!(world::WhaleWorld)
                 w1 = world.whales[whale_ids[i]]
                 w2 = world.whales[whale_ids[j]]
                 w3 = world.whales[whale_ids[k]]
-                
+
                 syn = compute_synergy(w1, w2, w3)
                 world.synergies[(whale_ids[i], whale_ids[j], whale_ids[k])] = syn
             end
         end
     end
-    
+
     push!(world.trajectory, (
         action = :compute_synergies,
         n_triads = length(world.synergies),
         timestamp = time()
     ))
-    
+
     world.synergies
 end
 
@@ -348,7 +348,7 @@ function find_optimal_triads(world::WhaleWorld; k::Int=5)
     if isempty(world.synergies)
         compute_all_synergies!(world)
     end
-    
+
     sorted = sort(collect(world.synergies), by=x->-x[2].coupling_score)
     first(sorted, min(k, length(sorted)))
 end
@@ -365,18 +365,18 @@ function synergy_matrix(world::WhaleWorld)
     if isempty(world.synergies)
         compute_all_synergies!(world)
     end
-    
+
     whale_ids = sort(collect(keys(world.whales)))
     n = length(whale_ids)
-    
+
     matrix = zeros(n, n)
     counts = zeros(Int, n, n)
-    
+
     for ((id1, id2, id3), syn) in world.synergies
         i1 = findfirst(==(id1), whale_ids)
         i2 = findfirst(==(id2), whale_ids)
         i3 = findfirst(==(id3), whale_ids)
-        
+
         # Add coupling score to each pair in the triad
         for (a, b) in [(i1, i2), (i2, i3), (i1, i3)]
             matrix[a, b] += syn.coupling_score
@@ -385,14 +385,14 @@ function synergy_matrix(world::WhaleWorld)
             counts[b, a] += 1
         end
     end
-    
+
     # Average
     for i in 1:n, j in 1:n
         if counts[i, j] > 0
             matrix[i, j] /= counts[i, j]
         end
     end
-    
+
     (matrix = matrix, whale_ids = whale_ids)
 end
 
@@ -414,7 +414,7 @@ Because color_at is PURE, the fingerprint is deterministic.
 """
 function color_fingerprint(seeds::Vector{UInt64}; n_colors::Int=12)::UInt64
     components = UInt64[]
-    
+
     for seed in seeds
         for i in 1:n_colors
             c = color_at(i; seed=seed)
@@ -426,7 +426,7 @@ function color_fingerprint(seeds::Vector{UInt64}; n_colors::Int=12)::UInt64
             )))
         end
     end
-    
+
     # Combine all hashes
     UInt64(hash(components))
 end
@@ -443,11 +443,11 @@ end
 Verify first contact: check if two parties computed the same world.
 """
 function verify_first_contact(
-    local_world::WhaleWorld, 
+    local_world::WhaleWorld,
     remote_fingerprint::UInt64
 )::NamedTuple
     local_fp = world_state_hash(local_world)
-    
+
     (
         verified = local_fp == remote_fingerprint,
         local_fingerprint = local_fp,
@@ -463,7 +463,7 @@ The challenge is a random subset of seeds that both parties must verify.
 function first_contact_challenge(world::WhaleWorld; n_challenge::Int=3)
     seeds = [w.seed for w in values(world.whales)]
     challenge_seeds = shuffle(seeds)[1:min(n_challenge, length(seeds))]
-    
+
     (
         challenge_seeds = challenge_seeds,
         expected_fingerprint = color_fingerprint(challenge_seeds),
@@ -488,26 +488,26 @@ This is the algorithm the whales "carry out" to find synergistic groupings.
 function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
     whale_ids = sort(collect(keys(world.whales)))
     n = length(whale_ids)
-    
+
     if n < 3
         verbose && println("Need at least 3 whales for tripartite demo")
         return nothing
     end
-    
+
     verbose && println("═══════════════════════════════════════════════════════════════")
     verbose && println("  Strong Parallelism Invariance: Whale Tripartite Synergy")
     verbose && println("═══════════════════════════════════════════════════════════════")
     verbose && println()
-    
+
     # Collect all triads
     triads = Tuple{String, String, String}[]
     for i in 1:n-2, j in i+1:n-1, k in j+1:n
         push!(triads, (whale_ids[i], whale_ids[j], whale_ids[k]))
     end
-    
+
     verbose && println("  Computing $(length(triads)) triads from $n whales")
     verbose && println()
-    
+
     # Sequential computation
     verbose && println("  1. Sequential computation...")
     t_seq = @elapsed begin
@@ -517,7 +517,7 @@ function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
             seq_results[(id1, id2, id3)] = compute_synergy(w1, w2, w3)
         end
     end
-    
+
     # Parallel computation (using tmap if available)
     verbose && println("  2. Parallel computation...")
     t_par = @elapsed begin
@@ -528,7 +528,7 @@ function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
             par_results[(id1, id2, id3)] = compute_synergy(w1, w2, w3)
         end
     end
-    
+
     # Reverse order computation
     verbose && println("  3. Reverse order computation...")
     t_rev = @elapsed begin
@@ -538,7 +538,7 @@ function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
             rev_results[(id1, id2, id3)] = compute_synergy(w1, w2, w3)
         end
     end
-    
+
     # Shuffled order computation
     verbose && println("  4. Random order computation...")
     shuffled = shuffle(triads)
@@ -549,9 +549,9 @@ function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
             rnd_results[(id1, id2, id3)] = compute_synergy(w1, w2, w3)
         end
     end
-    
+
     verbose && println()
-    
+
     # Verify all produce identical results
     function results_equal(a, b)
         for key in keys(a)
@@ -567,11 +567,11 @@ function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
         end
         true
     end
-    
+
     seq_par = results_equal(seq_results, par_results)
     seq_rev = results_equal(seq_results, rev_results)
     seq_rnd = results_equal(seq_results, rnd_results)
-    
+
     if verbose
         println("  Results:")
         println("    Sequential == Parallel:     $seq_par ◆")
@@ -584,7 +584,7 @@ function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
         println("    Reverse:      $(round(t_rev * 1000, digits=2)) ms")
         println("    Random order: $(round(t_rnd * 1000, digits=2)) ms")
         println()
-        
+
         # Show fingerprint for verification
         fp = world_state_hash(world)
         println("  World fingerprint: 0x$(string(fp, base=16))")
@@ -593,9 +593,9 @@ function spi_parallel_demo(world::WhaleWorld; verbose::Bool=true)
         println("  Same seeds → same colors → same synergies, always.")
         println("═══════════════════════════════════════════════════════════════")
     end
-    
+
     world.synergies = seq_results
-    
+
     (
         spi_verified = seq_par && seq_rev && seq_rnd,
         n_triads = length(triads),
@@ -610,26 +610,26 @@ Parallel search for optimal synergistic triads.
 Given a large population of whales, find the most synergistic groupings
 using parallel SPI computation.
 """
-function parallel_synergy_search(world::WhaleWorld; 
+function parallel_synergy_search(world::WhaleWorld;
                                   top_k::Int=10,
                                   min_coupling::Float64=0.5)
     # Compute all synergies (could be parallelized)
     compute_all_synergies!(world)
-    
+
     # Filter and sort
     good_triads = [
-        (key, syn) for (key, syn) in world.synergies 
+        (key, syn) for (key, syn) in world.synergies
         if syn.coupling_score >= min_coupling
     ]
-    
+
     sort!(good_triads, by=x->-x[2].coupling_score)
-    
+
     # Return top k with gadget distribution
     gadget_counts = Dict{Symbol, Int}()
     for (_, syn) in good_triads
         gadget_counts[syn.gadget_class] = get(gadget_counts, syn.gadget_class, 0) + 1
     end
-    
+
     (
         top_triads = first(good_triads, min(top_k, length(good_triads))),
         total_above_threshold = length(good_triads),
@@ -651,7 +651,7 @@ function export_transient_state(world::WhaleWorld)
     if length(world.whales) >= 3 && isempty(world.synergies)
         compute_all_synergies!(world)
     end
-    
+
     # Whale list with color blocks
     whale_info = [
         (
@@ -669,7 +669,7 @@ function export_transient_state(world::WhaleWorld)
         for w in values(world.whales)
     ]
     sort!(whale_info, by=x->x.id)
-    
+
     # Top synergies
     top_syn = if !isempty(world.synergies)
         sorted = sort(collect(world.synergies), by=x->-x[2].coupling_score)
@@ -683,7 +683,7 @@ function export_transient_state(world::WhaleWorld)
     else
         []
     end
-    
+
     # Current focus
     focus = if world.current_triad !== nothing
         key = world.current_triad
@@ -701,7 +701,7 @@ function export_transient_state(world::WhaleWorld)
     else
         nothing
     end
-    
+
     (
         base_seed = "0x$(string(world.base_seed, base=16))",
         n_whales = length(world.whales),
@@ -722,15 +722,15 @@ end
 """
 Create a demo whale world with EC-1 clan whales.
 """
-function world_whale_world(; n_whales::Int=6, seed::UInt64=GAY_SEED)
+function world_whale_world(; n_whales::Int=6, seed::UInt64=JOY_SEED)
     world = WhaleWorld(seed)
-    
+
     # Add whales with EC-1 naming convention
     for i in 1:n_whales
         id = "W$(lpad(i, 3, '0'))"
         add_whale!(world, id; clan="EC-1")
     end
-    
+
     world
 end
 
@@ -742,34 +742,34 @@ function whale_world_demo()
     println("  🐋 Whale World: Parallel SPI Demonstration")
     println("  ═══════════════════════════════════════════")
     println()
-    
+
     # Create world with 6 whales
     world = world_whale_world(n_whales=6)
-    
+
     println("  Created world with $(length(world.whales)) whales")
     for (id, w) in sort(collect(world.whales))
         println("    $id: seed=0x$(string(w.seed, base=16)[1:8])... ")
     end
     println()
-    
+
     # Run SPI demonstration
     result = spi_parallel_demo(world; verbose=true)
-    
+
     println()
     println("  Optimal Triads:")
     for (key, syn) in find_optimal_triads(world; k=3)
         println("    $(key): $(syn.gadget_class) coupling=$(round(syn.coupling_score, digits=3))")
     end
-    
+
     println()
     println("  First-Contact Protocol:")
     challenge = first_contact_challenge(world)
     println("    Challenge seeds: $(length(challenge.challenge_seeds))")
     println("    Expected fingerprint: 0x$(string(challenge.expected_fingerprint, base=16))")
-    
+
     # Verify
     verification = verify_first_contact(world, challenge.expected_fingerprint)
     println("    Verification: $(verification.verified ? "◆ PASSED" : "◇ FAILED")")
-    
+
     world
 end

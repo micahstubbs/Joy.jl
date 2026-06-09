@@ -1,11 +1,11 @@
 # # Rimu.jl Quantum Monte Carlo Integration
 #
-# Gay.jl provides SPI-compliant coloring for FCIQMC simulations,
+# Joy.jl provides SPI-compliant coloring for FCIQMC simulations,
 # enabling deterministic visualization of quantum many-body states.
 
 # ## Setup
 
-using Gay
+using Joy
 using Rimu
 using Colors
 
@@ -18,11 +18,11 @@ using Colors
 
 fs_bose = BoseFS((1, 0, 2, 1, 0))  # 4 bosons in 5 modes
 
-c = color_fock_state(fs_bose; seed=GAY_SEED)
+c = color_fock_state(fs_bose; seed=JOY_SEED)
 println("BoseFS |1,0,2,1,0⟩ color: RGB($(round(c.r, digits=3)), $(round(c.g, digits=3)), $(round(c.b, digits=3)))")
 
 # Verify SPI: same state → same color
-c2 = color_fock_state(fs_bose; seed=GAY_SEED)
+c2 = color_fock_state(fs_bose; seed=JOY_SEED)
 @assert c == c2 "SPI violation!"
 println("SPI verified: repeated call produces identical color")
 
@@ -30,7 +30,7 @@ println("SPI verified: repeated call produces identical color")
 
 fs_fermi = FermionFS((1, 1, 0, 1, 0, 0, 1, 0))  # 4 fermions in 8 modes
 
-c_fermi = color_fock_state(fs_fermi; seed=GAY_SEED)
+c_fermi = color_fock_state(fs_fermi; seed=JOY_SEED)
 println("\nFermionFS color: RGB($(round(c_fermi.r, digits=3)), $(round(c_fermi.g, digits=3)), $(round(c_fermi.b, digits=3)))")
 
 # ## DVec Population Coloring
@@ -46,11 +46,11 @@ dv[BoseFS((1, 1, 2, 0))] = 30
 dv[BoseFS((0, 2, 2, 0))] = 20
 
 # Color all states
-colored = color_dvec(dv; seed=GAY_SEED)
+colored = color_dvec(dv; seed=JOY_SEED)
 
 println("\n=== DVec Population ===")
 for (fs, color, pop) in colored
-    rendered = render_fock_state(fs; seed=GAY_SEED)
+    rendered = render_fock_state(fs; seed=JOY_SEED)
     println("  $rendered  pop=$(Int(pop))")
 end
 
@@ -58,7 +58,7 @@ end
 #
 # Get aggregate color statistics for the walker population:
 
-stats = color_walker_population(dv; seed=GAY_SEED)
+stats = color_walker_population(dv; seed=JOY_SEED)
 println("\n=== Population Statistics ===")
 println("Total population: $(stats.total_population)")
 println("Number of configs: $(stats.n_configs)")
@@ -83,7 +83,7 @@ trajectory = [
     DVec(BoseFS((2,2,0,0)) => 60, BoseFS((1,2,1,0)) => 45, BoseFS((1,1,2,0)) => 15)
 ]
 
-colored_traj = colored_fciqmc_trajectory(trajectory; seed=GAY_SEED)
+colored_traj = colored_fciqmc_trajectory(trajectory; seed=JOY_SEED)
 
 println("\n=== FCIQMC Trajectory ===")
 for (step, colored_dv) in enumerate(colored_traj)

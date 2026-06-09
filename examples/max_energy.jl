@@ -4,9 +4,9 @@
 cd(@__DIR__)
 using Pkg; Pkg.activate("."; io=devnull); Pkg.instantiate(; io=devnull)
 
-using Gay
+using Joy
 
-const SEED = Gay.GAY_SEED
+const SEED = Joy.JOY_SEED
 const DURATION = 45.0  # Longer run
 const NT = Threads.nthreads()
 
@@ -23,20 +23,20 @@ Threads.@threads for tid in 1:NT
     local_total = 0
     local_r, local_g, local_b = 0.0, 0.0, 0.0
     base = UInt64(tid) << 40  # Unique range per thread
-    
+
     while (time() - start) < DURATION
         @inbounds for i in 1:2_000_000  # Larger batches = less overhead
             idx = base + UInt64(local_total + i)
-            h1 = Gay.splitmix64(SEED ⊻ idx)
-            h2 = Gay.splitmix64(h1)
-            h3 = Gay.splitmix64(h2)
+            h1 = Joy.splitmix64(SEED ⊻ idx)
+            h2 = Joy.splitmix64(h1)
+            h3 = Joy.splitmix64(h2)
             local_r += Float64(h1 & 0xFFFFFF) / 16777215.0
             local_g += Float64(h2 & 0xFFFFFF) / 16777215.0
             local_b += Float64(h3 & 0xFFFFFF) / 16777215.0
         end
         local_total += 2_000_000
     end
-    
+
     totals[tid] = local_total
     rsums[tid] = local_r
     gsums[tid] = local_g
@@ -50,10 +50,10 @@ r_sum, g_sum, b_sum = sum(rsums), sum(gsums), sum(bsums)
 # Power model: base + per-core + efficiency cores
 power_w = 8.0 + NT * 3.5  # More aggressive estimate
 energy_j = power_w * elapsed
-fp = Gay.xor_fingerprint(r_sum, g_sum, b_sum)
+fp = Joy.xor_fingerprint(r_sum, g_sum, b_sum)
 
 println("""{:colors $total
- :threads $NT  
+ :threads $NT
  :seconds $(round(elapsed, digits=2))
  :rate-per-sec $(round(Int, total/elapsed))
  :billion-per-sec $(round(total/elapsed/1e9, digits=2))

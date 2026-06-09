@@ -12,7 +12,7 @@ The Swarm Triad module implements a mandatory 3-way splitting protocol for agent
 
 Before **every** file operation, an agent must split into exactly 3 child agents:
 - **Left** child
-- **Middle** child  
+- **Middle** child
 - **Right** child
 
 Each child receives:
@@ -54,7 +54,7 @@ end
 ### Basic Example
 
 ```julia
-using Gay  # Or: include("src/swarm_triad.jl"); using .SwarmTriad
+using Joy  # Or: include("src/swarm_triad.jl"); using .SwarmTriad
 
 # Create sentinel (AGENT-AZUL)
 sentinel = create_sentinel(UInt64(0x415A554C))
@@ -71,7 +71,7 @@ if split !== nothing
     println("  Left:   $(agent_identity(split.left))")
     println("  Middle: $(agent_identity(split.middle))")
     println("  Right:  $(agent_identity(split.right))")
-    
+
     # Register children for monitoring
     register_agent!(sentinel, split.left)
     register_agent!(sentinel, split.middle)
@@ -153,7 +153,7 @@ end
 
 1. Agent requests file operation
 2. Check: Did agent split this tick?
-3. If NO: Force `triad_split!()` 
+3. If NO: Force `triad_split!()`
 4. Execute operation
 5. Sentinel records event
 6. Sentinel verifies compliance
@@ -164,8 +164,8 @@ end
 Run the built-in demo:
 
 ```julia
-using Gay
-demo_swarm_triad()
+using Joy
+world_swarm_triad()
 ```
 
 Output shows:
@@ -210,7 +210,7 @@ AGENT-AZUL (Blue) seed: `0x415A554C`
 
 Hex interpretation:
 - `0x41` = 'A'
-- `0x5A` = 'Z'  
+- `0x5A` = 'Z'
 - `0x55` = 'U'
 - `0x4C` = 'L'
 

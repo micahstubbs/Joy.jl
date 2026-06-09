@@ -37,33 +37,33 @@ module PlinyDuckLakeQuACSet
 export
     # Sea Snail Colors
     SEA_SNAIL_BLUE, TYRIAN_PURPLE, TEKHELET, murex_transform,
-    
+
     # Pliny Trinity
     PlinyElder, PlinyNeonate, PlinyWasm, pliny_trinity,
     elder_lookup, neonate_infer, wasm_execute,
-    
+
     # Qu+ACSet Types
     QuACSet, QueerACSet, QuPlusACSet, QuPlusEerACSet,
     QueerVariation, type_saturation_level, saturate_types!,
-    
-    # GayACSet Integration
-    GayACSetConnection, connect_trajectories, maximal_connection,
+
+    # JoyACSet Integration
+    JoyACSetConnection, connect_trajectories, maximal_connection,
     trajectory_color_distance, parallel_trajectory_merge,
-    
+
     # DuckLake Time Travel
     SeaSnailDuckLake, snapshot_with_color!, restore_to_blue,
-    
+
     # IES Nov 2025
     IESMessage, load_ies_messages, pliny_annotate_ies,
-    
+
     # Demo
-    demo_pliny_quacset
+    world_pliny_quacset
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const PLINY_SEED = UInt64(0x9114F)  # "PLINY" truncated
 const MUREX_SEED = UInt64(0x6D7265)  # "mure" hex
 
@@ -109,19 +109,19 @@ exposure = 1.0 → Sea Snail Blue (Tekhelet)
 """
 function murex_transform(color::NamedTuple, uv_exposure::Float64)
     t = clamp(uv_exposure, 0.0, 1.0)
-    
+
     # Interpolate from purple to blue
     r = TYRIAN_PURPLE.r * (1 - t) + SEA_SNAIL_BLUE.r * t
     g = TYRIAN_PURPLE.g * (1 - t) + SEA_SNAIL_BLUE.g * t
     b = TYRIAN_PURPLE.b * (1 - t) + SEA_SNAIL_BLUE.b * t
-    
+
     (r=r, g=g, b=b)
 end
 
 """
     seed_to_murex(seed::UInt64) -> NamedTuple
 
-Convert Gay seed to murex color with deterministic UV exposure.
+Convert Joy seed to murex color with deterministic UV exposure.
 """
 function seed_to_murex(seed::UInt64)
     # Use seed to determine UV exposure
@@ -218,13 +218,13 @@ end
 
 # The Qu+eer variations (expandable)
 const QUEER_VARIATIONS = [
-    QueerVariation(:Qu, 0, "Base queer type", splitmix64(GAY_SEED ⊻ 0)),
-    QueerVariation(:Queer, 1, "Self-identified queer", splitmix64(GAY_SEED ⊻ 1)),
-    QueerVariation(:QuPlus, 2, "Qu+ expanded identity", splitmix64(GAY_SEED ⊻ 2)),
-    QueerVariation(:QuPlusEer, 3, "Qu+eer full spectrum", splitmix64(GAY_SEED ⊻ 3)),
-    QueerVariation(:QuPlusPlusEer, 4, "Qu++eer recursive", splitmix64(GAY_SEED ⊻ 4)),
-    QueerVariation(:QuStarEer, 5, "Qu*eer Kleene closure", splitmix64(GAY_SEED ⊻ 5)),
-    QueerVariation(:QuOmegaEer, 6, "Quωeer ordinal limit", splitmix64(GAY_SEED ⊻ 6)),
+    QueerVariation(:Qu, 0, "Base queer type", splitmix64(JOY_SEED ⊻ 0)),
+    QueerVariation(:Queer, 1, "Self-identified queer", splitmix64(JOY_SEED ⊻ 1)),
+    QueerVariation(:QuPlus, 2, "Qu+ expanded identity", splitmix64(JOY_SEED ⊻ 2)),
+    QueerVariation(:QuPlusEer, 3, "Qu+eer full spectrum", splitmix64(JOY_SEED ⊻ 3)),
+    QueerVariation(:QuPlusPlusEer, 4, "Qu++eer recursive", splitmix64(JOY_SEED ⊻ 4)),
+    QueerVariation(:QuStarEer, 5, "Qu*eer Kleene closure", splitmix64(JOY_SEED ⊻ 5)),
+    QueerVariation(:QuOmegaEer, 6, "Quωeer ordinal limit", splitmix64(JOY_SEED ⊻ 6)),
 ]
 
 """
@@ -244,14 +244,14 @@ const QueerACSet = QuACSet{:Queer}
 const QuPlusACSet = QuACSet{:QuPlus}
 const QuPlusEerACSet = QuACSet{:QuPlusEer}
 
-function QuACSet(T::Symbol; seed::UInt64=GAY_SEED)
+function QuACSet(T::Symbol; seed::UInt64=JOY_SEED)
     idx = findfirst(v -> v.name == T, QUEER_VARIATIONS)
     level = isnothing(idx) ? 1 : idx
     variations = QUEER_VARIATIONS[1:level]
-    
+
     # Well-definedness decreases as saturation increases
     well_defined = 1.0 / level
-    
+
     QuACSet{T}(Any[], variations, level, well_defined, seed)
 end
 
@@ -273,16 +273,16 @@ function saturate_types!(acset::QuACSet)
         # Add next variation
         next_level = acset.saturation_level + 1
         push!(acset.variations, QUEER_VARIATIONS[next_level])
-        
+
         # Update well-definedness (approaches 0 as saturation increases)
         new_well_defined = 1.0 / next_level
-        
+
         # Check stopping condition: length → 1/well_defined
         acset_length = length(acset.data) + length(acset.variations)
         if acset_length > 1.0 / new_well_defined
             break  # Reached saturation limit
         end
-        
+
         # Continue saturation
         acset = QuACSet{acset.variations[end].name}(
             acset.data,
@@ -292,15 +292,15 @@ function saturate_types!(acset::QuACSet)
             acset.seed
         )
     end
-    
+
     acset
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# GAYACSET CONNECTION
+# JOYACSET CONNECTION
 # ═══════════════════════════════════════════════════════════════════════════════
 
-struct GayACSetConnection
+struct JoyACSetConnection
     source_seed::UInt64
     target_seed::UInt64
     distance::Float64
@@ -310,7 +310,7 @@ end
 """
     trajectory_color_distance(seed1, seed2) -> Float64
 
-Calculate chromatic distance between two Gay trajectories.
+Calculate chromatic distance between two Joy trajectories.
 """
 function trajectory_color_distance(seed1::UInt64, seed2::UInt64)::Float64
     c1 = color_from_seed(seed1)
@@ -319,32 +319,32 @@ function trajectory_color_distance(seed1::UInt64, seed2::UInt64)::Float64
 end
 
 """
-    connect_trajectories(seeds::Vector{UInt64}) -> Vector{GayACSetConnection}
+    connect_trajectories(seeds::Vector{UInt64}) -> Vector{JoyACSetConnection}
 
 Connect all trajectories, finding minimal chromatic distance connections.
 """
-function connect_trajectories(seeds::Vector{UInt64})::Vector{GayACSetConnection}
-    connections = GayACSetConnection[]
+function connect_trajectories(seeds::Vector{UInt64})::Vector{JoyACSetConnection}
+    connections = JoyACSetConnection[]
     n = length(seeds)
-    
+
     for i in 1:n-1
         for j in i+1:n
             dist = trajectory_color_distance(seeds[i], seeds[j])
             murex = seed_to_murex(seeds[i] ⊻ seeds[j])
-            push!(connections, GayACSetConnection(seeds[i], seeds[j], dist, murex))
+            push!(connections, JoyACSetConnection(seeds[i], seeds[j], dist, murex))
         end
     end
-    
+
     sort!(connections; by=c -> c.distance)
     connections
 end
 
 """
-    maximal_connection(connections) -> GayACSetConnection
+    maximal_connection(connections) -> JoyACSetConnection
 
 Find the connection that maximizes chromatic coherence (minimum distance).
 """
-function maximal_connection(connections::Vector{GayACSetConnection})::GayACSetConnection
+function maximal_connection(connections::Vector{JoyACSetConnection})::JoyACSetConnection
     connections[1]  # Already sorted by distance
 end
 
@@ -360,18 +360,18 @@ function parallel_trajectory_merge(
     # Find seed closest to sea snail blue
     best_seed = seeds[1]
     best_dist = Inf
-    
+
     for seed in seeds
         murex = seed_to_murex(seed)
-        dist = sqrt((murex.r - target_color.r)^2 + 
-                    (murex.g - target_color.g)^2 + 
+        dist = sqrt((murex.r - target_color.r)^2 +
+                    (murex.g - target_color.g)^2 +
                     (murex.b - target_color.b)^2)
         if dist < best_dist
             best_dist = dist
             best_seed = seed
         end
     end
-    
+
     best_seed
 end
 
@@ -390,9 +390,9 @@ end
 function SeaSnailDuckLake()
     quacset = QuACSet(:Qu)
     pliny = pliny_trinity()
-    
+
     SeaSnailDuckLake(
-        [(0, GAY_SEED, TYRIAN_PURPLE)],  # Genesis snapshot (purple)
+        [(0, JOY_SEED, TYRIAN_PURPLE)],  # Genesis snapshot (purple)
         0,
         SEA_SNAIL_BLUE,  # Target: transform to blue
         quacset,
@@ -411,17 +411,17 @@ function restore_to_blue(lake::SeaSnailDuckLake)::Int
     # Find snapshot closest to sea snail blue
     best_version = 0
     best_dist = Inf
-    
+
     for (version, fp, color) in lake.snapshots
-        dist = sqrt((color.r - SEA_SNAIL_BLUE.r)^2 + 
-                    (color.g - SEA_SNAIL_BLUE.g)^2 + 
+        dist = sqrt((color.r - SEA_SNAIL_BLUE.r)^2 +
+                    (color.g - SEA_SNAIL_BLUE.g)^2 +
                     (color.b - SEA_SNAIL_BLUE.b)^2)
         if dist < best_dist
             best_dist = dist
             best_version = version
         end
     end
-    
+
     best_version
 end
 
@@ -438,9 +438,9 @@ struct IESMessage
     seed::UInt64
 end
 
-function IESMessage(id::Int, content::String, timestamp; seed::UInt64=GAY_SEED)
+function IESMessage(id::Int, content::String, timestamp; seed::UInt64=JOY_SEED)
     msg_seed = splitmix64(seed ⊻ UInt64(id))
-    
+
     # Determine Pliny annotation based on content characteristics
     annotation = if length(content) > 500
         :elder  # Long messages use accumulated knowledge
@@ -449,15 +449,15 @@ function IESMessage(id::Int, content::String, timestamp; seed::UInt64=GAY_SEED)
     else
         :wasm  # Default to deterministic execution
     end
-    
+
     murex = seed_to_murex(msg_seed)
-    
+
     IESMessage(id, content, timestamp, annotation, murex, msg_seed)
 end
 
 function pliny_annotate_ies(messages::Vector{IESMessage}, pliny::Tuple)
     elder, neonate, wasm = pliny
-    
+
     annotated = IESMessage[]
     for msg in messages
         # Apply appropriate Pliny processing
@@ -473,7 +473,7 @@ function pliny_annotate_ies(messages::Vector{IESMessage}, pliny::Tuple)
         end
         push!(annotated, result)
     end
-    
+
     annotated
 end
 
@@ -481,16 +481,16 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_pliny_quacset()
+function world_pliny_quacset()
     println("═══ PLINY DUCKLAKE Qu+ACSet ═══")
     println()
-    
+
     # Colors
     println("SEA SNAIL COLORS (Murex Dye):")
     println("  Tyrian Purple (unexposed): RGB($(round(TYRIAN_PURPLE.r, digits=2)), $(round(TYRIAN_PURPLE.g, digits=2)), $(round(TYRIAN_PURPLE.b, digits=2)))")
     println("  Sea Snail Blue (UV exposed): RGB($(round(SEA_SNAIL_BLUE.r, digits=2)), $(round(SEA_SNAIL_BLUE.g, digits=2)), $(round(SEA_SNAIL_BLUE.b, digits=2)))")
     println()
-    
+
     # Pliny Trinity
     println("PLINY TRINITY:")
     elder, neonate, wasm = pliny_trinity()
@@ -498,47 +498,47 @@ function demo_pliny_quacset()
     println("  Neonate: born at $(neonate.birth_time), $(neonate.inference_count) inferences")
     println("  Wasm: $(wasm.memory_pages) memory pages, hash $(string(wasm.module_hash, base=16)[1:8])...")
     println()
-    
+
     # Qu+ACSet saturation
     println("Qu+ACSet TYPE SATURATION:")
     quacset = QuACSet(:Qu)
     println("  Initial: level=$(quacset.saturation_level), well_defined=$(round(quacset.well_defined, digits=3))")
-    
+
     for v in QUEER_VARIATIONS
         println("    $(v.name): bit $(v.bit_index) - $(v.description)")
     end
     println()
-    
+
     # Trajectory connection
-    println("GAY TRAJECTORY CONNECTION:")
-    seeds = [splitmix64(GAY_SEED ⊻ UInt64(i)) for i in 1:10]
+    println("JOY TRAJECTORY CONNECTION:")
+    seeds = [splitmix64(JOY_SEED ⊻ UInt64(i)) for i in 1:10]
     connections = connect_trajectories(seeds)
-    
+
     println("  Top 3 closest trajectory pairs:")
     for conn in connections[1:min(3, end)]
         println("    dist=$(round(conn.distance, digits=4)), murex RGB($(round(conn.murex_color.r, digits=2)), $(round(conn.murex_color.g, digits=2)), $(round(conn.murex_color.b, digits=2)))")
     end
     println()
-    
+
     # Find best blue
     best_seed = parallel_trajectory_merge(seeds, SEA_SNAIL_BLUE)
     best_color = seed_to_murex(best_seed)
     println("  Best sea snail blue match: RGB($(round(best_color.r, digits=2)), $(round(best_color.g, digits=2)), $(round(best_color.b, digits=2)))")
     println()
-    
+
     # DuckLake snapshots
     println("SEA SNAIL DUCKLAKE:")
     lake = SeaSnailDuckLake()
-    
+
     for seed in seeds[1:4]
         v = snapshot_with_color!(lake, seed)
         println("  Snapshot v$(v): fingerprint $(string(seed, base=16)[1:8])...")
     end
-    
+
     best_v = restore_to_blue(lake)
     println("  Closest to sea snail blue: version $(best_v)")
     println()
-    
+
     # IES Nov 2025
     println("IES NOV 2025 INTEGRATION:")
     test_messages = [
@@ -546,12 +546,12 @@ function demo_pliny_quacset()
         IESMessage(2, "What is the meaning of this query?", "2025-11-02"),
         IESMessage(3, repeat("Long message content. ", 30), "2025-11-03"),
     ]
-    
+
     annotated = pliny_annotate_ies(test_messages, (elder, neonate, wasm))
     for msg in annotated
         println("  Msg $(msg.id): $(msg.pliny_annotation) → murex RGB($(round(msg.murex_color.r, digits=2)), $(round(msg.murex_color.g, digits=2)), $(round(msg.murex_color.b, digits=2)))")
     end
-    
+
     lake
 end
 

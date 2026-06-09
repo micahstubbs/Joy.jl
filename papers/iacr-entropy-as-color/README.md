@@ -32,11 +32,11 @@ latexmk -pdf main.tex
 - CHES 2026
 - Asiacrypt 2026
 
-## Connection to Gay.jl
+## Connection to Joy.jl
 
 This paper formalizes the GF(3) trit algebra and QCD color dynamics implemented in:
 - `src/schroedinger_hypergraph_worlds.jl` - Core implementation
 
 ## License
 
-Same license as Gay.jl repository.
+Same license as Joy.jl repository.

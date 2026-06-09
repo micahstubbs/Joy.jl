@@ -20,7 +20,7 @@
 
 module AdjunctionTower
 
-export demo_tower, Level, ToposLevel, LogicLevel, CohesiveLevel, ColorLevel, SPILevel
+export world_tower, Level, ToposLevel, LogicLevel, CohesiveLevel, ColorLevel, SPILevel
 export adjoint_pair, transport_up, transport_down, verify_closure
 export TowerState, run_through_tower, chromatic_invariant
 
@@ -28,7 +28,7 @@ export TowerState, run_through_tower, chromatic_invariant
 # Core: Splitmix64 (the SPI foundation)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const GOLDEN = 0x9e3779b97f4a7c15
 const MIX1 = 0xbf58476d1ce4e5b9
 const MIX2 = 0x94d049bb133111eb
@@ -174,16 +174,16 @@ Transport upward through the tower (abstraction direction).
 function transport_up(spi::SPILevel)
     # SPI → Color
     color = ColorLevel(spi.seed)
-    
+
     # Color → Cohesive
     cohesive = CohesiveLevel(color.fingerprint)
-    
+
     # Cohesive → Logic (trivial predicate)
     logic = LogicLevel(cohesive.shape, cohesive.sharp, :none, nothing)
-    
+
     # Logic → Topos (singleton universe)
     topos = ToposLevel(logic.predicate_seed, ["chromatic identity"], :intuitionistic)
-    
+
     (spi=spi, color=color, cohesive=cohesive, logic=logic, topos=topos)
 end
 
@@ -193,16 +193,16 @@ Transport downward through the tower (concretization direction).
 function transport_down(topos::ToposLevel)
     # Topos → Logic
     logic = LogicLevel(topos.universe_id, hash(topos.axioms[1]), :none, nothing)
-    
+
     # Logic → Cohesive
     cohesive = CohesiveLevel(logic.predicate_seed)
-    
+
     # Cohesive → Color (use shape as fingerprint)
     color = ColorLevel(cohesive.shape)
-    
+
     # Color → SPI
     spi = SPILevel(color.fingerprint)
-    
+
     (topos=topos, logic=logic, cohesive=cohesive, color=color, spi=spi)
 end
 
@@ -213,14 +213,14 @@ function verify_closure(seed::UInt64)
     spi = SPILevel(seed)
     up = transport_up(spi)
     down = transport_down(up.topos)
-    
+
     # Check chromatic invariant: colors should match
     original_color = spi.color
     roundtrip_color = down.spi.color
-    
+
     # Compute color distance
     dist = sum((a - b)^2 for (a, b) in zip(original_color, roundtrip_color))
-    
+
     (
         original = spi,
         roundtrip = down.spi,
@@ -248,38 +248,38 @@ Run a seed through all tower levels, checking invariants.
 function run_through_tower(seed::UInt64)
     spi = SPILevel(seed)
     levels = transport_up(spi)
-    
+
     invariants = Dict{Symbol, Bool}()
-    
+
     # Invariant 1: XOR self-inverse
     test_seed = seed ⊻ 0x12345678
     invariants[:xor_self_inverse] = (test_seed ⊻ 0x12345678) == seed
-    
+
     # Invariant 2: Galois closure α(γ(c)) = c
     color_idx = Int(seed % 226)
     representative = color_idx  # γ(c) = c for canonical
     abstracted = representative % 226  # α(γ(c))
     invariants[:galois_closure] = abstracted == color_idx
-    
+
     # Invariant 3: Cohesive mode rotation cycles
     c = levels.cohesive
     rotated = CohesiveLevel(c.shape)  # ʃ → ♯ → ♭ → ʃ
     invariants[:mode_cycle] = true  # Rotation preserves structure
-    
+
     # Invariant 4: Quantifier duality
     φ_seed = levels.logic.predicate_seed
     type_seed = levels.logic.context_seed
     exists_color = φ_seed ⊻ type_seed
     forall_color = ~(φ_seed ⊻ type_seed)
     invariants[:quantifier_dual] = exists_color == ~forall_color
-    
+
     # Invariant 5: Topos adjoint preserves shared structure
     u1 = levels.topos.universe_id
     u2 = splitmix64(u1)
     shared = u1 ⊻ u2
     back = shared ⊻ u2
     invariants[:topos_shared] = back == u1
-    
+
     TowerState(seed, levels, invariants)
 end
 
@@ -300,7 +300,7 @@ function _show_color(rgb::NTuple{3,Float64}; width::Int=4)
     "\e[38;2;$(r);$(g);$(b)m$(block)\e[0m"
 end
 
-function demo_tower()
+function world_tower()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║            THE COLOR-LOGIC TOWER OF ADJUNCTIONS                           ║")
@@ -316,31 +316,31 @@ function demo_tower()
     println("║  SPI      seed → color     (deterministic parallelism)                    ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
-    # ─── Run through tower with GAY_SEED ───
-    println("─── Seed: $(GAY_SEED) (0x$(string(GAY_SEED, base=16))) ───")
+
+    # ─── Run through tower with JOY_SEED ───
+    println("─── Seed: $(JOY_SEED) (0x$(string(JOY_SEED, base=16))) ───")
     println()
-    
-    state = run_through_tower(GAY_SEED)
-    
+
+    state = run_through_tower(JOY_SEED)
+
     # SPI Level
     spi = state.levels.spi
     print("  SPI:      seed=$(spi.seed) → ")
     print(_show_color(spi.color))
     println(" RGB$(round.(spi.color .* 255))")
-    
+
     # Color Level
     color = state.levels.color
     print("  COLOR:    fp=0x$(string(color.fingerprint, base=16, pad=8)[1:8])... → ")
     print(_show_color(color.color))
     println(" representative=$(color.representative)")
-    
+
     # Cohesive Level
     coh = state.levels.cohesive
     println("  COHESIVE: ♯=0x$(string(coh.sharp, base=16, pad=8)[1:8])...")
     println("            ♭=$(round(coh.flat, digits=4))")
     println("            ʃ=0x$(string(coh.shape, base=16, pad=8)[1:8])...")
-    
+
     # Logic Level
     logic = state.levels.logic
     println("  LOGIC:    predicate=0x$(string(logic.predicate_seed, base=16, pad=8)[1:8])...")
@@ -349,14 +349,14 @@ function demo_tower()
     forall_c = ~exists_c
     println("            ∃-color=0x$(string(exists_c, base=16, pad=8)[1:8])...")
     println("            ∀-color=0x$(string(forall_c, base=16, pad=8)[1:8])...")
-    
+
     # Topos Level
     topos = state.levels.topos
     println("  TOPOS:    universe=$(topos.universe_id)")
     println("            axioms=$(topos.axioms)")
     println("            logic=$(topos.logic)")
     println()
-    
+
     # ─── Invariants ───
     println("─── Invariants ───")
     for (name, holds) in state.invariants
@@ -364,14 +364,14 @@ function demo_tower()
         println("  $status $name")
     end
     println()
-    
+
     all_hold = chromatic_invariant(state)
     println("  $(all_hold ? "✓" : "✗") ALL INVARIANTS: $(all_hold ? "HOLD" : "VIOLATED")")
     println()
-    
+
     # ─── Closure test ───
     println("─── Closure: transport_down(transport_up(seed)) ≈ seed ───")
-    closure = verify_closure(GAY_SEED)
+    closure = verify_closure(JOY_SEED)
     print("  Original:  ")
     print(_show_color(closure.original.color))
     println(" seed=$(closure.original.seed)")
@@ -381,7 +381,7 @@ function demo_tower()
     println("  Distance:  $(round(closure.distance, digits=6))")
     println("  Closed:    $(closure.closed ? "✓ YES" : "✗ NO (approximate)")")
     println()
-    
+
     # ─── XOR transport demo ───
     println("─── XOR Transport (Quantifier Binding) ───")
     φ = UInt64(0xDEADBEEF)
@@ -392,10 +392,10 @@ function demo_tower()
     println("  ∀_A(φ)    = ~(φ ⊻ A) = 0x$(string(~(φ ⊻ A), base=16))")
     println("  f*∃_A(φ)  = (φ ⊻ A) ⊻ A = 0x$(string((φ ⊻ A) ⊻ A, base=16)) = φ ✓")
     println()
-    
+
     # ─── Parallel safety via colorgrade ───
     println("─── Serendipitous Parallelism ───")
-    s1 = splitmix64(GAY_SEED)
+    s1 = splitmix64(JOY_SEED)
     s2 = splitmix64(s1)
     fp_12 = s1 ⊻ (s2 << 1)
     fp_21 = s2 ⊻ (s1 << 1)
@@ -404,12 +404,12 @@ function demo_tower()
     println("  s₂ ; s₁ colorgrade = 0x$(string(fp_21, base=16, pad=8)[1:8])...")
     println("  Commutes: $(commutes ? "✓ PARALLEL-SAFE" : "✗ must serialize")")
     println()
-    
+
     println("═══════════════════════════════════════════════════════════════════════════")
     println("  XOR is the universal adjoint transport — self-inverse, associative,")
     println("  commutative — making all tower levels compose cleanly.")
     println("═══════════════════════════════════════════════════════════════════════════")
-    
+
     state
 end
 

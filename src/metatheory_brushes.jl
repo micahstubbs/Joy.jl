@@ -124,7 +124,7 @@ end
 
 function SheafifiedBrush(seed::UInt64, n_opens::Int, total_size::Int)
     rng_state = seed
-    
+
     # Generate random open cover
     cover = UnitRange{Int}[]
     for i in 1:n_opens
@@ -134,7 +134,7 @@ function SheafifiedBrush(seed::UInt64, n_opens::Int, total_size::Int)
         len = 1 + Int(rng_state % UInt64(total_size ÷ 2))
         push!(cover, start:min(start + len - 1, total_size))
     end
-    
+
     # Local section colors
     sections = BrushColor[]
     for i in 1:n_opens
@@ -146,7 +146,7 @@ function SheafifiedBrush(seed::UInt64, n_opens::Int, total_size::Int)
         b = Float32((rng_state % 256) / 255.0)
         push!(sections, BrushColor(r, g, b))
     end
-    
+
     # Overlap matrix
     overlaps = falses(n_opens, n_opens)
     for i in 1:n_opens, j in 1:n_opens
@@ -154,7 +154,7 @@ function SheafifiedBrush(seed::UInt64, n_opens::Int, total_size::Int)
             overlaps[i, j] = true
         end
     end
-    
+
     SheafifiedBrush(seed, cover, sections, overlaps)
 end
 
@@ -182,7 +182,7 @@ function glue_sections(brush::SheafifiedBrush)
     if !is_consistent(brush)
         return nothing  # No global section exists
     end
-    
+
     # Average all local sections weighted by coverage
     total_weight = 0.0
     r, g, b = 0.0, 0.0, 0.0
@@ -193,7 +193,7 @@ function glue_sections(brush::SheafifiedBrush)
         b += sec.b * weight
         total_weight += weight
     end
-    
+
     if total_weight > 0
         return BrushColor(r / total_weight, g / total_weight, b / total_weight)
     else
@@ -238,7 +238,7 @@ end
 
 function StackifiedBrush(seed::UInt64, group_order::Int, n_colors::Int)
     rng_state = seed
-    
+
     # Representatives for each equivalence class
     reps = BrushColor[]
     for i in 1:n_colors
@@ -250,7 +250,7 @@ function StackifiedBrush(seed::UInt64, group_order::Int, n_colors::Int)
         b = Float32((rng_state % 256) / 255.0)
         push!(reps, BrushColor(r, g, b))
     end
-    
+
     # Random group action (permutation)
     action = zeros(Int, group_order, n_colors)
     for g in 1:group_order
@@ -262,7 +262,7 @@ function StackifiedBrush(seed::UInt64, group_order::Int, n_colors::Int)
         end
         action[g, :] = perm
     end
-    
+
     StackifiedBrush(seed, group_order, reps, action)
 end
 
@@ -309,11 +309,11 @@ function stackified_moment(brush::StackifiedBrush, path1::Vector{Int}, path2::Ve
     if isempty(path1) || isempty(path2)
         return (success = false, color = BrushColor(0.5, 0.5, 0.5), equivalent = false)
     end
-    
+
     c1 = path1[end]
     c2 = path2[end]
     equiv = are_equivalent(brush, c1, c2)
-    
+
     (
         success = equiv,
         color = descent_color(brush, c1),
@@ -346,31 +346,31 @@ end
 
 function CondensifiedBrush(seed::UInt64; prime::Int=3, levels::Int=5)
     rng_state = seed
-    
+
     approx = Vector{Vector{BrushColor}}()
-    
+
     for n in 1:levels
         # pⁿ colors at level n
         n_colors = prime^n
         level_colors = BrushColor[]
-        
+
         for i in 1:n_colors
             # Color derived from seed and level
             rng_state = mix64(rng_state ⊻ UInt64(n) ⊻ UInt64(i))
-            
+
             # Quantize to level n precision
             r = Float32(floor((rng_state % 256) / (256 / prime^n)) / prime^n)
             rng_state = mix64(rng_state)
             g = Float32(floor((rng_state % 256) / (256 / prime^n)) / prime^n)
             rng_state = mix64(rng_state)
             b = Float32(floor((rng_state % 256) / (256 / prime^n)) / prime^n)
-            
+
             push!(level_colors, BrushColor(r, g, b))
         end
-        
+
         push!(approx, level_colors)
     end
-    
+
     CondensifiedBrush(seed, prime, levels, approx)
 end
 
@@ -381,7 +381,7 @@ function project_down(brush::CondensifiedBrush, c_idx::Int, from_level::Int)
     if from_level <= 1
         return 1
     end
-    
+
     # Coarser index
     mod1(c_idx, brush.prime^(from_level - 1))
 end
@@ -395,10 +395,10 @@ function is_projective(brush::CondensifiedBrush)
             c_proj = project_down(brush, c, n)
             high_color = brush.approximations[n][c]
             low_color = brush.approximations[n-1][c_proj]
-            
+
             # Check colors are close (up to quantization)
-            dist = sqrt((high_color.r - low_color.r)^2 + 
-                       (high_color.g - low_color.g)^2 + 
+            dist = sqrt((high_color.r - low_color.r)^2 +
+                       (high_color.g - low_color.g)^2 +
                        (high_color.b - low_color.b)^2)
             if dist > 1.0 / brush.prime^(n-1)
                 return false
@@ -423,11 +423,11 @@ function condensified_moment(brush::CondensifiedBrush, sequence::Vector{Int})
     if isempty(sequence)
         return (success = false, color = BrushColor(0.5, 0.5, 0.5), stable = false)
     end
-    
+
     # Check for stabilization in projective limit
     projected_sequence = [project_down(brush, s, brush.levels) for s in sequence]
     stable = length(unique(projected_sequence[max(1, end-3):end])) == 1
-    
+
     (
         success = stable && is_projective(brush),
         color = limit_color(brush, sequence[end]),
@@ -455,7 +455,7 @@ struct ParaRewriteGadget{P, S}
     seed::UInt64
 end
 
-function ParaRewriteGadget(param, rewrite_fn; seed::UInt64=GAY_IGOR_SEED)
+function ParaRewriteGadget(param, rewrite_fn; seed::UInt64=JOY_IGOR_SEED)
     rng = mix64(seed)
     color = BrushColor(
         Float32((rng % 256) / 255),
@@ -483,11 +483,11 @@ struct TwoParaGadget{P, S}
     seed::UInt64
 end
 
-function TwoParaGadget(gadgets::Vector{ParaRewriteGadget{P, S}}; seed::UInt64=GAY_IGOR_SEED) where {P, S}
+function TwoParaGadget(gadgets::Vector{ParaRewriteGadget{P, S}}; seed::UInt64=JOY_IGOR_SEED) where {P, S}
     # Generate 2-morphisms between gadgets
     two_morphs = Dict{Tuple{Int, Int}, Function}()
     rng = seed
-    
+
     for i in 1:length(gadgets), j in 1:length(gadgets)
         if i != j
             rng = mix64(rng ⊻ UInt64(i) ⊻ (UInt64(j) << 32))
@@ -505,7 +505,7 @@ function TwoParaGadget(gadgets::Vector{ParaRewriteGadget{P, S}}; seed::UInt64=GA
             end
         end
     end
-    
+
     TwoParaGadget(gadgets, two_morphs, seed)
 end
 
@@ -602,7 +602,7 @@ end
 function observe!(state::ReafferenceState{S}, prediction::S, observation::S) where S
     push!(state.predictions, prediction)
     push!(state.observations, observation)
-    
+
     r = Reafference(prediction, observation, state.threshold)
     if is_reafferent(r)
         state.reafferent_count += 1
@@ -625,7 +625,7 @@ end
 
 A 5-7-5 syllable encoding of state transition:
 - Line 1 (5 syllables): Current state essence
-- Line 2 (7 syllables): Transformation applied  
+- Line 2 (7 syllables): Transformation applied
 - Line 3 (5 syllables): Successor state essence
 
 This is the "minimal poem" of the transition, capturing the moment.
@@ -646,12 +646,12 @@ function syllable_encode(value, n_syllables::Int)
         2 => ["flowing", "dancing", "rising", "falling", "spinning", "floating", "glowing", "fading"],
         3 => ["transforming", "becoming", "emerging", "dissolving", "reflecting", "unfolding"]
     )
-    
+
     # Hash value to word selection
     h = hash(value)
     result = String[]
     remaining = n_syllables
-    
+
     while remaining > 0
         if remaining >= 3 && (h % 3 == 0)
             word_list = words_by_syllable[3]
@@ -668,18 +668,18 @@ function syllable_encode(value, n_syllables::Int)
         end
         h = hash(h)
     end
-    
+
     join(result, " ")
 end
 
 """
 Generate a haiku for a state transition
 """
-function haiku_transition(current_state, transform_name::String, next_state; seed::UInt64=GAY_IGOR_SEED)
+function haiku_transition(current_state, transform_name::String, next_state; seed::UInt64=JOY_IGOR_SEED)
     line1 = syllable_encode(current_state, 5)
     line2 = transform_name * " " * syllable_encode(transform_name, 7 - length(split(transform_name)))
     line3 = syllable_encode(next_state, 5)
-    
+
     # Color from transition hash
     h = mix64(seed ⊻ hash(current_state) ⊻ hash(next_state))
     color = BrushColor(
@@ -687,7 +687,7 @@ function haiku_transition(current_state, transform_name::String, next_state; see
         Float32((mix64(h) % 256) / 255),
         Float32((mix64(mix64(h)) % 256) / 255)
     )
-    
+
     SuccessorHaiku(line1, line2, line3, color)
 end
 
@@ -718,7 +718,7 @@ struct MetatheoryTriple
     seed::UInt64
 end
 
-function MetatheoryTriple(; seed::UInt64=GAY_IGOR_SEED, size::Int=16)
+function MetatheoryTriple(; seed::UInt64=JOY_IGOR_SEED, size::Int=16)
     MetatheoryTriple(
         SheafifiedBrush(seed, size ÷ 2, size),
         StackifiedBrush(mix64(seed), 3, size),
@@ -733,24 +733,24 @@ Apply all three brushes and combine results
 function apply_triple(triple::MetatheoryTriple, paths::Vector{Vector{Int}})
     # Sheafified moment
     sheaf_moment = sheafified_moment(triple.sheafified)
-    
+
     # Stackified moment (compare first two paths if available)
     stack_moment = if length(paths) >= 2
         stackified_moment(triple.stackified, paths[1], paths[2])
     else
         (success = false, color = BrushColor(0.5, 0.5, 0.5), equivalent = false)
     end
-    
+
     # Condensified moment
     cond_moment = if !isempty(paths)
         condensified_moment(triple.condensified, paths[1])
     else
         (success = false, color = BrushColor(0.5, 0.5, 0.5), stable = false)
     end
-    
+
     # Blend all three colors
     blended = blend(sheaf_moment.color, blend(stack_moment.color, cond_moment.color))
-    
+
     (
         sheafified = sheaf_moment,
         stackified = stack_moment,
@@ -772,10 +772,10 @@ function deconflict_brushes(triple::MetatheoryTriple, parallel_results::Vector)
         fingerprint ⊻= UInt32(round(c.g * 255)) << 8
         fingerprint ⊻= UInt32(round(c.b * 255))
     end
-    
+
     # All must agree for deconfliction
     colors_match = all(r -> r.combined_color ≈ parallel_results[1].combined_color for r in parallel_results)
-    
+
     (
         fingerprint = fingerprint,
         deconflicted = colors_match,
@@ -806,10 +806,10 @@ struct TwoMonadTorial{T}
     seed::UInt64
 end
 
-function TwoMonadTorial(lessons::Vector{T}; seed::UInt64=GAY_IGOR_SEED) where T
+function TwoMonadTorial(lessons::Vector{T}; seed::UInt64=JOY_IGOR_SEED) where T
     n = length(lessons)
     rng = seed
-    
+
     # Exercises: morphisms between lessons
     exercises = Dict{Tuple{Int,Int}, Function}()
     for i in 1:n, j in 1:n
@@ -818,7 +818,7 @@ function TwoMonadTorial(lessons::Vector{T}; seed::UInt64=GAY_IGOR_SEED) where T
             exercises[(i, j)] = x -> x  # Placeholder transform
         end
     end
-    
+
     # Hints: 2-morphisms between exercises
     hints = Dict{Tuple{Int,Int,Int,Int}, String}()
     for i in 1:n, j in 1:n, k in 1:n, l in 1:n
@@ -829,12 +829,12 @@ function TwoMonadTorial(lessons::Vector{T}; seed::UInt64=GAY_IGOR_SEED) where T
             end
         end
     end
-    
+
     # Create rewriting gadgets for each lesson
-    base_gadgets = [ParaRewriteGadget(:lesson, (p, s) -> s; seed=mix64(seed ⊻ UInt64(i))) 
+    base_gadgets = [ParaRewriteGadget(:lesson, (p, s) -> s; seed=mix64(seed ⊻ UInt64(i)))
                     for i in 1:n]
     gadgets = TwoParaGadget(base_gadgets; seed=seed)
-    
+
     TwoMonadTorial(lessons, exercises, hints, gadgets, seed)
 end
 
@@ -846,7 +846,7 @@ function edge_random_access(torial::TwoMonadTorial, edge_idx::Int)
     # Map edge index to (source, target) pair
     source = 1 + (edge_idx - 1) ÷ n
     target = 1 + (edge_idx - 1) % n
-    
+
     if haskey(torial.exercises, (source, target))
         (
             source_lesson = torial.lessons[mod1(source, n)],
@@ -870,9 +870,9 @@ function world_metatheory_brushes()
     println("║  Sheafified × Stackified × Condensified                       ║")
     println("╚" * "═" ^ 62 * "╝")
     println()
-    
-    seed = GAY_IGOR_SEED
-    
+
+    seed = JOY_IGOR_SEED
+
     # Sheafified brush
     println("SHEAFIFIED BRUSH (Local → Global)")
     println("─" ^ 40)
@@ -884,7 +884,7 @@ function world_metatheory_brushes()
     println("  Glued: $(moment.success)")
     println("  Color: \e[48;2;$(r);$(g);$(b)m    \e[0m")
     println()
-    
+
     # Stackified brush
     println("STACKIFIED BRUSH (Descent → Equivalence)")
     println("─" ^ 40)
@@ -897,7 +897,7 @@ function world_metatheory_brushes()
     println("  Paths equivalent: $(stack_moment.equivalent)")
     println("  Descent color: \e[48;2;$(r);$(g);$(b)m    \e[0m")
     println()
-    
+
     # Condensified brush
     println("CONDENSIFIED BRUSH (Compact → Complete)")
     println("─" ^ 40)
@@ -910,7 +910,7 @@ function world_metatheory_brushes()
     println("  Stable: $(cond_moment.stable)")
     println("  Limit color: \e[48;2;$(r);$(g);$(b)m    \e[0m")
     println()
-    
+
     # Combined triple
     println("METATHEORY TRIPLE")
     println("─" ^ 40)
@@ -921,7 +921,7 @@ function world_metatheory_brushes()
     println("  All success: $(result.all_success)")
     println("  Combined color: \e[48;2;$(r);$(g);$(b)m    \e[0m")
     println()
-    
+
     # Reafference
     println("REAFFERENCE (Self vs Other)")
     println("─" ^ 40)
@@ -934,14 +934,14 @@ function world_metatheory_brushes()
     println("  Reafferent: $(state.reafferent_count), Exafferent: $(state.exafferent_count)")
     println("  Self-ratio: $(round(reafference_ratio(state), digits=2))")
     println()
-    
+
     # Successor Haiku
     println("SUCCESSOR HAIKU")
     println("─" ^ 40)
     haiku = haiku_transition(42, "transforms", 69)
     println(haiku)
     println()
-    
+
     # 2-Para Gadget
     println("2-PARA REWRITING GADGET")
     println("─" ^ 40)
@@ -956,7 +956,7 @@ function world_metatheory_brushes()
     println("  Apply gadget 1 to 10: $(apply_gadget(gadgets[1], 10))")
     println("  2-morphism (1→2) on 10: $(apply_two_morphism(tpg, 1, 2, :blend, 10))")
     println()
-    
+
     println("◈ Metatheory Brushes Complete")
 end
 

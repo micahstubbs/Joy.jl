@@ -1,7 +1,7 @@
 # Auto-generated stub for profinite_duck.jl
 module ProfiniteDuck
 
-export ParaMenschDoctrine, TwoParaTwoMonadic, doctrine_closure, ReflectiveEquilibrium, steer_toward_equilibrium!, is_reflective, Consapevolezza, information_individuation, bandwidth_of_awareness, GaySchrodingerBridge, optimal_transport, bridge_color, kripke_transport, KripkeFrame, KripkeModel, modal_necessity, modal_possibility, kripke_duck, ProfiniteSystem, ProfiniteLimit, profinite_integers, profinite_color_cycle, ProfiniteErgodic, profinite_mixing_time, eternal_loom, GayDuck, duck_looms, duck_quacks, duck_reflects, world_profinite_duck, world_kripke_bridge, world_reflective_equilibria
+export ParaMenschDoctrine, TwoParaTwoMonadic, doctrine_closure, ReflectiveEquilibrium, steer_toward_equilibrium!, is_reflective, Consapevolezza, information_individuation, bandwidth_of_awareness, JoySchrodingerBridge, optimal_transport, bridge_color, kripke_transport, KripkeFrame, KripkeModel, modal_necessity, modal_possibility, kripke_duck, ProfiniteSystem, ProfiniteLimit, profinite_integers, profinite_color_cycle, ProfiniteErgodic, profinite_mixing_time, eternal_loom, JoyDuck, duck_looms, duck_quacks, duck_reflects, world_profinite_duck, world_kripke_bridge, world_reflective_equilibria
 
 # Stub definitions
 struct ParaMenschDoctrine end
@@ -13,7 +13,7 @@ is_reflective(args...; kwargs...) = nothing
 struct Consapevolezza end
 information_individuation(args...; kwargs...) = nothing
 bandwidth_of_awareness(args...; kwargs...) = nothing
-struct GaySchrodingerBridge end
+struct JoySchrodingerBridge end
 optimal_transport(args...; kwargs...) = nothing
 bridge_color(args...; kwargs...) = nothing
 kripke_transport(args...; kwargs...) = nothing
@@ -29,7 +29,7 @@ profinite_color_cycle(args...; kwargs...) = nothing
 struct ProfiniteErgodic end
 profinite_mixing_time(args...; kwargs...) = nothing
 eternal_loom(args...; kwargs...) = nothing
-struct GayDuck end
+struct JoyDuck end
 duck_looms(args...; kwargs...) = nothing
 duck_quacks(args...; kwargs...) = nothing
 duck_reflects(args...; kwargs...) = nothing

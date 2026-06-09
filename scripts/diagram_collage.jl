@@ -20,11 +20,11 @@ Usage: julia --threads=auto scripts/diagram_collage.jl
 using Pkg
 Pkg.activate(joinpath(@__DIR__, ".."))
 
-using Gay
-using Gay: color_at, GAY_SEED, splitmix64
-using Gay: TropicalMinPlus, semiring_add, semiring_mul, semiring_zero, semiring_one
-using Gay.FaultTolerant: GaloisConnection, Event, Color, verify_closure
-import Gay.FaultTolerant: alpha as galois_alpha, gamma as galois_gamma
+using Joy
+using Joy: color_at, JOY_SEED, splitmix64
+using Joy: TropicalMinPlus, semiring_add, semiring_mul, semiring_zero, semiring_one
+using Joy.FaultTolerant: GaloisConnection, Event, Color, verify_closure
+import Joy.FaultTolerant: alpha as galois_alpha, gamma as galois_gamma
 using Colors
 using Random
 using Dates
@@ -137,7 +137,7 @@ In tropical semiring:
 function tropical_adjacency(nodes::Vector{DiagramNode})::Matrix{Float64}
     n = length(nodes)
     A = fill(Inf, n, n)
-    
+
     for i in 1:n
         A[i, i] = 0.0  # Self-loop = identity
         for j in (i+1):n
@@ -151,7 +151,7 @@ function tropical_adjacency(nodes::Vector{DiagramNode})::Matrix{Float64}
             end
         end
     end
-    
+
     A
 end
 
@@ -161,7 +161,7 @@ Floyd-Warshall in tropical semiring: find all-pairs shortest paths.
 function tropical_shortest_paths(A::Matrix{Float64})::Matrix{Float64}
     n = size(A, 1)
     D = copy(A)
-    
+
     for k in 1:n
         for i in 1:n
             for j in 1:n
@@ -171,7 +171,7 @@ function tropical_shortest_paths(A::Matrix{Float64})::Matrix{Float64}
             end
         end
     end
-    
+
     D
 end
 
@@ -206,15 +206,15 @@ function compute_regrets(
     shortest::Matrix{Float64},
     gc::GaloisConnection
 )::Vector{CounterfactualRegret}
-    
+
     regrets = CounterfactualRegret[]
     n = length(nodes)
-    
+
     for i in 1:n
         for j in (i+1):n
             actual = adjacency[i, j]
             optimal = lch_distance(nodes[i].color, nodes[j].color)
-            
+
             # Regret = tropical distance we're paying vs optimal direct
             # In tropical: we want to MINIMIZE, so regret = actual - optimal
             if actual == Inf
@@ -223,12 +223,12 @@ function compute_regrets(
             else
                 regret = max(0.0, actual - optimal)
             end
-            
+
             # Check Galois closure: α(γ(c)) ≈ c
             color_idx = round(Int, nodes[i].color.L) % gc.palette_size
             c1 = Color(color_idx, gc.palette[color_idx + 1])
             galois_ok = verify_closure(gc, c1)
-            
+
             if regret > 0.1  # Only track significant regrets
                 push!(regrets, CounterfactualRegret(
                     i, j, actual, optimal, regret, galois_ok
@@ -236,7 +236,7 @@ function compute_regrets(
             end
         end
     end
-    
+
     sort!(regrets, by=r -> -r.regret)  # Highest regret first
     regrets
 end
@@ -252,14 +252,14 @@ function minimize_regret!(
     regrets::Vector{CounterfactualRegret};
     max_additions::Int = 20
 )::Vector{Tuple{Int, Int, Float64}}
-    
+
     additions = Tuple{Int, Int, Float64}[]
-    
+
     for (idx, r) in enumerate(regrets)
         if length(additions) >= max_additions
             break
         end
-        
+
         # Only add if it forms a Galois closure
         if r.galois_closure && r.actual_distance == Inf
             adjacency[r.from_id, r.to_id] = r.optimal_distance
@@ -267,7 +267,7 @@ function minimize_regret!(
             push!(additions, (r.from_id, r.to_id, r.regret))
         end
     end
-    
+
     additions
 end
 
@@ -294,14 +294,14 @@ function derangement_coloring(
     nodes::Vector{DiagramNode},
     adjacency::Matrix{Float64}
 )::DerangementColoring
-    
+
     n = length(nodes)
     node_colors = Dict{Int, Int}()
-    
+
     # Sort nodes by degree (most connected first)
     degrees = [(i, count(x -> x < Inf && x > 0, adjacency[i, :])) for i in 1:n]
     sort!(degrees, by=x -> -x[2])
-    
+
     # Greedy coloring
     for (node_id, _) in degrees
         # Find colors used by neighbors
@@ -313,24 +313,24 @@ function derangement_coloring(
                 end
             end
         end
-        
+
         # Derangement constraint: can't use color = node_id
         push!(neighbor_colors, node_id)
-        
+
         # Find smallest available color
         color = 1
         while color in neighbor_colors
             color += 1
         end
-        
+
         node_colors[node_id] = color
     end
-    
+
     n_colors = maximum(values(node_colors))
-    
+
     # Verify derangement: no node has color = its id
     is_valid = all(node_id != color for (node_id, color) in node_colors)
-    
+
     DerangementColoring(node_colors, n_colors, is_valid)
 end
 
@@ -356,30 +356,30 @@ function generate_collage(seed::UInt64, n_diagrams::Int)::CollageResult
     println("  Seed: 0x$(string(seed, base=16))")
     println("  Diagrams: $n_diagrams")
     println("═"^70)
-    
+
     # Generate diagram nodes
     println("\n▸ Generating $n_diagrams diagram nodes...")
     nodes = [DiagramNode(i, seed) for i in 1:n_diagrams]
-    
+
     # Show type distribution
     type_counts = Dict{DiagramType, Int}()
     for n in nodes
         type_counts[n.type] = get(type_counts, n.type, 0) + 1
     end
     println("  Types: ", join(["$(DIAGRAM_SYMBOLS[t]): $c" for (t, c) in type_counts], ", "))
-    
+
     # Build tropical adjacency matrix
     println("\n▸ Building tropical (min, +) adjacency matrix...")
     adjacency = tropical_adjacency(nodes)
     n_edges = count(x -> 0 < x < Inf, adjacency) ÷ 2
     println("  Edges: $n_edges / $(n_diagrams * (n_diagrams - 1) ÷ 2) possible")
-    
+
     # Compute all-pairs shortest paths
     println("\n▸ Computing tropical shortest paths (Floyd-Warshall)...")
     shortest = tropical_shortest_paths(adjacency)
     reachable = count(x -> x < Inf, shortest) - n_diagrams
     println("  Reachable pairs: $(reachable ÷ 2)")
-    
+
     # Compute counterfactual regrets
     println("\n▸ Computing counterfactual regret over missed Galois connections...")
     gc = GaloisConnection(Int(seed % typemax(Int)))
@@ -387,31 +387,31 @@ function generate_collage(seed::UInt64, n_diagrams::Int)::CollageResult
     total_regret_before = sum(r.regret for r in regrets)
     println("  Regrets found: $(length(regrets))")
     println("  Total regret: $(round(total_regret_before, digits=2))")
-    
+
     # Show top regrets
     println("\n  Top 5 regrets:")
     for r in regrets[1:min(5, length(regrets))]
         galois = r.galois_closure ? "◆" : "◇"
         println("    D$(r.from_id) ↔ D$(r.to_id): regret=$(round(r.regret, digits=2)) galois=$galois")
     end
-    
+
     # Minimize regret by adding connections
     println("\n▸ Minimizing regret (adding Galois-closed connections)...")
     additions = minimize_regret!(adjacency, regrets; max_additions=15)
     println("  Added $(length(additions)) connections")
-    
+
     # Recompute regrets
     new_regrets = compute_regrets(nodes, adjacency, shortest, gc)
     total_regret_after = sum(r.regret for r in new_regrets)
     reduction = 100 * (1 - total_regret_after / max(1, total_regret_before))
     println("  Regret after: $(round(total_regret_after, digits=2)) ($(round(reduction, digits=1))% reduction)")
-    
+
     # Derangement coloring
     println("\n▸ Computing derangement coloring...")
     coloring = derangement_coloring(nodes, adjacency)
     println("  Colors used: $(coloring.n_colors)")
     println("  Valid derangement: $(coloring.is_valid_derangement ? "◆ YES" : "◇ NO")")
-    
+
     CollageResult(
         nodes, adjacency, shortest, regrets, additions,
         coloring, total_regret_before, total_regret_after
@@ -425,20 +425,20 @@ end
 function render_ascii_collage(result::CollageResult)::String
     nodes = result.nodes
     coloring = result.coloring
-    
+
     lines = String[]
     push!(lines, "")
     push!(lines, "DIAGRAM COLLAGE ($(length(nodes)) diagrams, $(coloring.n_colors) colors)")
     push!(lines, "═"^60)
     push!(lines, "")
-    
+
     # Group by color class
     by_color = Dict{Int, Vector{DiagramNode}}()
     for n in nodes
         c = coloring.node_colors[n.id]
         push!(get!(Vector{DiagramNode}, by_color, c), n)
     end
-    
+
     for color_class in sort(collect(keys(by_color)))
         dns = by_color[color_class]
         line = "Color $color_class: "
@@ -452,16 +452,16 @@ function render_ascii_collage(result::CollageResult)::String
         end
         push!(lines, line)
     end
-    
+
     push!(lines, "")
     push!(lines, "═"^60)
-    
+
     join(lines, "\n")
 end
 
 function generate_markdown_docs(result::CollageResult)::String
     lines = String[]
-    
+
     push!(lines, "# Diagram Collage")
     push!(lines, "")
     push!(lines, "Generated: $(Dates.now())")
@@ -504,7 +504,7 @@ function generate_markdown_docs(result::CollageResult)::String
     for (t, c) in sort(collect(type_counts), by=x -> -x[2])
         push!(lines, "- $(DIAGRAM_SYMBOLS[t]) ($t): $c diagrams")
     end
-    
+
     join(lines, "\n")
 end
 
@@ -515,20 +515,20 @@ end
 function main()
     # Generate collage
     result = generate_collage(COLLAGE_SEED, N_DIAGRAMS)
-    
+
     # Render ASCII
     println("\n" * render_ascii_collage(result))
-    
+
     # Save to docs
     mkpath(DOCS_DIR)
-    
+
     md_content = generate_markdown_docs(result)
     md_path = joinpath(DOCS_DIR, "index.md")
     open(md_path, "w") do f
         write(f, md_content)
     end
     println("\n▸ Saved docs to $md_path")
-    
+
     # Summary
     println("\n" * "═"^70)
     println("  COLLAGE COMPLETE")
@@ -538,7 +538,7 @@ function main()
     println("  • Regret reduced from $(round(result.total_regret, digits=2)) → $(round(result.regret_after, digits=2))")
     println("  • $(length(result.additions)) Galois connections added")
     println("═"^70)
-    
+
     result
 end
 

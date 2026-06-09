@@ -1,8 +1,8 @@
 # # Parallel Color Determinism: Thread-Safety vs Reproducibility
 #
-# This example explores the critical difference between **thread-safe parallel 
+# This example explores the critical difference between **thread-safe parallel
 # randomness** and **deterministic parallel colors** - a distinction at the heart
-# of Gay.jl's design.
+# of Joy.jl's design.
 #
 # ## The Problem with Parallel Randomness
 #
@@ -19,11 +19,11 @@
 # # Thread-safe but non-deterministic
 # using OhMyThreads: tmap
 # using Random
-# 
+#
 # function parallel_colors_unsafe(n, seed)
 #     rng = MersenneTwister(seed)
 #     lock = ReentrantLock()
-#     
+#
 #     tmap(1:n) do i
 #         lock(lock) do
 #             rand(rng, RGB)  # Order depends on thread scheduling!
@@ -36,7 +36,7 @@
 #
 # ### Approach 2: Deterministic via Splittable Randomness
 #
-# Gay.jl uses `SplittableRandoms.jl` to ensure `color_at(i; seed=s)` returns
+# Joy.jl uses `SplittableRandoms.jl` to ensure `color_at(i; seed=s)` returns
 # the **same color regardless of**:
 # - Which thread calls it
 # - What order threads execute
@@ -46,7 +46,7 @@
 
 # ## Live Demonstration
 
-using Gay
+using Joy
 using OhMyThreads: tmap, tforeach
 using Random
 using Colors: RGB
@@ -57,7 +57,7 @@ function parallel_colors_standard(n::Int, seed::Int)
     # Each run may produce different results due to thread scheduling
     rng = Random.MersenneTwister(seed)
     lk = ReentrantLock()
-    
+
     results = Vector{RGB{Float64}}(undef, n)
     tforeach(1:n) do i
         # Lock protects RNG but order is non-deterministic
@@ -77,7 +77,7 @@ for run in 1:3
     println("Run $run: $hashes")
 end
 
-# ### Deterministic: Gay.jl's color_at()
+# ### Deterministic: Joy.jl's color_at()
 
 function parallel_colors_deterministic(n::Int, seed::Int)
     # color_at uses SplittableRandoms - same result every time!
@@ -87,7 +87,7 @@ function parallel_colors_deterministic(n::Int, seed::Int)
 end
 
 # Run multiple times - always identical!
-println("\n=== Gay.jl color_at (deterministic) ===")
+println("\n=== Joy.jl color_at (deterministic) ===")
 for run in 1:3
     colors = parallel_colors_deterministic(6, 42)
     hashes = [hash(c) % 1000 for c in colors]
@@ -113,8 +113,8 @@ println("This is Strong Parallelism Invariance (SPI)!")
 
 # ## Why This Matters for Games
 #
-# In GayInvaders, each enemy row gets a color via `color_at(row; seed=seed)`.
-# 
+# In JoyInvaders, each enemy row gets a color via `color_at(row; seed=seed)`.
+#
 # **With SPI guarantees:**
 # - Same seed = same game colors, always
 # - Players can share seeds: "Try seed 1337, the colors are beautiful!"
@@ -126,7 +126,7 @@ println("This is Strong Parallelism Invariance (SPI)!")
 # - Screenshots differ from gameplay
 # - No reproducible "color themes"
 
-# ## OhMyThreads Integration in GayInvaders
+# ## OhMyThreads Integration in JoyInvaders
 
 # The game uses parallel color generation for performance:
 
@@ -143,7 +143,7 @@ for seed in [42, 1337, 2024]
     print("Seed $seed: ")
     for c in palette
         r = round(Int, c.r * 255)
-        g = round(Int, c.g * 255)  
+        g = round(Int, c.g * 255)
         b = round(Int, c.b * 255)
         print("\e[38;2;$(r);$(g);$(b)m●\e[0m")
     end
@@ -152,7 +152,7 @@ end
 
 # ## The Mathematics: Hash-Based Splitting
 #
-# Gay.jl's determinism comes from SplittableRandoms.jl:
+# Joy.jl's determinism comes from SplittableRandoms.jl:
 #
 # ```
 # color_at(i; seed=s) = rgb_from_rng(split(SplittableRandom(s), i))
@@ -170,7 +170,7 @@ end
 
 # ## Summary
 #
-# | Property | Standard RNG + Locks | Gay.jl SplittableRandoms |
+# | Property | Standard RNG + Locks | Joy.jl SplittableRandoms |
 # |----------|---------------------|--------------------------|
 # | Thread-safe | ◆ | ◆ |
 # | Deterministic | ◇ | ◆ |
@@ -178,7 +178,7 @@ end
 # | Reproducible | ◇ | ◆ |
 # | Parallelizable | Limited | Fully |
 #
-# Gay.jl provides **Strong Parallelism Invariance**: the mathematical guarantee
+# Joy.jl provides **Strong Parallelism Invariance**: the mathematical guarantee
 # that parallel execution produces identical results to sequential execution.
 #
 # ## References

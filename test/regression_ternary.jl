@@ -7,9 +7,9 @@
 #   (+) Constructive/Consistency - CRDTs, convergence, building
 
 using Test
-using Gay
+using Joy
 
-@testset "Gay.jl v0.3.0 Ternary Regression" begin
+@testset "Joy.jl v0.3.0 Ternary Regression" begin
 
     # ═══════════════════════════════════════════════════════════════════════════
     # (-) DESTRUCTIVE/DETECTION - Issue #214
@@ -17,21 +17,21 @@ using Gay
     @testset "(-) Coherence Violation Detection" begin
         # #214: detect_coherence_obstruction
         @test hasmethod(detect_coherence_obstruction, Tuple{Integer})
-        
+
         obstructions = detect_coherence_obstruction(1069)
         @test obstructions isa Vector
         @test isempty(obstructions)  # 1069 should be coherent
-        
+
         # Injection test
         @test hasmethod(inject_coherence_violation, Tuple{Integer, Symbol})
         injected = inject_coherence_violation(1069, :spi)
         @test injected.discrepancy == UInt64(1)
-        
+
         # probe_obstruction
         probe = probe_obstruction(1069)
         @test probe.is_coherent == true
         @test probe.obstructions_found == 0
-        
+
         # world_coherence_detection
         world = world_coherence_detection()
         @test world.world == :coherence_detection
@@ -43,44 +43,44 @@ using Gay
     # ═══════════════════════════════════════════════════════════════════════════
     @testset "(_) Symmetric Monoidal Category" begin
         # #215: SeedObject, SplitMorphism
-        @test isdefined(Gay, :SeedObject)
-        @test isdefined(Gay, :SplitMorphism)
-        
+        @test isdefined(Joy, :SeedObject)
+        @test isdefined(Joy, :SplitMorphism)
+
         s1 = SeedObject(1069)
         s2 = SeedObject(42)
         @test s1 isa SeedObject
-        
-        # Tensor product - use Gay.CategoricalFoundations.⊗
-        using Gay.CategoricalFoundations: ⊗
+
+        # Tensor product - use Joy.CategoricalFoundations.⊗
+        using Joy.CategoricalFoundations: ⊗
         t = s1 ⊗ s2
         @test t isa SeedObject
-        
+
         # SplitMorphism
         split = SplitMorphism(s1)
         @test split.source == s1
         @test split.left isa SeedObject
         @test split.right isa SeedObject
-        
+
         # Coherence isomorphisms
-        @test isdefined(Gay, :Associator)
-        @test isdefined(Gay, :Braiding)
-        @test isdefined(Gay, :LeftUnitor)
-        @test isdefined(Gay, :RightUnitor)
-        
+        @test isdefined(Joy, :Associator)
+        @test isdefined(Joy, :Braiding)
+        @test isdefined(Joy, :LeftUnitor)
+        @test isdefined(Joy, :RightUnitor)
+
         # Pentagon/Hexagon verification
         @test hasmethod(verify_pentagon, Tuple{SeedObject, SeedObject, SeedObject, SeedObject})
         @test hasmethod(verify_hexagon, Tuple{SeedObject, SeedObject, SeedObject})
-        
+
         s3 = SeedObject(137)
         s4 = SeedObject(256)
         @test verify_pentagon(s1, s2, s3, s4) == true
         @test verify_hexagon(s1, s2, s3) == true
-        
+
         # probe_coherence
         probe = probe_coherence(1069)
         @test probe.coherence.all_pass == true
         @test probe.split_morphism.spi_check == true
-        
+
         # world_categorical_foundations
         world = world_categorical_foundations()
         @test world.world == :categorical_foundations
@@ -93,7 +93,7 @@ using Gay
     @testset "(+) CRDT Cohomological Consistency" begin
         # #213: verify_crdt_cohomology
         @test hasmethod(verify_crdt_cohomology, Tuple{Vector{Symbol}, Integer})
-        
+
         nodes = [:alice, :bob, :carol]
         cohom = verify_crdt_cohomology(nodes, 1069)
         @test cohom.commutative == true
@@ -101,12 +101,12 @@ using Gay
         @test cohom.cocycle == true
         @test cohom.h1_trivial == true
         @test cohom.strong_eventual_consistency == true
-        
+
         # probe_crdt_consistency
         probe = probe_crdt_consistency(1069)
         @test probe.merge_convergent == true
         @test probe.cohomology.h1_trivial == true
-        
+
         # world_crdt_cohomology
         world = world_crdt_cohomology()
         @test world.world == :crdt_cohomology
@@ -115,24 +115,24 @@ using Gay
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
-    # Core gayrng.jl Functions (Issue #205)
+    # Core joyrng.jl Functions (Issue #205)
     # ═══════════════════════════════════════════════════════════════════════════
-    @testset "Core gayrng.jl" begin
-        # GaySeed
-        @test isdefined(Gay.GaySplittableRNG, :GaySeed)
-        
+    @testset "Core joyrng.jl" begin
+        # JoySeed
+        @test isdefined(Joy.JoySplittableRNG, :JoySeed)
+
         # FingerprintCRDT
-        @test isdefined(Gay, :FingerprintCRDT)
+        @test isdefined(Joy, :FingerprintCRDT)
         @test hasmethod(crdt_merge, Tuple{FingerprintCRDT, FingerprintCRDT})
         @test hasmethod(crdt_update!, Tuple{FingerprintCRDT, UInt64})
         @test hasmethod(crdt_query, Tuple{FingerprintCRDT})
-        
+
         # ZobristTable
-        @test isdefined(Gay, :ZobristTable)
+        @test isdefined(Joy, :ZobristTable)
         @test hasmethod(zobrist_init, Tuple{})
-        
+
         # World functions
-        @test hasmethod(world_gayrng, Tuple{})
+        @test hasmethod(world_joyrng, Tuple{})
         @test hasmethod(world_monoidal_coherence, Tuple{})
         @test hasmethod(world_statistical_quality, Tuple{})
     end
@@ -142,7 +142,7 @@ using Gay
     # ═══════════════════════════════════════════════════════════════════════════
     @testset "Seed Sonification #190" begin
         @test hasmethod(world_seed_sonification, Tuple{})
-        
+
         world = world_seed_sonification()
         @test world !== nothing  # Returns Vector{SeedSonificationData}
         @test !isempty(world)
@@ -152,9 +152,9 @@ using Gay
     # Seed Mining (Issue #191)
     # ═══════════════════════════════════════════════════════════════════════════
     @testset "Seed Mining #191" begin
-        @test isdefined(Gay, :SeedQuality)
+        @test isdefined(Joy, :SeedQuality)
         @test hasmethod(world_seed_mining, Tuple{})
-        
+
         world = world_seed_mining()
         @test world !== nothing  # Returns Vector{SeedQuality}
         @test !isempty(world)
@@ -164,9 +164,9 @@ using Gay
     # Descent Tower (Issue #192)
     # ═══════════════════════════════════════════════════════════════════════════
     @testset "Descent Tower #192" begin
-        @test isdefined(Gay, :DescentLevel)
+        @test isdefined(Joy, :DescentLevel)
         @test hasmethod(world_descent_tower, Tuple{})
-        
+
         world = world_descent_tower()
         @test world !== nothing  # Returns Vector{DescentLevel}
         @test length(world) == 8  # 8 descent levels (0-7)
@@ -176,15 +176,15 @@ using Gay
     # Universal Color (Issue #183)
     # ═══════════════════════════════════════════════════════════════════════════
     @testset "Universal Color #183" begin
-        @test isdefined(Gay, :AbstractGayColorant)
-        @test isdefined(Gay, :AbstractGayColor)
+        @test isdefined(Joy, :AbstractJoyColorant)
+        @test isdefined(Joy, :AbstractJoyColor)
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
     # Gamut Learnable (Issue #184)
     # ═══════════════════════════════════════════════════════════════════════════
     @testset "Gamut Learnable #184" begin
-        @test isdefined(Gay, :GamutParameters)
+        @test isdefined(Joy, :GamutParameters)
         @test length(methods(map_to_gamut)) >= 1
     end
 
@@ -195,15 +195,15 @@ using Gay
         # Verify SPI for seed 1069
         s = SeedObject(1069)
         split = SplitMorphism(s)
-        
-        using Gay.GaySplittableRNG: fingerprint
-        
+
+        using Joy.JoySplittableRNG: fingerprint
+
         parent_fp = fingerprint(s.seed)
         left_fp = fingerprint(split.left.seed)
         right_fp = fingerprint(split.right.seed)
-        
+
         @test parent_fp == left_fp ⊻ right_fp
-        
+
         # Test multiple seeds
         for seed in [42, 137, 256, 1337, 9999]
             s = SeedObject(seed)
@@ -218,12 +218,12 @@ using Gay
     # Seed 1069 Signature
     # ═══════════════════════════════════════════════════════════════════════════
     @testset "Seed 1069 Canonical" begin
-        # gay_at(1069) should return consistent color
-        c = gay_at(1069)
-        @test c isa Gay.Colors.RGB
-        
+        # joy_at(1069) should return consistent color
+        c = joy_at(1069)
+        @test c isa Joy.Colors.RGB
+
         # Verify reproducibility
-        c2 = gay_at(1069)
+        c2 = joy_at(1069)
         @test c == c2
     end
 

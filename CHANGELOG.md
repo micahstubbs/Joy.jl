@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Gay.jl will be documented in this file.
+All notable changes to Joy.jl will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `parallel_spi_verify(f, items, seed)` for parallel verification
 
 #### Extensions
-- **GayCombinatorialSpacesExt** (`ext/GayCombinatorialSpacesExt.jl`)
+- **JoyCombinatorialSpacesExt** (`ext/JoyCombinatorialSpacesExt.jl`)
   - `color_deltaset_1d(ds)` - 1D simplicial set coloring
   - `color_deltaset_2d(ds)` - 2D simplicial set coloring (vertices, edges, triangles)
   - `color_embedded_dual(ds)` - Dual complex coloring
@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `spi_verify_parallel(ds, seed)` - Parallel SPI verification
   - `associative_color_reduce(elements, op)` - Associative reduction verification
 
-- **GayRimuExt** (`ext/GayRimuExt.jl`)
+- **JoyRimuExt** (`ext/JoyRimuExt.jl`)
   - `color_fock_state(fs)` - BoseFS, FermionFS, CompositeFS coloring
   - `color_hamiltonian_element(H, i, j)` - Matrix element coloring
   - `color_dvec(dv)` - Population vector coloring
@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `render_fock_state(fs)` - ANSI-colored rendering
   - `color_walker_population(dv)` - Population statistics
 
-- **GayPlasmoExt** (`ext/GayPlasmoExt.jl`)
+- **JoyPlasmoExt** (`ext/JoyPlasmoExt.jl`)
   - `color_optigraph(graph)` - OptiGraph node/edge coloring
   - `color_optinodes(graph)` - Node-only coloring
   - `color_optiedges(graph)` - Edge-only coloring
@@ -53,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `color_linking_constraints(graph)` - Constraint coloring
   - `render_optigraph(graph)` - ANSI-colored rendering
 
-- **GayDecapodesExt** (`ext/GayDecapodesExt.jl`)
+- **JoyDecapodesExt** (`ext/JoyDecapodesExt.jl`)
   - `color_mesh(mesh)` - EmbeddedDeltaSet2D/DeltaSet1D coloring
   - `color_field(mesh, field; form)` - Discrete form coloring (0/1/2-forms)
   - `color_field(mesh, magnitude, phase)` - Complex field coloring
@@ -74,8 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Bumped version to 0.2.0 in `Project.toml`
 - Minimum Julia version raised to 1.9.0 (for extensions support)
-- Added `protocol.jl` include to `src/Gay.jl`
-- Expanded exports in `src/Gay.jl`
+- Added `protocol.jl` include to `src/Joy.jl`
+- Expanded exports in `src/Joy.jl`
 
 ### Dependencies
 - Added weak dependencies: CombinatorialSpaces, Decapodes, Plasmo, Rimu
@@ -90,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `hash_color(index, seed)` - O(1) deterministic color generation (~2ns)
 - `hash_color_rgb(index, seed)` - RGB wrapper
 - `xor_fingerprint(colors)` - SPI verification fingerprinting
-- `GAY_SEED` constant
+- `JOY_SEED` constant
 
 #### KernelAbstractions GPU Support
 - `ka_colors!(matrix, seed)` - SPMD parallel color generation
@@ -99,26 +99,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `set_backend!(backend)` / `get_backend()` - Backend management
 
 #### Splittable RNG
-- `GayRNG` - Splittable RNG type
-- `gay_seed!(seed)` - Global RNG seeding
-- `gay_split(rng)` - RNG splitting
+- `JoyRNG` - Splittable RNG type
+- `joy_seed!(seed)` - Global RNG seeding
+- `joy_split(rng)` - RNG splitting
 - `next_color()`, `next_colors(n)`, `next_palette(n)`
 - `color_at(index)`, `colors_at(indices)`, `palette_at(index, n)`
 
 #### Interleaved Streams
-- `GayInterleaver` - Interleaved SPI streams for checkerboard decomposition
-- `gay_interleave(il)` - Round-robin color generation
-- `gay_sublattice(il, parity)` - Parity-based sublattice coloring
-- `gay_xor_color(il, i, j)` - XOR-based bond coloring
-- `gay_checkerboard_2d(il, Lx, Ly)` - 2D lattice coloring
-- `gay_heisenberg_bonds(il, Lx, Ly)` - Heisenberg model bonds
+- `JoyInterleaver` - Interleaved SPI streams for checkerboard decomposition
+- `joy_interleave(il)` - Round-robin color generation
+- `joy_sublattice(il, parity)` - Parity-based sublattice coloring
+- `joy_xor_color(il, i, j)` - XOR-based bond coloring
+- `joy_checkerboard_2d(il, Lx, Ly)` - 2D lattice coloring
+- `joy_heisenberg_bonds(il, Lx, Ly)` - Heisenberg model bonds
 
 #### S-Expression Coloring
-- `GaySexpr` - Magnetized S-expression type
-- `gay_magnetized_sexpr(expr)` - Parse with colors/spins
-- `gay_render_sexpr(gs)` - ANSI rendering
-- `gay_paren_color(seed, depth, pos)` - Parenthesis coloring
-- `gay_sexpr_magnetization(gs)` - Spin statistics
+- `JoySexpr` - Magnetized S-expression type
+- `joy_magnetized_sexpr(expr)` - Parse with colors/spins
+- `joy_render_sexpr(gs)` - ANSI rendering
+- `joy_paren_color(seed, depth, pos)` - Parenthesis coloring
+- `joy_sexpr_magnetization(gs)` - Spin statistics
 
 #### Color Spaces
 - `SRGB()`, `DisplayP3()`, `Rec2020()` - Wide-gamut support
@@ -126,8 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pride flags: `rainbow()`, `transgender()`, `bisexual()`, etc.
 
 #### Extensions
-- **GayMetalExt** - Metal.jl GPU acceleration
-- **GayAutoloadsExt** - BasicAutoloads + Chairmarks integration
+- **JoyMetalExt** - Metal.jl GPU acceleration
+- **JoyAutoloadsExt** - BasicAutoloads + Chairmarks integration
 
 #### Other Modules
 - `src/radare2.jl` - Binary analysis coloring

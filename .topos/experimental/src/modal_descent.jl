@@ -4,7 +4,7 @@
 # based on Hamkins' set-theoretic potentialism and Blechschmidt's
 # topos-theoretic multiverse.
 #
-# Key theorem: S5 valid ⟺ Sheaf condition ⟺ gay_laxity_measure = 0
+# Key theorem: S5 valid ⟺ Sheaf condition ⟺ joy_laxity_measure = 0
 #
 # References:
 #   - Hamkins-Linnebo: Modal logic of set-theoretic potentialism
@@ -13,7 +13,7 @@
 export ModalWorld, modal_accessibility, check_S4, check_S5
 export potentialist_maximality, modal_descent, demo_modal_descent
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 const GOLDEN = UInt64(0x9e3779b97f4a7c15)
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -81,14 +81,14 @@ Each extension has a different seed derived from the world.
 function all_extensions(world::ModalWorld; max_extensions::Int=8)
     extensions = ModalWorld[]
     state = world.seed
-    
+
     for i in 1:max_extensions
         # Generate extension seed
         state = (state * GOLDEN + UInt64(i)) & 0xFFFFFFFFFFFFFFFF
         ext_seed = world.seed ⊻ state
         push!(extensions, ModalWorld(ext_seed, world.depth))
     end
-    
+
     extensions
 end
 
@@ -109,10 +109,10 @@ function check_S4(world::ModalWorld, property::Function)
     if necessarily_p && !property(world)
         return false, "T axiom fails: □p but not p"
     end
-    
+
     # 4: If necessarily p, then necessarily necessarily p
     # (Always holds in our setup since accessibility is transitive)
-    
+
     true, "S4 valid"
 end
 
@@ -126,10 +126,10 @@ This is the POTENTIALIST MAXIMALITY principle.
 """
 function check_S5(world::ModalWorld, property::Function)
     extensions = all_extensions(world)
-    
+
     # Check if p is possible (◇p)
     possibly_p = any(property(ext) for ext in extensions)
-    
+
     if possibly_p
         # Check if it's necessarily possible (□◇p)
         for ext in extensions
@@ -139,7 +139,7 @@ function check_S5(world::ModalWorld, property::Function)
             end
         end
     end
-    
+
     true, "S5 valid (potentialist maximality)"
 end
 
@@ -151,12 +151,12 @@ Check the potentialist maximality principle:
 
 This is equivalent to:
   - The sheaf condition being satisfied
-  - gay_laxity_measure = 0
+  - joy_laxity_measure = 0
   - Fabrizio-Bumpus convergence
 """
 function potentialist_maximality(world::ModalWorld, property::Function)
     valid, msg = check_S5(world, property)
-    
+
     if valid
         # S5 valid means sheaf condition holds
         laxity = 0.0
@@ -172,7 +172,7 @@ function potentialist_maximality(world::ModalWorld, property::Function)
         end
         laxity = violations / length(extensions)
     end
-    
+
     (valid=valid, message=msg, laxity=laxity)
 end
 
@@ -201,32 +201,32 @@ Returns the descent path and S5 validity status at each level.
 """
 function modal_descent(seed::UInt64; max_depth::Int=7)
     path = ModalWorld[]
-    
+
     # Property: fingerprint is "good" (low spectral ratio)
     function spectral_property(world::ModalWorld)
         # Simple proxy: fingerprint has balanced bits
         popcount = count_ones(world.fingerprint)
         28 ≤ popcount ≤ 36  # Roughly 32 ± 4
     end
-    
+
     for depth in 0:max_depth
         world = ModalWorld(seed, depth)
-        
+
         # Check S5 validity at this depth
         result = potentialist_maximality(world, spectral_property)
-        
+
         # Update world with actuality status
         world = ModalWorld(seed, depth, world.fingerprint, result.valid)
         push!(path, world)
-        
+
         println("Depth $depth: S5=$(result.valid ? "◆" : "◇") laxity=$(round(result.laxity, digits=3))")
-        
+
         if result.valid
             println("  → Potentialist maximality achieved!")
             break
         end
     end
-    
+
     path
 end
 
@@ -247,12 +247,12 @@ Returns whether the presheaf is a sheaf (S5 valid).
 function sheaf_as_S5(local_sections::Vector, compatibility_fn::Function)
     # Create modal worlds from local sections
     worlds = [ModalWorld(hash(s) % UInt64, 0) for s in local_sections]
-    
+
     # Define property: section is compatible with all others
     function compatible(world::ModalWorld)
         idx = findfirst(w -> w.seed == world.seed, worlds)
         isnothing(idx) && return false
-        
+
         for (j, other) in enumerate(worlds)
             j == idx && continue
             if !compatibility_fn(local_sections[idx], local_sections[j])
@@ -261,10 +261,10 @@ function sheaf_as_S5(local_sections::Vector, compatibility_fn::Function)
         end
         true
     end
-    
+
     # Check if S5 holds (all compatible sections can be glued)
     all_compatible = all(compatible(w) for w in worlds)
-    
+
     # S5 validity = sheaf condition
     all_compatible
 end
@@ -278,17 +278,17 @@ function demo_modal_descent()
     println("  MODAL DESCENT TOWER - Hamkins-Blechschmidt S5 Validity")
     println("═══════════════════════════════════════════════════════════")
     println()
-    
+
     println("Hamkins: Set-theoretic potentialism")
     println("Blechschmidt: Topos-theoretic multiverse")
-    println("Key theorem: S5 valid ⟺ Sheaf ⟺ gay_laxity = 0")
+    println("Key theorem: S5 valid ⟺ Sheaf ⟺ joy_laxity = 0")
     println()
-    
-    println("DESCENT FROM SEED 0x$(string(GAY_SEED, base=16)):")
+
+    println("DESCENT FROM SEED 0x$(string(JOY_SEED, base=16)):")
     println("─────────────────────────────────────────────────────────")
-    
-    path = modal_descent(GAY_SEED)
-    
+
+    path = modal_descent(JOY_SEED)
+
     println()
     println("MODAL HIERARCHY:")
     println("─────────────────────────────────────────────────────────")
@@ -297,19 +297,19 @@ function demo_modal_descent()
     println("      depth   depth   depth")
     println("       2-3    4-5     6-7")
     println()
-    
+
     # Show final path
     println("DESCENT PATH:")
     for (i, world) in enumerate(path)
         status = world.is_actual ? "★ ACTUAL" : "  possible"
         println("  [$i] depth=$(world.depth) fp=0x$(string(world.fingerprint, base=16, pad=16)) $status")
     end
-    
+
     println()
     println("Potentialist maximality: ◇p → □◇p")
     println("  'What is possible is necessarily possible'")
     println("  = Sheaf condition satisfied")
     println("  = Fabrizio-Bumpus laxity measure = 0")
-    
+
     path
 end

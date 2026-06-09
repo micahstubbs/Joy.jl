@@ -17,19 +17,19 @@ The furnace is a Markov blanket:
 
 The Fokker-Planck of alloying:
     ∂ρ/∂t = -∇·(drift × ρ) + D∇²ρ
-    
+
     drift    = thermodynamic gradient toward equilibrium alloy
     diffusion = atomic mixing, Brownian motion of metal atoms
     ρ        = concentration of Cu/Zn at each point
 
 Brass composition affects color:
     Cu 60% Zn 40% = yellow brass (cartridge brass)
-    Cu 70% Zn 30% = red brass (rose)  
+    Cu 70% Zn 30% = red brass (rose)
     Cu 85% Zn 15% = gilding metal (gold-like)
     Cu 90% Zn 10% = commercial bronze (reddish)
 """
 
-using Gay
+using Joy
 using Colors: RGB
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -43,14 +43,14 @@ Interpolates from copper red through gold to yellow.
 function brass_color(zn_percent::Float64)
     # Copper is reddish: RGB(184, 115, 51) ≈ #B87333
     # Pure brass (40% Zn) is yellow: RGB(181, 166, 66) ≈ #B5A642
-    
+
     t = clamp(zn_percent / 45.0, 0.0, 1.0)
-    
+
     # Interpolate
     r = 184 + (181 - 184) * t
-    g = 115 + (166 - 115) * t  
+    g = 115 + (166 - 115) * t
     b = 51 + (66 - 51) * t
-    
+
     return RGB(r/255, g/255, b/255)
 end
 
@@ -86,16 +86,16 @@ function smelt(factory::BrassFactory, cu_ore::Float64, zn_ore::Float64)
     # Initial composition from ore ratio
     total = cu_ore + zn_ore
     zn_initial = 100 * zn_ore / total
-    
+
     # Drift toward target (proportional control)
     drift = 0.1 * (factory.target_zn - zn_initial)
-    
+
     # Diffusion (process noise)
     noise = factory.noise_level * (rand() - 0.5) * 2
-    
+
     # Final zinc content
     zn_final = clamp(zn_initial + drift + noise, 0.0, 45.0)
-    
+
     return zn_final
 end
 
@@ -126,7 +126,7 @@ function render_brass_spectrum()
     println("  $(BOLD)Brass Color Spectrum$(R)  $(DIM)(Cu → Cu/Zn alloys)$(R)")
     println("  ════════════════════════════════════════════════════")
     println()
-    
+
     # Spectrum bar
     print("  ")
     for zn in 0:1:45
@@ -134,12 +134,12 @@ function render_brass_spectrum()
         print("$(ansi_bg(c))  $(R)")
     end
     println()
-    
+
     print("  ")
     print("$(DIM)0%                    Zn content                    45%$(R)")
     println()
     println()
-    
+
     # Named alloys
     println("  Named Alloys:")
     for (sym, alloy) in sort(collect(BRASS_ALLOYS), by=x->x[2].zn)
@@ -151,11 +151,11 @@ function render_brass_spectrum()
 end
 
 function render_furnace(factory::BrassFactory; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_fire = RGB(1.0, 0.3, 0.0)  # Orange fire
     c_metal = brass_color(factory.target_zn)
-    
+
     println()
     println("  $(BOLD)Furnace: $(factory.name)$(R)")
     println("  ════════════════════════════════════════════════════")
@@ -176,34 +176,34 @@ function render_furnace(factory::BrassFactory; seed::Integer=42)
 end
 
 function render_production_run(factory::BrassFactory, n_batches::Int; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)Production Run: $(n_batches) batches$(R)")
     println("  ────────────────────────────────────────────────────")
     println()
-    
+
     results = Float64[]
-    
+
     for i in 1:n_batches
         # Random ore mix (centered around target)
         cu_ore = 100 - factory.target_zn + 5*(rand()-0.5)
         zn_ore = factory.target_zn + 5*(rand()-0.5)
-        
+
         zn_final = smelt(factory, cu_ore, zn_ore)
         push!(results, zn_final)
-        
+
         c = brass_color(zn_final)
         bar_width = round(Int, zn_final)
         bar = "$(ansi_bg(c))" * " "^bar_width * "$(R)"
-        
+
         println("    Batch $(lpad(i,2)): $bar $(round(zn_final, digits=1))% Zn")
     end
-    
+
     # Statistics
     μ = sum(results) / length(results)
     σ = sqrt(sum((results .- μ).^2) / length(results))
-    
+
     println()
     println("  $(DIM)Mean: $(round(μ, digits=2))% Zn  (target: $(factory.target_zn)%)$(R)")
     println("  $(DIM)Std:  $(round(σ, digits=2))%      (noise: η=$(factory.noise_level))$(R)")
@@ -215,12 +215,12 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_factory_blanket(; seed::Integer=1069)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_ext = next_color(SRGB())   # External
     c_bln = brass_color(30.0)   # Blanket (brass-colored)
     c_int = next_color(SRGB())   # Internal
-    
+
     println()
     println("  $(BOLD)Brass Factory as Markov Blanket$(R)")
     println("  ════════════════════════════════════════════════════")
@@ -255,8 +255,8 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_alloying_fokker_planck(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)Fokker-Planck of Alloying$(R)")
     println("  ════════════════════════════════════════════════════")
@@ -276,21 +276,21 @@ function render_alloying_fokker_planck(; seed::Integer=42)
     println("      Brownian motion of metal atoms in the melt")
     println("      Spreads concentration, smooths gradients")
     println()
-    
+
     # Show concentration profile evolution
     println("    Concentration profile ρ(x) over time:")
     println()
-    
+
     n_steps = 6
     for t in 0:n_steps
         progress = t / n_steps
-        
+
         # Initial: step function, evolves to uniform
         width = 3 + round(Int, progress * 15)
         center = 25
-        
+
         c = brass_color(20.0 + progress * 15)  # Color shifts as alloy homogenizes
-        
+
         print("    t=$t  ")
         for x in 1:50
             if abs(x - center) < width
@@ -318,12 +318,12 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_factory_transducer(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_in = next_color(SRGB())
     c_state = brass_color(30.0)
     c_out = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)Brass Factory as 2-Transducer$(R)")
     println("  ════════════════════════════════════════════════════")
@@ -354,18 +354,18 @@ function main(; seed::Integer=42)
     println("  ║                    $(BOLD)BRASS FACTORY$(R)                                  ║")
     println("  ║   Cu + Zn → Brass  (Fokker-Planck of alloying)                     ║")
     println("  ╚════════════════════════════════════════════════════════════════════╝")
-    
+
     render_brass_spectrum()
-    
+
     # Create factory
     factory = BrassFactory("Cartridge Brass Works", 1273.0, 30.0, 2.0, 100)
     render_furnace(factory; seed=seed)
     render_production_run(factory, 10; seed=seed)
-    
+
     render_factory_blanket(seed=seed)
     render_alloying_fokker_planck(seed=seed)
     render_factory_transducer(seed=seed)
-    
+
     # Final brass bar
     println()
     c = brass_color(30.0)

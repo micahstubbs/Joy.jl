@@ -1,7 +1,7 @@
 """
     ZMod3 — GF(3) as a proper algebraic type
 
-The discovery: Gay.jl's trit system IS ZMod 3. Instead of ad-hoc
+The discovery: Joy.jl's trit system IS ZMod 3. Instead of ad-hoc
 `+1, 0, -1` with hand-rolled addition tables, use modular arithmetic.
 
 This gives us for free:
@@ -54,7 +54,7 @@ end
     balanced(a, b, c) -> Bool
 
 Check if three trits form a balanced triad: a + b + c ≡ 0 (mod 3).
-This is THE conservation law of Gay.jl.
+This is THE conservation law of Joy.jl.
 """
 balanced(a::ZMod3, b::ZMod3, c::ZMod3) = (a + b + c) == ERGODIC
 

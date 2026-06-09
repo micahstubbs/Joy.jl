@@ -1,6 +1,6 @@
-# Categorical Hierarchy: Gay.jl vs DisCoPy
+# Categorical Hierarchy: Joy.jl vs DisCoPy
 
-This document compares the categorical structures in Gay.jl with DisCoPy's implementation, focusing on **colorable, derangeable, tropicalizable** structures.
+This document compares the categorical structures in Joy.jl with DisCoPy's implementation, focusing on **colorable, derangeable, tropicalizable** structures.
 
 ## Hierarchy Overview
 
@@ -59,7 +59,7 @@ This document compares the categorical structures in Gay.jl with DisCoPy's imple
 
 ### Layer 0: Base Category
 
-| Aspect | DisCoPy | Gay.jl |
+| Aspect | DisCoPy | Joy.jl |
 |--------|---------|--------|
 | Module | `discopy.cat` | `ConceptTensor` |
 | Objects | `Ob`, `Ty` | `Concept`, `ChromaticType` |
@@ -70,18 +70,18 @@ This document compares the categorical structures in Gay.jl with DisCoPy's imple
 
 ### Layer 1: Monoidal Category
 
-| Aspect | DisCoPy | Gay.jl |
+| Aspect | DisCoPy | Joy.jl |
 |--------|---------|--------|
 | Module | `discopy.monoidal` | `TracedTensor` |
 | Tensor | `f @ g` | `tensor_product(φ, ψ)` |
 | Unit | `Ty()` | `monoidal_unit(seed)` |
 | Interchange | `(f @ g) >> (h @ k) = (f >> h) @ (g >> k)` | ◆ via XOR |
 | **Colorable** | ◇ | ◆ `φ.color`, `ψ.color` |
-| **Derangeable** | ◇ | ◆ `GayInterleaver` |
+| **Derangeable** | ◇ | ◆ `JoyInterleaver` |
 
 ### Layer 2: Braided Symmetric Monoidal
 
-| Aspect | DisCoPy | Gay.jl |
+| Aspect | DisCoPy | Joy.jl |
 |--------|---------|--------|
 | Module | `discopy.braided` | `CognitiveSuperposition` |
 | Braiding | `Braid(left, right)` | `braid(bs::BraidedSuperposition)` |
@@ -91,7 +91,7 @@ This document compares the categorical structures in Gay.jl with DisCoPy's imple
 
 ### Layer 3: Compact Closed
 
-| Aspect | DisCoPy | Gay.jl |
+| Aspect | DisCoPy | Joy.jl |
 |--------|---------|--------|
 | Module | `discopy.compact` | `TracedTensor` |
 | Cup | `Cup(left, right)` | via `categorical_trace` |
@@ -101,7 +101,7 @@ This document compares the categorical structures in Gay.jl with DisCoPy's imple
 
 ### Layer 4: Traced Monoidal
 
-| Aspect | DisCoPy | Gay.jl |
+| Aspect | DisCoPy | Joy.jl |
 |--------|---------|--------|
 | Module | `discopy.traced` | `TracedTensor` |
 | Trace | `Trace(f, n)` | `categorical_trace(tm, lat)` |
@@ -112,7 +112,7 @@ This document compares the categorical structures in Gay.jl with DisCoPy's imple
 
 ### Layer 5: Hypergraph (Frobenius)
 
-| Aspect | DisCoPy | Gay.jl |
+| Aspect | DisCoPy | Joy.jl |
 |--------|---------|--------|
 | Module | `discopy.frobenius` | `CognitiveSuperposition` |
 | Spider | `Spider(n_in, n_out, typ)` | `cognitive_spider(n_in, n_out, typ)` |
@@ -122,22 +122,22 @@ This document compares the categorical structures in Gay.jl with DisCoPy's imple
 
 ### Layer 6: Markov Category
 
-| Aspect | DisCoPy | Gay.jl |
+| Aspect | DisCoPy | Joy.jl |
 |--------|---------|--------|
-| Module | `discopy.markov` | `GayMC` |
+| Module | `discopy.markov` | `JoyMC` |
 | Copy | `Copy(x)` | Implicit in spider |
-| Discard | `Discard(x)` | `gay_measure!` |
+| Discard | `Discard(x)` | `joy_measure!` |
 | Causality | Arrows copy-discard | ◆ via checkpointing |
 | **Stochastic Color** | ◇ | ◆ `color_sweep` |
 
 ## Tropicalization
 
-Gay.jl uniquely supports **tropicalization** of categorical structures:
+Joy.jl uniquely supports **tropicalization** of categorical structures:
 
 ```julia
 # Tropical semirings available
 TropicalMinPlus   # (min, +) - Shortest path
-TropicalMaxPlus   # (max, +) - Longest path  
+TropicalMaxPlus   # (max, +) - Longest path
 TropicalMinMax    # (min, max) - Capacity
 TropicalMaxMin    # (max, min) - Bottleneck
 ```
@@ -166,7 +166,7 @@ Tr^U(φ)(a) = min_u { φ(a, u)_B + φ(a, u)_U }  (min-plus trace)
 
 ## Cognitive Superposition Unique Features
 
-Gay.jl adds cognitive semantics not present in DisCoPy:
+Joy.jl adds cognitive semantics not present in DisCoPy:
 
 ### 1. Entailment (⊨)
 ```julia
@@ -219,17 +219,17 @@ Each logic system maps to a canonical color:
 ### Creating a Cognitive Superposition
 
 ```julia
-using Gay
+using Joy
 
 # Word meanings as cognitive states
-cat = CognitiveState(4, :N; seed=GAY_SEED)
-dog = CognitiveState(4, :N; seed=GAY_SEED ⊻ 0xDOG)
+cat = CognitiveState(4, :N; seed=JOY_SEED)
+dog = CognitiveState(4, :N; seed=JOY_SEED ⊻ 0xDOG)
 
 # Polysemy: "pet" is superposition of cat and dog
 pet = superpose([cat, dog], [0.6+0im, 0.4+0im])
 
 # Check entailment
-animal = CognitiveState(4, :N; seed=GAY_SEED ⊻ 0xANIMAL)
+animal = CognitiveState(4, :N; seed=JOY_SEED ⊻ 0xANIMAL)
 entails(cat, animal)  # → 0.8 (cat entails animal)
 entails(animal, cat)  # → 0.3 (animal weakly entails cat)
 ```
@@ -252,7 +252,7 @@ braid(dog_cat).fingerprint == cat_dog.fingerprint
 merge = cognitive_spider(2, 1, :N)
 merged = merge([cat, dog])
 
-# Split spider (1 → 2)  
+# Split spider (1 → 2)
 split = cognitive_spider(1, 2, :N)
 copies = split(merged)
 

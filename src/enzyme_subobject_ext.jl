@@ -9,7 +9,7 @@
 # - Hessian computation for second-order optimization
 #
 # Usage:
-#   using Gay
+#   using Joy
 #   using Enzyme  # triggers this extension
 #   # Now enzyme_classifier_gradient uses real AD
 #
@@ -22,7 +22,7 @@ using LinearAlgebra
 # When used as package extension, these will be imported from parent
 # For now, define inline for standalone use
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 
 @enum Species begin
     Duck = 0
@@ -484,7 +484,7 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_enzyme_subobject()
+function world_enzyme_subobject()
     println("╔═══════════════════════════════════════════════════════════════════════╗")
     println("║  Enzyme.jl Subobject Classifier χ: Color → Ω₃ = {Duck, Worm, Ape}     ║")
     println("╚═══════════════════════════════════════════════════════════════════════╝")
@@ -493,8 +493,8 @@ function demo_enzyme_subobject()
     # Create state
     state = EnzymeClassifierState()
 
-    # Generate test colors (deterministic from GAY_SEED)
-    rng_state = GAY_SEED
+    # Generate test colors (deterministic from JOY_SEED)
+    rng_state = JOY_SEED
     colors = Tuple{Float64, Float64, Float64}[]
     for i in 1:50
         rng_state = (rng_state + 0x9E3779B97F4A7C15) % UInt64

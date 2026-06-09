@@ -7,7 +7,7 @@
 # Total collisions = first (n+1) digits of π.
 # Each collision event → a color from the splittable stream.
 
-using Gay
+using Joy
 using Colors
 using SplittableRandoms: SplittableRandom, split
 
@@ -38,15 +38,15 @@ end
 
 function step(state::BilliardState, m1::Float64, m2::Float64)
     x1, x2, v1, v2, n, _ = state.x1, state.x2, state.v1, state.v2, state.collisions, state.event
-    
+
     # Time to next collision
     t_balls = (v2 < v1) ? (x2 - x1) / (v1 - v2) : Inf
     t_wall = (v1 < 0) ? -x1 / v1 : Inf
-    
+
     if t_balls == Inf && t_wall == Inf
         return BilliardState(x1, x2, v1, v2, n, :none)
     end
-    
+
     if t_wall < t_balls
         x1 += v1 * t_wall
         x2 += v2 * t_wall
@@ -65,13 +65,13 @@ function simulate(mass_ratio::Real; max_steps=10^7)
     m2 = Float64(mass_ratio)
     state = initial_state(mass_ratio)
     history = [state]
-    
+
     for _ in 1:max_steps
         state = step(state, m1, m2)
         push!(history, state)
         state.event == :none && break
     end
-    
+
     return history
 end
 
@@ -101,16 +101,16 @@ Wall collisions get one hue family, ball collisions another.
 function collision_colors(history::Vector{BilliardState}; seed::Integer=GALPERIN_SEED)
     gseed = branch_seed(seed, :galperin)
     colors = RGB[]
-    
+
     for (i, state) in enumerate(history)
         state.event == :none && continue
-        
+
         # Offset by event type for visual distinction
         offset = state.event == :wall ? 0 : 1000
         c = color_at(state.collisions + offset, Rec2020(); seed=gseed)
         push!(colors, c)
     end
-    
+
     return colors
 end
 
@@ -134,9 +134,9 @@ function render_galperin_colors(n_digits::Int; seed::Integer=GALPERIN_SEED)
     mass_ratio = 100^(n_digits - 1)
     history = simulate(mass_ratio)
     colors = collision_colors(history; seed=seed)
-    
+
     pi_approx = history[end].collisions / 10^(n_digits - 1)
-    
+
     println("\n  ╔════════════════════════════════════════════════════════════╗")
     println("  ║  Galperin Billiards → Colors (:galperin branch)            ║")
     println("  ╚════════════════════════════════════════════════════════════╝")
@@ -145,7 +145,7 @@ function render_galperin_colors(n_digits::Int; seed::Integer=GALPERIN_SEED)
     println("  Collisions: $(history[end].collisions)")
     println("  π approximation: $pi_approx")
     println()
-    
+
     # Show collision sequence as colored blocks
     print("  ")
     for (i, c) in enumerate(colors)
@@ -156,26 +156,26 @@ function render_galperin_colors(n_digits::Int; seed::Integer=GALPERIN_SEED)
         i % 50 == 0 && print("\n  ")
     end
     println()
-    
+
     # Legend
     println()
     println("  Each collision → one color from :galperin stream")
     println("  Wall collisions and ball collisions use offset indices")
 end
 
-function demo_galperin_spi()
+function world_galperin_spi()
     println("\n  ═══════════════════════════════════════════════════════")
     println("  SPI Verification: :galperin branch independence")
     println("  ═══════════════════════════════════════════════════════\n")
-    
+
     # Generate colors from :galperin branch
     gseed = branch_seed(314159, :galperin)
     galperin_colors = [color_at(i, Rec2020(); seed=gseed) for i in 1:5]
-    
-    # Generate colors from :bbp_pi branch  
+
+    # Generate colors from :bbp_pi branch
     pseed = branch_seed(314159, :bbp_pi)
     pi_colors = [color_at(i, Rec2020(); seed=pseed) for i in 1:5]
-    
+
     println("  :galperin branch (first 5):")
     print("    ")
     for c in galperin_colors
@@ -185,7 +185,7 @@ function demo_galperin_spi()
         print("\e[48;2;$(ri);$(gi);$(bi)m    \e[0m ")
     end
     println()
-    
+
     println("  :bbp_pi branch (first 5):")
     print("    ")
     for c in pi_colors
@@ -195,7 +195,7 @@ function demo_galperin_spi()
         print("\e[48;2;$(ri);$(gi);$(bi)m    \e[0m ")
     end
     println()
-    
+
     println("\n  Branches are independent: $(galperin_colors != pi_colors ? "◆" : "◇")")
 end
 
@@ -207,13 +207,13 @@ function main()
     println("\n" * "═"^70)
     println("  Galperin Billiards Colors - :galperin continuation branch")
     println("═"^70)
-    
+
     # Show collisions as colors for 3 digits of π (314 collisions)
     render_galperin_colors(3)
-    
+
     # Verify branch independence
-    demo_galperin_spi()
-    
+    world_galperin_spi()
+
     println("\n  Properties:")
     println("  ◆ Each collision maps to deterministic color")
     println("  ◆ :galperin branch independent of :bbp_pi")

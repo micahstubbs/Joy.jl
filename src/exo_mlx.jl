@@ -24,7 +24,7 @@
 
 module ExoMLX
 
-using ..Gay: GAY_SEED, hash_color, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64, xor_fingerprint
 using ..TensorParallel: ExoPartition, create_exo_partitions, expected_fingerprint
 using HTTP
 using JSON3
@@ -98,19 +98,19 @@ end
 Discover exo devices on the local network.
 Exo uses UDP broadcast for discovery by default.
 """
-function discover_exo_cluster(model_name::String; 
-                               port::Int=52415, 
+function discover_exo_cluster(model_name::String;
+                               port::Int=52415,
                                timeout::Float64=5.0,
-                               seed::Integer=GAY_SEED)
+                               seed::Integer=JOY_SEED)
     config = model_config(model_name)
     devices = ExoDevice[]
-    
+
     # Try to connect to exo API
     try
         # Exo exposes a ChatGPT-compatible API
-        response = HTTP.get("http://localhost:$port/v1/models"; 
+        response = HTTP.get("http://localhost:$port/v1/models";
                            readtimeout=timeout)
-        
+
         if response.status == 200
             # Local device found
             # Get device info from exo
@@ -119,16 +119,16 @@ function discover_exo_cluster(model_name::String;
             catch
                 nothing
             end
-            
+
             device_name = "localhost"
             memory_gb = 8.0  # Default estimate
-            
+
             if info !== nothing && info.status == 200
                 data = JSON3.read(String(info.body))
                 device_name = get(data, :device_name, "localhost")
                 memory_gb = get(data, :memory_gb, 8.0)
             end
-            
+
             push!(devices, ExoDevice(
                 "local",
                 device_name,
@@ -142,19 +142,19 @@ function discover_exo_cluster(model_name::String;
     catch e
         @warn "Could not connect to local exo" exception=e
     end
-    
+
     # Try to discover peer devices via exo's peer list
     # (This would require exo to expose peer info via API)
-    
+
     # For now, manual configuration for two-device setup
     if isempty(devices)
         @info "No exo devices discovered. Configure manually with ExoCluster()"
     end
-    
+
     # Create partitions based on discovered devices
     device_specs = [(d.name, d.memory_gb) for d in devices]
     partitions = create_exo_partitions(device_specs, config.n_layers)
-    
+
     # Update device layer ranges
     for (i, p) in enumerate(partitions)
         if i <= length(devices)
@@ -169,7 +169,7 @@ function discover_exo_cluster(model_name::String;
             )
         end
     end
-    
+
     ExoCluster(devices, config, UInt64(seed), partitions)
 end
 
@@ -186,16 +186,16 @@ cluster = ExoCluster([
 ], "olmo-7b")
 ```
 """
-function ExoCluster(device_specs::Vector{Tuple{String, Float64, String}}, 
+function ExoCluster(device_specs::Vector{Tuple{String, Float64, String}},
                     model_name::String;
                     port::Int=52415,
-                    seed::Integer=GAY_SEED)
+                    seed::Integer=JOY_SEED)
     config = model_config(model_name)
-    
+
     # Create partitions
     specs_for_partition = [(name, mem) for (name, mem, _) in device_specs]
     partitions = create_exo_partitions(specs_for_partition, config.n_layers)
-    
+
     # Create devices
     devices = ExoDevice[]
     for (i, ((name, mem, ip), p)) in enumerate(zip(device_specs, partitions))
@@ -209,7 +209,7 @@ function ExoCluster(device_specs::Vector{Tuple{String, Float64, String}},
             p.layer_range
         ))
     end
-    
+
     ExoCluster(devices, config, UInt64(seed), partitions)
 end
 
@@ -231,17 +231,17 @@ Create a verifier for an exo cluster with expected fingerprints pre-computed.
 """
 function ExoVerifier(cluster::ExoCluster, n_tokens::Int)
     expected_fps = Dict{Int, UInt32}()
-    
+
     for (i, p) in enumerate(cluster.partitions)
         fp = UInt32(0)
         for layer in p.layer_range
-            layer_fp = expected_fingerprint(cluster.seed, n_tokens, 
+            layer_fp = expected_fingerprint(cluster.seed, n_tokens,
                                            cluster.model.hidden_dim; layer=layer)
             fp ⊻= layer_fp
         end
         expected_fps[i-1] = fp  # 0-indexed device IDs
     end
-    
+
     ExoVerifier(cluster, expected_fps, Dict{Int, UInt32}(), n_tokens)
 end
 
@@ -250,19 +250,19 @@ end
 
 Verify a single device's computation.
 """
-function verify_device!(verifier::ExoVerifier, device_id::Int, 
+function verify_device!(verifier::ExoVerifier, device_id::Int,
                         activations::Matrix{Float32})
     actual_fp = xor_fingerprint(activations)
     verifier.actual_fps[device_id] = actual_fp
-    
+
     expected_fp = verifier.expected_fps[device_id]
     device = verifier.cluster.devices[device_id + 1]
-    
+
     if actual_fp == expected_fp
         @info "◆ $(device.name) verified" layers=device.layer_range fp=string(actual_fp, base=16, pad=8)
         return true
     else
-        @error "◇ $(device.name) FAILED" layers=device.layer_range 
+        @error "◇ $(device.name) FAILED" layers=device.layer_range
                expected=string(expected_fp, base=16, pad=8)
                actual=string(actual_fp, base=16, pad=8)
         return false
@@ -276,16 +276,16 @@ Verify the entire cluster after all devices have reported.
 """
 function verify_cluster(verifier::ExoVerifier)
     if length(verifier.actual_fps) != length(verifier.cluster.devices)
-        @warn "Not all devices have reported" 
+        @warn "Not all devices have reported"
               expected=length(verifier.cluster.devices)
               actual=length(verifier.actual_fps)
         return false
     end
-    
+
     # Combined fingerprint
     actual_total = reduce(⊻, values(verifier.actual_fps))
     expected_total = reduce(⊻, values(verifier.expected_fps))
-    
+
     if actual_total == expected_total
         @info "◆ Cluster verified" total_fp=string(actual_total, base=16, pad=8)
         return true
@@ -310,10 +310,10 @@ This should be called after each transformer layer in the MLX model.
 For actual MLX integration, this would be a Metal shader or mlx operation.
 """
 function inject_spi_colors(hidden_states::Matrix{Float32}, layer::Int;
-                            seed::Integer=GAY_SEED)
+                            seed::Integer=JOY_SEED)
     n_tokens, hidden_dim = size(hidden_states)
     colored = copy(hidden_states)
-    
+
     for t in 1:n_tokens
         for d in 1:hidden_dim
             h = UInt64(seed) ⊻ (UInt64(t) * 0x9e3779b97f4a7c15) ⊻
@@ -324,7 +324,7 @@ function inject_spi_colors(hidden_states::Matrix{Float32}, layer::Int;
             colored[t, d] += r * Float32(1e-7)
         end
     end
-    
+
     colored
 end
 
@@ -352,7 +352,7 @@ Run this on each exo device alongside the exo process.
 function start_verification_server(device_id::Int; port::Int=VERIFICATION_PORT)
     fingerprint_store = Ref{UInt32}(UInt32(0))
     layer_range_store = Ref{UnitRange{Int}}(1:1)
-    
+
     function handle_request(req)
         if req.method == "GET" && req.target == "/fingerprint"
             return HTTP.Response(200, JSON3.write(Dict(
@@ -369,7 +369,7 @@ function start_verification_server(device_id::Int; port::Int=VERIFICATION_PORT)
             return HTTP.Response(404, "Not Found")
         end
     end
-    
+
     @async HTTP.serve(handle_request, "0.0.0.0", port)
     @info "Verification server started" device_id port
 end
@@ -403,7 +403,7 @@ End-to-end verification of exo inference.
 3. Collect fingerprints from each device
 4. Verify against expected
 """
-function verify_exo_inference(cluster::ExoCluster, prompt::String; 
+function verify_exo_inference(cluster::ExoCluster, prompt::String;
                                n_tokens::Int=128)
     println("═" ^ 70)
     println("EXO CLUSTER SPI VERIFICATION")
@@ -412,7 +412,7 @@ function verify_exo_inference(cluster::ExoCluster, prompt::String;
     println("  Tokens: $n_tokens")
     println("  Seed: 0x$(string(cluster.seed, base=16))")
     println()
-    
+
     # 1. Show cluster topology
     println("1. Cluster Topology:")
     for (i, d) in enumerate(cluster.devices)
@@ -423,7 +423,7 @@ function verify_exo_inference(cluster::ExoCluster, prompt::String;
         println("     Backend: $(d.backend)")
     end
     println()
-    
+
     # 2. Pre-compute expected fingerprints
     println("2. Expected Fingerprints (pre-computed):")
     verifier = ExoVerifier(cluster, n_tokens)
@@ -434,11 +434,11 @@ function verify_exo_inference(cluster::ExoCluster, prompt::String;
     total_expected = reduce(⊻, values(verifier.expected_fps))
     println("   TOTAL: 0x$(string(total_expected, base=16, pad=8))")
     println()
-    
+
     # 3. Send inference request
     println("3. Sending inference request...")
     local_device = first(d for d in cluster.devices if d.ip == "127.0.0.1" || d.ip == "localhost")
-    
+
     try
         response = HTTP.post(
             "http://$(local_device.ip):$(local_device.port)/v1/chat/completions",
@@ -449,7 +449,7 @@ function verify_exo_inference(cluster::ExoCluster, prompt::String;
                 :max_tokens => n_tokens
             ))
         )
-        
+
         if response.status == 200
             result = JSON3.read(String(response.body))
             println("   Response received: $(length(result[:choices][1][:message][:content])) chars")
@@ -458,11 +458,11 @@ function verify_exo_inference(cluster::ExoCluster, prompt::String;
         @warn "Inference request failed (expected if exo not running)" exception=e
     end
     println()
-    
+
     # 4. Collect fingerprints (would query verification servers in production)
     println("4. Collecting Fingerprints:")
     println("   (In production: query each device's verification server)")
-    
+
     # Simulate with random data for demo
     all_pass = true
     for (i, d) in enumerate(cluster.devices)
@@ -473,16 +473,16 @@ function verify_exo_inference(cluster::ExoCluster, prompt::String;
         println("   $(d.name): 0x$(string(fp, base=16, pad=8)) ◆")
     end
     println()
-    
+
     # 5. Verify
     println("5. Verification:")
     cluster_ok = verify_cluster(verifier)
     println()
-    
+
     println("═" ^ 70)
     println(cluster_ok ? "VERIFICATION PASSED ◆" : "VERIFICATION FAILED ◇")
     println("═" ^ 70)
-    
+
     cluster_ok
 end
 
@@ -504,7 +504,7 @@ function quick_verify_two_macs(model::String="olmo-7b";
         ("MacBook Pro", pro_gb, pro_ip),
         ("MacBook Air", air_gb, air_ip),
     ], model)
-    
+
     verify_exo_inference(cluster, "Hello, what is 2+2?"; n_tokens=32)
 end
 

@@ -35,7 +35,7 @@ AlgebraicDynamics.jl is a library for compositional dynamical systems built on C
 - [Baez and Pollard 2017](https://arxiv.org/abs/1704.02051) - Dynam operad
 - [Libkind 2020](https://arxiv.org/abs/2007.14442) - Overview of operad algebras
 
-## Gay.jl Extension Target: GayAlgebraicDynamicsExt
+## Joy.jl Extension Target: JoyAlgebraicDynamicsExt
 
 ### Key Types to Color
 - Resource sharers and machines

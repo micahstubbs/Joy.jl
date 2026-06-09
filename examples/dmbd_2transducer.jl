@@ -17,7 +17,7 @@ References:
 - Wong et al. "Word to World Models"
 """
 
-using Gay
+using Joy
 using Colors: RGB
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -31,18 +31,18 @@ Q is not a bare set — it's a geometric/processual manifold.
 struct TypedTransducer
     name::String
     base_name::String  # What Q represents (geography, physiology, syntax)
-    
+
     # Alphabets
     input::Vector{Symbol}
     output::Vector{Symbol}
     input_colors::Vector{Any}
     output_colors::Vector{Any}
-    
+
     # State category Q (objects + morphisms)
     states::Vector{Symbol}
     state_colors::Vector{Any}
     transitions::Vector{Tuple{Symbol, Symbol, String}}  # (src, tgt, label)
-    
+
     # Transduction function T : A × Q → B × Q
     # Represented as Dict{(a,q), Vector{(b,q')}}
     T::Dict{Tuple{Symbol,Symbol}, Vector{Tuple{Symbol,Symbol}}}
@@ -63,7 +63,7 @@ end
 """
 A 2-cell expressing compatibility:
     T' ∘ (1_A × F) ⇒ F ∘ T
-    
+
 "Evolve then transduce" ≃ "Transduce then evolve"
 """
 struct CompatibilityCell
@@ -78,21 +78,21 @@ end
 # Constructors
 # ═══════════════════════════════════════════════════════════════════════════
 
-function TypedTransducer(name, base; 
+function TypedTransducer(name, base;
                          input, output, states, transitions, T_func,
                          seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     input_colors = [next_color(SRGB()) for _ in input]
     output_colors = [next_color(SRGB()) for _ in output]
     state_colors = [next_color(SRGB()) for _ in states]
-    
+
     TypedTransducer(name, base, input, output, input_colors, output_colors,
                     states, state_colors, transitions, T_func)
 end
 
 function StateFunctor(name, source, target, mapping; seed::Integer=42)
-    gay_seed!(seed)
+    joy_seed!(seed)
     c = next_color(SRGB())
     StateFunctor(name, source, target, mapping, c)
 end
@@ -197,19 +197,19 @@ struct DMBDPartition
 end
 
 function DMBDPartition(; seed=1069)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     X = [:x₁, :x₂, :x₃, :x₄, :x₅, :x₆]
     S = [:x₁, :x₂]  # Environment
     B = [:x₃, :x₄]  # Blanket
     Z = [:x₅, :x₆]  # Internal
-    
+
     colors = (
         S = [next_color(SRGB()) for _ in S],
         B = [next_color(SRGB()) for _ in B],
         Z = [next_color(SRGB()) for _ in Z],
     )
-    
+
     DMBDPartition("System", X, S, B, Z, colors)
 end
 
@@ -223,7 +223,7 @@ struct DynamicsFunctor
 end
 
 function DynamicsFunctor(; seed=2025)
-    gay_seed!(seed)
+    joy_seed!(seed)
     # Example: each state evolves forward
     DynamicsFunctor(
         "τ-evolution",
@@ -237,26 +237,26 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_correspondence()
-    gay_seed!(3000)
-    
+    joy_seed!(3000)
+
     # Colors for the diagram
     c_dialect = next_color(SRGB())
     c_dmbd = next_color(SRGB())
     c_arrow = next_color(SRGB())
     c_2cell = next_color(SRGB())
-    
+
     d = ansi(c_dialect)
     m = ansi(c_dmbd)
     a = ansi(c_arrow)
     t = ansi(c_2cell)
-    
+
     println()
     println("  ╔════════════════════════════════════════════════════════════════════════╗")
     println("  ║  $(BOLD)DMBD ↔ 2-Transducer Correspondence$(R)                                    ║")
     println("  ║  Blanket evolution = State category functor                            ║")
     println("  ╚════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # The parallel structure
     println("  $(d)DIALECT$(R)                              $(m)DMBD$(R)")
     println("  ────────────────────────────────────   ────────────────────────────────────")
@@ -268,12 +268,12 @@ function render_correspondence()
     println("  $(d)B = NW phonemes$(R)                      $(m)Z = internal states$(R)")
     println("  $(d)T : A × Q → B × Q$(R)                    $(m)blanket B mediates$(R)")
     println()
-    
+
     # The functor
     println("  $(a)F : Q → Q'$(R)                           $(a)D : X → X'$(R)")
     println("  $(a)historical sound change$(R)              $(a)temporal dynamics$(R)")
     println()
-    
+
     # The 2-cell
     println("  $(t)┌─────────────────────────────────────────────────────────────────────┐$(R)")
     println("  $(t)│  2-CELL: Equivariance / Blanket-Consistency                        │$(R)")
@@ -288,8 +288,8 @@ function render_correspondence()
 end
 
 function render_commutative_square()
-    gay_seed!(4000)
-    
+    joy_seed!(4000)
+
     c1 = next_color(SRGB())
     c2 = next_color(SRGB())
     c3 = next_color(SRGB())
@@ -297,7 +297,7 @@ function render_commutative_square()
     cf = next_color(SRGB())
     ct = next_color(SRGB())
     c2c = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)The Commutative Square$(R) (up to 2-cell)")
     println("  ═══════════════════════════════════════")
@@ -321,11 +321,11 @@ function render_commutative_square()
 end
 
 function render_dialect_dmbd_parallel()
-    gay_seed!(5000)
-    
+    joy_seed!(5000)
+
     # Gheg dialect
     gheg = gheg_transducer(seed=1069)
-    
+
     # Historical evolution functor
     F = StateFunctor(
         "Sound Shift",
@@ -333,16 +333,16 @@ function render_dialect_dmbd_parallel()
         Dict(:Prishtinë => :Prishtinë, :Prizren => :Has, :Has => :Shkodër, :Shkodër => :Shkodër),
         seed = 6000
     )
-    
+
     # DMBD partition
     dmbd = DMBDPartition(seed=7000)
     D = DynamicsFunctor(seed=8000)
-    
+
     println()
     println("  $(BOLD)Concrete Parallel: Gheg ↔ DMBD$(R)")
     println("  ════════════════════════════════════")
     println()
-    
+
     # State functor
     println("  $(ansi(F.color))F : Q → Q' (Historical Sound Change)$(R)")
     println("  ─────────────────────────────────────────")
@@ -351,7 +351,7 @@ function render_dialect_dmbd_parallel()
         tgt_idx = findfirst(==(tgt), gheg.states)
         c_src = gheg.state_colors[src_idx]
         c_tgt = gheg.state_colors[tgt_idx]
-        
+
         if src == tgt
             println("    $(ansi(c_src))$src$(R) ↦ $(ansi(c_tgt))$tgt$(R)  $(DIM)(fixed point)$(R)")
         else
@@ -359,7 +359,7 @@ function render_dialect_dmbd_parallel()
         end
     end
     println()
-    
+
     # DMBD dynamics
     println("  $(ansi(D.color))D : X → X' (Temporal Evolution)$(R)")
     println("  ─────────────────────────────────────────")
@@ -367,7 +367,7 @@ function render_dialect_dmbd_parallel()
         println("    $src ↦ $tgt")
     end
     println()
-    
+
     # The key insight
     println("  $(BOLD)Key Insight:$(R)")
     println("  ─────────────────────────────────────────")
@@ -379,30 +379,30 @@ function render_dialect_dmbd_parallel()
 end
 
 function render_transduction_trace()
-    gay_seed!(9000)
-    
+    joy_seed!(9000)
+
     println()
     println("  $(BOLD)Transduction Trace: Following a Word Through Time$(R)")
     println("  ════════════════════════════════════════════════════")
     println()
-    
+
     gheg = gheg_transducer(seed=1069)
-    
+
     # Trace 'qysh' from Prishtinë through historical evolution
     word = :qysh
     states_t0 = [:Prishtinë, :Prizren, :Has, :Shkodër]
     evolution = Dict(:Prishtinë => :Prishtinë, :Prizren => :Has, :Has => :Shkodër, :Shkodër => :Shkodër)
-    
+
     println("  Input word: $(ansi(gheg.input_colors[1]))$word$(R)")
     println()
     println("  ┌────────┬────────────────┬────────────────┬────────────────┐")
     println("  │ Time   │ State (Q)      │ Output (B)     │ Next State     │")
     println("  ├────────┼────────────────┼────────────────┼────────────────┤")
-    
+
     for (t, state) in enumerate(states_t0)
         state_idx = findfirst(==(state), gheg.states)
         c_state = gheg.state_colors[state_idx]
-        
+
         # Get transduction result
         key = (word, state)
         if haskey(gheg.T, key)
@@ -417,12 +417,12 @@ function render_transduction_trace()
                 end
                 next_idx = findfirst(==(next), gheg.states)
                 c_next = gheg.state_colors[next_idx]
-                
+
                 t_str = rpad("t=$t", 6)
                 state_str = "$(ansi(c_state))$(rpad(string(state), 14))$(R)"
                 out_str = "$(ansi(c_out))$(rpad(string(out), 14))$(R)"
                 next_str = "$(ansi(c_next))$(rpad(string(next), 14))$(R)"
-                
+
                 println("  │ $t_str │ $state_str │ $out_str │ $next_str │")
             end
         else
@@ -431,7 +431,7 @@ function render_transduction_trace()
     end
     println("  └────────┴────────────────┴────────────────┴────────────────┘")
     println()
-    
+
     println("  Observation: 'qysh' → 'si' as we move NE → NW")
     println("  This is $(BOLD)transduction equivariant with geographic evolution$(R)")
     println()
@@ -442,12 +442,12 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_bicategory()
-    gay_seed!(10000)
-    
+    joy_seed!(10000)
+
     c0 = next_color(SRGB())
     c1 = next_color(SRGB())
     c2 = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)Bicategory 2TDX$(R)")
     println("  ═══════════════")
@@ -470,11 +470,11 @@ function render_bicategory()
 end
 
 function render_double_category()
-    gay_seed!(11000)
-    
+    joy_seed!(11000)
+
     ct = next_color(SRGB())  # tight
     cl = next_color(SRGB())  # loose
-    
+
     println()
     println("  $(BOLD)Double Category 𝔻TDX$(R)")
     println("  ═════════════════════")
@@ -508,10 +508,10 @@ function main()
     render_transduction_trace()
     render_bicategory()
     render_double_category()
-    
-    gay_seed!(12000)
+
+    joy_seed!(12000)
     c_final = next_color(SRGB())
-    
+
     println()
     println("  $(ansi(c_final))════════════════════════════════════════════════════════════════════$(R)")
     println("  $(ansi(c_final))Color is everywhere: deterministic hues trace categorical structure$(R)")

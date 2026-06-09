@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════════════════════
-# Multiverse Geometric Morphisms: Hamkins Set-Theoretic Potentialism + Gay.jl
+# Multiverse Geometric Morphisms: Hamkins Set-Theoretic Potentialism + Joy.jl
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # Inspired by:
@@ -16,8 +16,8 @@
 # THE MODAL LOGIC OF FORCING:
 #   □φ = "φ holds in all forcing extensions"
 #   ◇φ = "φ holds in some forcing extension"
-#   
-# For Gay.jl: Each verse has a chromatic fingerprint. Geometric morphisms
+#
+# For Joy.jl: Each verse has a chromatic fingerprint. Geometric morphisms
 # preserve fingerprint structure (XOR is the pushout operation).
 #
 # 2+1D HOLOGRAPHIC PRINCIPLE:
@@ -29,7 +29,7 @@
 
 module MultiverseGeometric
 
-using ..Gay: GAY_SEED, splitmix64, hash_color
+using ..Joy: JOY_SEED, splitmix64, hash_color
 using ..KripkeWorlds: KripkeFrame, World, accessible, truth_at
 using ..KripkeWorlds: ModalProposition, box, diamond
 
@@ -73,18 +73,18 @@ mutable struct Verse
     seed::UInt64
 end
 
-function Verse(name::Symbol; parent::Union{Nothing, Verse}=nothing, seed::UInt64=GAY_SEED)
+function Verse(name::Symbol; parent::Union{Nothing, Verse}=nothing, seed::UInt64=JOY_SEED)
     id = splitmix64(seed ⊻ UInt64(hash(name)))
     fp = splitmix64(id)
     color = hash_color(seed, fp)
-    
+
     Verse(id, name, parent, Verse[], fp, color, false, Dict{Symbol, Float64}(), seed)
 end
 
 """
 The root verse (current universe / full outcome space).
 """
-function root_verse(; seed::UInt64=GAY_SEED)
+function root_verse(; seed::UInt64=JOY_SEED)
     Verse(:Universe; seed=seed)
 end
 
@@ -100,19 +100,19 @@ The children's XOR fingerprints should equal the parent's.
 
 Example: partition(:Universe, [:Powell_fired, :Powell_not_fired])
 """
-function partition(parent::Verse, child_names::Vector{Symbol}; seed::UInt64=GAY_SEED)
+function partition(parent::Verse, child_names::Vector{Symbol}; seed::UInt64=JOY_SEED)
     children = Verse[]
-    
+
     for (i, name) in enumerate(child_names)
         child_seed = splitmix64(seed ⊻ UInt64(i) ⊻ parent.id)
         child = Verse(name; parent=parent, seed=child_seed)
         push!(children, child)
     end
-    
+
     # The partition property: children XOR to parent
     # In practice, we encode this as a constraint
     parent.children = children
-    
+
     children
 end
 
@@ -125,18 +125,18 @@ Push asset ownership down from parent to all children.
 function pushdown!(verse::Verse, asset::Symbol, amount::Float64)
     @assert amount > 0 "Amount must be positive"
     @assert !isempty(verse.children) "Verse must have children to push down"
-    
+
     current = get(verse.assets, asset, 0.0)
     @assert current >= amount "Insufficient balance in parent verse"
-    
+
     # Subtract from parent
     verse.assets[asset] = current - amount
-    
+
     # Add to each child
     for child in verse.children
         child.assets[asset] = get(child.assets, asset, 0.0) + amount
     end
-    
+
     verse
 end
 
@@ -149,21 +149,21 @@ Requires owning `amount` in EACH child.
 function pullup!(verse::Verse, asset::Symbol, amount::Float64)
     @assert amount > 0 "Amount must be positive"
     @assert !isempty(verse.children) "Verse must have children to pull up"
-    
+
     # Check all children have sufficient balance
     for child in verse.children
         child_balance = get(child.assets, asset, 0.0)
         @assert child_balance >= amount "Insufficient balance in child $(child.name)"
     end
-    
+
     # Subtract from each child
     for child in verse.children
         child.assets[asset] = child.assets[asset] - amount
     end
-    
+
     # Add to parent
     verse.assets[asset] = get(verse.assets, asset, 0.0) + amount
-    
+
     verse
 end
 
@@ -175,7 +175,7 @@ The surviving child can now be pulled up to the parent.
 """
 function resolve!(verse::Verse, surviving_child::Symbol)
     @assert !isempty(verse.children) "No children to resolve"
-    
+
     survivor = nothing
     for child in verse.children
         if child.name == surviving_child
@@ -184,13 +184,13 @@ function resolve!(verse::Verse, surviving_child::Symbol)
             child.resolved = true  # Eliminate this verse
         end
     end
-    
+
     @assert survivor !== nothing "Surviving child not found"
-    
+
     # The survivor now forms a complete partition by itself
     # (Can be pulled up)
     verse.children = [survivor]
-    
+
     survivor
 end
 
@@ -238,10 +238,10 @@ This is "localization" - restricting global data to a local context.
 function inverse_image(gm::GeometricMorphism, asset::Symbol, amount::Float64)
     target_balance = get(gm.target.assets, asset, 0.0)
     @assert target_balance >= amount "Insufficient balance in target verse"
-    
+
     gm.target.assets[asset] = target_balance - amount
     gm.source.assets[asset] = get(gm.source.assets, asset, 0.0) + amount
-    
+
     gm
 end
 
@@ -254,10 +254,10 @@ This is "globalization" - extending local data to a global context.
 function direct_image(gm::GeometricMorphism, asset::Symbol, amount::Float64)
     source_balance = get(gm.source.assets, asset, 0.0)
     @assert source_balance >= amount "Insufficient balance in source verse"
-    
+
     gm.source.assets[asset] = source_balance - amount
     gm.target.assets[asset] = get(gm.target.assets, asset, 0.0) + amount
-    
+
     gm
 end
 
@@ -287,12 +287,12 @@ struct MultiverseFrame
     fingerprint::UInt64
 end
 
-function MultiverseFrame(; seed::UInt64=GAY_SEED)
+function MultiverseFrame(; seed::UInt64=JOY_SEED)
     root = root_verse(; seed=seed)
     MultiverseFrame(
-        root, 
-        [root], 
-        GeometricMorphism[], 
+        root,
+        [root],
+        GeometricMorphism[],
         Dict{Tuple{UInt64, UInt64}, Bool}(),
         root.fingerprint
     )
@@ -305,7 +305,7 @@ Add a verse to the multiverse frame.
 """
 function add_verse!(mf::MultiverseFrame, verse::Verse)
     push!(mf.verses, verse)
-    
+
     # Update fingerprint (XOR)
     # Note: This is order-independent!
     mf
@@ -320,11 +320,11 @@ Add a forcing extension: source ⊩ target
 function add_forcing!(mf::MultiverseFrame, source::Verse, target::Verse)
     gm = GeometricMorphism(source, target; name=Symbol("force_", source.name, "_", target.name))
     push!(mf.morphisms, gm)
-    
+
     # Accessibility: both directions (Hamkins symmetric view)
     mf.accessibility[(source.id, target.id)] = true
     mf.accessibility[(target.id, source.id)] = true
-    
+
     mf
 end
 
@@ -385,10 +385,10 @@ mutable struct HolographicColorGame
     seed::UInt64
 end
 
-function HolographicColorGame(n::Int=4, m::Int=4; seed::UInt64=GAY_SEED)
+function HolographicColorGame(n::Int=4, m::Int=4; seed::UInt64=JOY_SEED)
     frame = MultiverseFrame(; seed=seed)
     grid = Matrix{Union{Nothing, Verse}}(nothing, n, m)
-    
+
     # Initialize grid with verses
     s = seed
     for i in 1:n, j in 1:m
@@ -398,10 +398,10 @@ function HolographicColorGame(n::Int=4, m::Int=4; seed::UInt64=GAY_SEED)
         grid[i, j] = verse
         push!(frame.verses, verse)
     end
-    
+
     # Compute boundary fingerprint
     boundary_fp = reduce(⊻, (v.fingerprint for v in frame.verses); init=UInt64(0))
-    
+
     HolographicColorGame(frame, grid, (n, m), 0, 0.0, boundary_fp, false, seed)
 end
 
@@ -413,7 +413,7 @@ Get the current color state of the game board.
 function game_state(game::HolographicColorGame)
     n, m = game.size
     colors = Matrix{NTuple{3, Float32}}(undef, n, m)
-    
+
     for i in 1:n, j in 1:m
         v = game.grid[i, j]
         if v === nothing || v.resolved
@@ -422,7 +422,7 @@ function game_state(game::HolographicColorGame)
             colors[i, j] = v.color
         end
     end
-    
+
     colors
 end
 
@@ -459,55 +459,55 @@ function make_move!(game::HolographicColorGame, i1::Int, j1::Int, i2::Int, j2::I
     if !(1 <= i1 <= n && 1 <= j1 <= m && 1 <= i2 <= n && 1 <= j2 <= m)
         return false
     end
-    
+
     # Check adjacency
     if abs(i1 - i2) + abs(j1 - j2) != 1
         return false
     end
-    
+
     v1 = game.grid[i1, j1]
     v2 = game.grid[i2, j2]
-    
+
     if v1 === nothing || v2 === nothing
         return false
     end
-    
+
     if v1.resolved || v2.resolved
         return false
     end
-    
+
     # Check compatibility
     compat = fingerprint_compatibility(v1, v2)
-    
+
     if compat < 0.3  # Threshold for merging
         return false
     end
-    
+
     # Merge: v2 is absorbed into v1
     # The merged verse has XOR fingerprint
     merged_fp = v1.fingerprint ⊻ v2.fingerprint
     v1.fingerprint = merged_fp
     v1.color = hash_color(game.seed, merged_fp)
-    
+
     # Transfer assets
     for (asset, amount) in v2.assets
         v1.assets[asset] = get(v1.assets, asset, 0.0) + amount
     end
-    
+
     # Eliminate v2
     v2.resolved = true
     game.grid[i2, j2] = nothing
-    
+
     # Update game state
     game.moves += 1
     game.score += compat * 100.0  # Points based on compatibility
-    
+
     # Check win condition
     active_count = count(v -> v !== nothing && !v.resolved, game.grid)
     if active_count == 1
         game.won = true
     end
-    
+
     true
 end
 
@@ -533,7 +533,7 @@ function holographic_principle(game::HolographicColorGame)
             current_fp ⊻= v.fingerprint
         end
     end
-    
+
     # Should equal the initial boundary fingerprint (mod resolved)
     # Actually, merging preserves XOR: a ⊻ b ⊻ (a ⊻ b) = 0
     # So the total should remain invariant modulo the merge operation
@@ -553,9 +553,9 @@ Verify the multiverse structure satisfies:
 3. Forcing consistency (modal axioms)
 4. Holographic encoding (boundary = bulk)
 """
-function verify_multiverse_laws(; n_tests::Int=10, seed::UInt64=GAY_SEED)
+function verify_multiverse_laws(; n_tests::Int=10, seed::UInt64=JOY_SEED)
     results = Dict{Symbol, Bool}()
-    
+
     # 1. XOR pushout law
     v1 = Verse(:A; seed=seed)
     v2 = Verse(:B; seed=splitmix64(seed))
@@ -564,9 +564,9 @@ function verify_multiverse_laws(; n_tests::Int=10, seed::UInt64=GAY_SEED)
     results[:xor_commutative] = v1.fingerprint ⊻ v2.fingerprint == v2.fingerprint ⊻ v1.fingerprint
     # XOR is associative
     v3 = Verse(:C; seed=splitmix64(splitmix64(seed)))
-    results[:xor_associative] = (v1.fingerprint ⊻ v2.fingerprint) ⊻ v3.fingerprint == 
+    results[:xor_associative] = (v1.fingerprint ⊻ v2.fingerprint) ⊻ v3.fingerprint ==
                                  v1.fingerprint ⊻ (v2.fingerprint ⊻ v3.fingerprint)
-    
+
     # 2. Partition completeness
     root = root_verse(; seed=seed)
     root.assets[:USD] = 100.0
@@ -577,7 +577,7 @@ function verify_multiverse_laws(; n_tests::Int=10, seed::UInt64=GAY_SEED)
     # Pullup should restore
     pullup!(root, :USD, 30.0)
     results[:partition_pullup] = get(root.assets, :USD, 0.0) == 80.0  # 50 original - 50 push + 30 pull
-    
+
     # 3. Forcing consistency (S5 modal logic)
     mf = MultiverseFrame(; seed=seed)
     v_fire = Verse(:Fired; parent=mf.root, seed=seed)
@@ -586,22 +586,22 @@ function verify_multiverse_laws(; n_tests::Int=10, seed::UInt64=GAY_SEED)
     push!(mf.verses, v_nofire)
     add_forcing!(mf, mf.root, v_fire)
     add_forcing!(mf, mf.root, v_nofire)
-    
+
     # □(V is active) should be true if all verses are active
     all_active = forcing_necessary(mf, v -> !v.resolved)
     results[:forcing_necessary] = all_active
-    
+
     # 4. Holographic game test
     game = HolographicColorGame(3, 3; seed=seed)
     results[:holographic_init] = holographic_principle(game)
-    
+
     # Make a move and check invariant
     if game.grid[1, 1] !== nothing && game.grid[1, 2] !== nothing
         game.grid[1, 1].fingerprint = game.grid[1, 2].fingerprint  # Force compatibility
         make_move!(game, 1, 1, 1, 2)
     end
     results[:holographic_move] = holographic_principle(game)
-    
+
     all_pass = all(values(results))
     (all_pass, results)
 end
@@ -610,22 +610,22 @@ end
 # Demos
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function world_multiverse(; seed::UInt64=GAY_SEED)
+function world_multiverse(; seed::UInt64=JOY_SEED)
     println("═" ^ 70)
     println("  HAMKINS MULTIVERSE + GEOMETRIC MORPHISMS")
     println("═" ^ 70)
     println()
-    
+
     println("1. MULTIVERSE FRAME (Set-Theoretic Potentialism)")
     println("-" ^ 40)
-    
+
     mf = MultiverseFrame(; seed=seed)
     println("   Root verse: $(mf.root.name)")
     println("   Fingerprint: 0x$(string(mf.root.fingerprint, base=16, pad=16))")
     r, g, b = round.(Int, mf.root.color .* 255)
     println("   Color: RGB($r, $g, $b)")
     println()
-    
+
     # Create partition (prediction market)
     println("2. VERSE PARTITION (Dave White Multiverse Finance)")
     println("-" ^ 40)
@@ -636,7 +636,7 @@ function world_multiverse(; seed::UInt64=GAY_SEED)
         println("   $(c.name): RGB($r, $g, $b)")
     end
     println()
-    
+
     # Push/pull operations
     println("3. PUSH/PULL OWNERSHIP")
     println("-" ^ 40)
@@ -648,7 +648,7 @@ function world_multiverse(; seed::UInt64=GAY_SEED)
         println("     $(c.name): $(get(c.assets, :USD, 0.0)) USD")
     end
     println()
-    
+
     # Resolve
     println("4. VERSE RESOLUTION")
     println("-" ^ 40)
@@ -658,14 +658,14 @@ function world_multiverse(; seed::UInt64=GAY_SEED)
     println("   $(children[1].name) resolved: $(children[1].resolved)")
     println("   $(children[2].name) resolved: $(children[2].resolved)")
     println()
-    
+
     # Pullup after resolution
     println("5. PULLUP AFTER RESOLUTION")
     println("-" ^ 40)
     pullup!(mf.root, :USD, 100.0)
     println("   $(mf.root.name) USD after pullup: $(get(mf.root.assets, :USD, 0.0))")
     println()
-    
+
     # Geometric morphism
     println("6. GEOMETRIC MORPHISM")
     println("-" ^ 40)
@@ -675,7 +675,7 @@ function world_multiverse(; seed::UInt64=GAY_SEED)
     r, g, b = round.(Int, gm.color .* 255)
     println("   Transition color: RGB($r, $g, $b)")
     println()
-    
+
     # Verification
     println("7. MULTIVERSE LAWS")
     println("-" ^ 40)
@@ -685,23 +685,23 @@ function world_multiverse(; seed::UInt64=GAY_SEED)
         println("   $status $law")
     end
     println()
-    
+
     println("═" ^ 70)
     println("  MULTIVERSE COMPLETE")
     println("═" ^ 70)
-    
+
     mf
 end
 
-function world_holographic_game(; n::Int=4, m::Int=4, seed::UInt64=GAY_SEED)
+function world_holographic_game(; n::Int=4, m::Int=4, seed::UInt64=JOY_SEED)
     println("═" ^ 70)
     println("  2+1D HOLOGRAPHIC COLOR MATCHING GAME")
     println("  (VisionPro Edition)")
     println("═" ^ 70)
     println()
-    
+
     game = HolographicColorGame(n, m; seed=seed)
-    
+
     println("INITIAL BOARD ($(n)×$(m) verses)")
     println("-" ^ 40)
     colors = game_state(game)
@@ -714,13 +714,13 @@ function world_holographic_game(; n::Int=4, m::Int=4, seed::UInt64=GAY_SEED)
         println("   $row")
     end
     println()
-    
+
     println("BOUNDARY FINGERPRINT")
     println("-" ^ 40)
     println("   0x$(string(game.boundary_fingerprint, base=16, pad=16))")
     println("   (Holographic encoding of bulk)")
     println()
-    
+
     # Simulate some moves
     println("PLAYING...")
     println("-" ^ 40)
@@ -728,7 +728,7 @@ function world_holographic_game(; n::Int=4, m::Int=4, seed::UInt64=GAY_SEED)
         # Try random moves
         i1 = (splitmix64(seed ⊻ UInt64(move)) % n) + 1
         j1 = (splitmix64(seed ⊻ UInt64(move + 100)) % m) + 1
-        
+
         # Try all directions
         for (di, dj) in [(0, 1), (1, 0), (0, -1), (-1, 0)]
             i2, j2 = i1 + di, j1 + dj
@@ -737,14 +737,14 @@ function world_holographic_game(; n::Int=4, m::Int=4, seed::UInt64=GAY_SEED)
                 break
             end
         end
-        
+
         if check_win(game)
             println("   🎉 WON in $(game.moves) moves!")
             break
         end
     end
     println()
-    
+
     println("FINAL STATE")
     println("-" ^ 40)
     colors = game_state(game)
@@ -769,11 +769,11 @@ function world_holographic_game(; n::Int=4, m::Int=4, seed::UInt64=GAY_SEED)
     println("   Won: $(game.won)")
     println("   Holographic principle: $(holographic_principle(game) ? "◆" : "◇")")
     println()
-    
+
     println("═" ^ 70)
     println("  GAME COMPLETE")
     println("═" ^ 70)
-    
+
     game
 end
 

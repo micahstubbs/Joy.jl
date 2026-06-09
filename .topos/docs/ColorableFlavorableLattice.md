@@ -8,7 +8,7 @@
                 Colorable        ¬Colorable
              ┌─────────────────┬─────────────────┐
   Flavorable │  Both           │  Flavor Only    │
-             │  (Full Gay)     │  (Semantic)     │
+             │  (Full Joy)     │  (Semantic)     │
              ├─────────────────┼─────────────────┤
  ¬Flavorable │  Color Only     │  Neither        │
              │  (SPI Pure)     │  (Opaque)       │
@@ -43,14 +43,14 @@
 | `Color + Flavor` | Either, not both | One dimension |
 | `Either Color Flavor` | `Left c \| Right f` | Tagged union |
 | `Just Action` | Certainty sans color | Action without identity |
-| `LazyGay{T}` | Thunk (deferred) | Not yet computed |
+| `LazyJoy{T}` | Thunk (deferred) | Not yet computed |
 
 ### Incomplete but Addressable
 
 | Type | Address By | Completion Path |
 |------|------------|-----------------|
 | `OpaqueThread` | External ID | Learn flavor via context |
-| `LazyGay{T}` | Thunk hash | `force!()` to compute |
+| `LazyJoy{T}` | Thunk hash | `force!()` to compute |
 | `Partial{T}` | Partial fingerprint | Provide missing seed |
 
 ## Addressability Modes
@@ -58,7 +58,7 @@
 ### 1. Fingerprint Address (UInt64)
 ```julia
 # O(1) lookup via XOR-based hash
-addr = fingerprint ⊻ GAY_SEED
+addr = fingerprint ⊻ JOY_SEED
 bucket = addr & 0xFFFF
 ```
 
@@ -112,7 +112,7 @@ hybrid_addr = color_fingerprint ⊻ flavor_hash
 
 ### Invariant 5: Lazy/Eager Duality
 ```julia
-∀ lazy::LazyGay:
+∀ lazy::LazyJoy:
   force!(lazy).chromaflavor.color == lazy.chromaflavor.color
   # Color is determined BEFORE forcing
 ```
@@ -144,9 +144,9 @@ end
 address(co::ColorOnly) = splitmix64(co.seed)[1]
 ```
 
-### C. Deferred (LazyGay)
+### C. Deferred (LazyJoy)
 ```julia
-struct LazyGay{T}
+struct LazyJoy{T}
     thunk::Function
     chromaflavor::ChromaFlavorable{Symbol}  # Symbolic until forced
     forced::Ref{Bool}
@@ -154,7 +154,7 @@ struct LazyGay{T}
 end
 
 # Addressable by thunk identity
-address(lg::LazyGay) = hash(lg.thunk) ⊻ lg.chromaflavor.seed
+address(lg::LazyJoy) = hash(lg.thunk) ⊻ lg.chromaflavor.seed
 ```
 
 ### D. Superposition (ChromaFlavorable)
@@ -168,7 +168,7 @@ struct ChromaFlavorable{T}
 end
 
 # Addressable by weighted combination
-address(cf::ChromaFlavorable) = 
+address(cf::ChromaFlavorable) =
     round(UInt64, abs2(cf.α) * color_hash(cf) + abs2(cf.β) * flavor_hash(cf))
 ```
 
@@ -185,7 +185,7 @@ address(cf::ChromaFlavorable) =
 
 ## Addressable Space Size
 
-For Gay.jl with SPI guarantees:
+For Joy.jl with SPI guarantees:
 
 | Component | Bits | Addressable Size |
 |-----------|------|------------------|
@@ -201,7 +201,7 @@ This is sufficient for any practical use case while maintaining O(1) addressabil
 
 ```julia
 """
-    ensure_spi(x::Union{Colorable, Flavorable, ColorFlavor, LazyGay})
+    ensure_spi(x::Union{Colorable, Flavorable, ColorFlavor, LazyJoy})
 
 Verify SPI invariants hold for any type in the lattice.
 Returns (verified::Bool, address::UInt64, completion_needed::Vector{Symbol})
@@ -211,23 +211,23 @@ function ensure_spi(x)
         # Complete: just verify fingerprint
         verified = x.combined_fingerprint == x.color_fingerprint ⊻ x.flavor_fingerprint
         return (verified, x.combined_fingerprint, Symbol[])
-        
+
     elseif x isa Colorable
         # Partial: missing flavor
         fp, _ = splitmix64(x.seed)
         return (true, fp, [:flavor])
-        
+
     elseif x isa Flavorable
         # Partial: missing color
         fp = reduce(⊻, hash.(x.concepts))
         return (true, fp, [:color])
-        
-    elseif x isa LazyGay
+
+    elseif x isa LazyJoy
         # Deferred: addressable but not forced
         addr = hash(x.thunk) ⊻ x.seed
         completion = x.forced[] ? Symbol[] : [:force]
         return (true, addr, completion)
-        
+
     else
         # Opaque: not SPI-verifiable
         return (false, UInt64(0), [:color, :flavor, :seed])

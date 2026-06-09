@@ -22,7 +22,7 @@ export ThreadGenealogy, add_thread!, genealogy_fingerprint
 export verify_thread_chain, demo_amp_threads
 
 # Import from parent
-using ..Gay: GAY_SEED, splitmix64, hash_color, color_at, SRGB
+using ..Joy: JOY_SEED, splitmix64, hash_color, color_at, SRGB
 using ..VerificationReport: generate_report, attestation_fingerprint, verify_coherence
 using ..ConceptTensor: ConceptLattice, lattice_fingerprint
 
@@ -65,14 +65,14 @@ Create an AmpThread from an ID, optionally verifying it.
 """
 function AmpThread(id::String; parent_id::Union{Nothing, String}=nothing, verify::Bool=true)
     seed = thread_seed(id)
-    
+
     attestation = if verify
         report = generate_report(; seed=seed, tensor_size=11, n_threads=11)
         attestation_fingerprint(report)
     else
         UInt32(0)
     end
-    
+
     AmpThread(id, seed, parent_id, now(), attestation)
 end
 
@@ -192,35 +192,35 @@ function demo_amp_threads()
     println("AMP THREAD COLOR VERIFICATION")
     println("═" ^ 70)
     println()
-    
+
     # Current and parent thread IDs (from the conversation context)
     current_id = "T-019b01e9-4119-759c-b70e-9be7e1e1b3d4"
     parent_id = "T-019b01ae-24a5-73ea-8261-e85e67f61db7"
-    
+
     println("1. Thread IDs:")
     println("   Current: $current_id")
     println("   Parent:  $parent_id")
     println()
-    
+
     # Create AmpThread objects
     println("2. Creating AmpThread objects (with verification)...")
     current = AmpThread(current_id; parent_id=parent_id)
     parent = AmpThread(parent_id)
-    
+
     println("   Current thread:")
     println("     Seed: 0x$(string(current.seed, base=16, pad=16))")
     println("     Attestation: 0x$(string(current.attestation, base=16, pad=8))")
-    
+
     println("   Parent thread:")
     println("     Seed: 0x$(string(parent.seed, base=16, pad=16))")
     println("     Attestation: 0x$(string(parent.attestation, base=16, pad=8))")
     println()
-    
+
     # Thread colors
     println("3. Thread colors:")
     current_color = thread_color(current)
     parent_color = thread_color(parent)
-    
+
     # Display as ANSI
     function show_color(c)
         r = round(Int, clamp(c.r, 0, 1) * 255)
@@ -228,21 +228,21 @@ function demo_amp_threads()
         b = round(Int, clamp(c.b, 0, 1) * 255)
         "\e[38;2;$(r);$(g);$(b)m████\e[0m"
     end
-    
+
     println("   Current: $(show_color(current_color))")
     println("   Parent:  $(show_color(parent_color))")
     println()
-    
+
     # Genealogy
     println("4. Thread genealogy:")
     gen = ThreadGenealogy(parent)
     add_thread!(gen, current)
-    
+
     println("   Threads in chain: $(length(gen.threads))")
     println("   Combined fingerprint: 0x$(string(genealogy_fingerprint(gen), base=16, pad=8))")
     println("   Chain verified: $(verify_thread_chain(gen) ? "◆" : "◇")")
     println()
-    
+
     # Distance
     println("5. Thread distance:")
     dist = thread_distance(current, parent)
@@ -250,7 +250,7 @@ function demo_amp_threads()
     println("   XOR: 0x$(string(xor_val, base=16, pad=8))")
     println("   Hamming distance: $dist bits")
     println()
-    
+
     # Simulate more threads
     println("6. Simulating thread evolution:")
     for i in 1:5
@@ -259,22 +259,22 @@ function demo_amp_threads()
         h2 = splitmix64(h1)
         child_id = "T-" * string(h1, base=16, pad=16) * "-" * string(h2, base=16, pad=4)[1:4]
         child = AmpThread(child_id; parent_id=current.id, verify=false)
-        
+
         # Quick fingerprint without full verification
         child_fp = UInt32(splitmix64(child.seed) & 0xFFFFFFFF)
         child = AmpThread(child.id, child.seed, child.parent_id, child.timestamp, child_fp)
-        
+
         add_thread!(gen, child)
         println("   Added: $(child.id[1:20])... fp=0x$(string(child_fp, base=16, pad=8))")
     end
-    
+
     println()
     println("   Final genealogy:")
     println("     Threads: $(length(gen.threads))")
     println("     Combined: 0x$(string(genealogy_fingerprint(gen), base=16, pad=8))")
     println("     Verified: $(verify_thread_chain(gen) ? "◆" : "◇")")
     println()
-    
+
     println("═" ^ 70)
     println("AMP THREAD DEMO COMPLETE")
     println("═" ^ 70)

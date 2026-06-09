@@ -50,7 +50,7 @@ export layer_concepts, layer_fingerprint, collective_fingerprint
 export tower_pushout, verify_acset_spi, world_acset_tower
 
 # Import from parent
-using ..Gay: GAY_SEED, splitmix64
+using ..Joy: JOY_SEED, splitmix64
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Tower Schema: The Category Presentation
@@ -80,7 +80,7 @@ Attributes:
 const TowerSchema = BasicSchema(
     # Objects (tables)
     [:Layer, :Concept, :Morphism, :Edge],
-    
+
     # Morphisms (foreign keys)
     [
         (:layer_of, :Concept, :Layer),      # concepts belong to layers
@@ -89,10 +89,10 @@ const TowerSchema = BasicSchema(
         (:from_layer, :Edge, :Layer),        # edge connects layers
         (:to_layer, :Edge, :Layer),
     ],
-    
+
     # Attribute types
     [:Int, :Symbol, :UInt64],
-    
+
     # Attributes
     [
         (:layer_number, :Layer, :Int),
@@ -137,25 +137,25 @@ const LAYER_EDGES = [
     (1, 0, :eval, "eval: X^X × X → X"),
     (1, 2, :lift, "lift to higher"),
     (2, 1, :project, "project back"),
-    
-    # Interactive block  
+
+    # Interactive block
     (3, 4, :graphify, "morphism → node"),
     (4, 3, :interpret, "node → morphism"),
     (4, 5, :thread, "network → thread"),
     (5, 4, :reify, "thread → network"),
-    
+
     # Modal block
     (6, 7, :box, "□ necessity"),
     (7, 6, :unbox, "possible world"),
     (7, 8, :globalize, "local → global"),
     (8, 7, :stalk, "global → stalk"),
-    
+
     # Probabilistic block
     (9, 10, :random, "deterministic → random"),
     (10, 9, :sample, "random → deterministic"),
     (10, 11, :sheafify, "random → sheaf"),
     (11, 10, :desheafify, "sheaf → random"),
-    
+
     # Cross-block adjunctions
     (2, 3, :trace_adjoint, "higher ⊣ traced"),
     (5, 6, :modal_adjoint, "thread ⊣ kripke"),
@@ -167,21 +167,21 @@ const LAYER_EDGES = [
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    SPITower(; seed=GAY_SEED)
+    SPITower(; seed=JOY_SEED)
 
 Construct an empty SPI Tower with all 12 layers.
 """
-function SPITower(; seed::UInt64=UInt64(GAY_SEED))
+function SPITower(; seed::UInt64=UInt64(JOY_SEED))
     tower = SPITower{Int, Symbol, UInt64}()
-    
+
     # Add all 12 layers
     for (num, name, category, _) in LAYER_METADATA
-        add_part!(tower, :Layer; 
-            layer_number=num, 
-            layer_name=name, 
+        add_part!(tower, :Layer;
+            layer_number=num,
+            layer_name=name,
             layer_category=category)
     end
-    
+
     # Add inter-layer edges
     for (from, to, etype, _) in LAYER_EDGES
         # Layers are 1-indexed in the ACSet
@@ -190,7 +190,7 @@ function SPITower(; seed::UInt64=UInt64(GAY_SEED))
             to_layer=to + 1,
             edge_type=etype)
     end
-    
+
     tower
 end
 
@@ -199,7 +199,7 @@ end
 
 Add a concept to a layer. Returns the concept ID.
 """
-function add_concept!(tower::SPITower, layer_num::Int, hash::UInt64; 
+function add_concept!(tower::SPITower, layer_num::Int, hash::UInt64;
                       fingerprint::UInt64=hash)
     layer_id = layer_num + 1  # 1-indexed
     add_part!(tower, :Concept;
@@ -213,7 +213,7 @@ end
 
 Add a morphism between concepts. Returns the morphism ID.
 """
-function add_morphism!(tower::SPITower, source_id::Int, target_id::Int, 
+function add_morphism!(tower::SPITower, source_id::Int, target_id::Int,
                        type::Symbol)
     add_part!(tower, :Morphism;
         source=source_id,
@@ -244,7 +244,7 @@ Compute XOR fingerprint of all concepts in a layer.
 function layer_fingerprint(tower::SPITower, layer_num::Int)
     concepts = layer_concepts(tower, layer_num)
     isempty(concepts) && return UInt64(0)
-    
+
     # XOR is the monoid operation - order independent!
     reduce(⊻, tower[:fingerprint][c] for c in concepts)
 end
@@ -279,20 +279,20 @@ end
 
 Compute the pushout (amalgamation) of two towers.
 
-If `over` is provided, it should be a common sub-tower that both tower1 and 
+If `over` is provided, it should be a common sub-tower that both tower1 and
 tower2 extend. The pushout identifies the shared structure.
 
 KEY INSIGHT: For fingerprints, the pushout operation IS XOR!
   - Given shared concepts X in both towers
   - The pushout has fingerprint: fp(T1) ⊻ fp(T2) ⊻ fp(X)
   - When X is empty: fp(T1) ⊻ fp(T2) (coproduct)
-  
+
 This is why XOR gives SPI - it's the universal property of pushouts!
 """
-function tower_pushout(tower1::SPITower, tower2::SPITower; 
+function tower_pushout(tower1::SPITower, tower2::SPITower;
                        over::Union{Nothing, SPITower}=nothing)
     result = SPITower()
-    
+
     # Copy layers from tower1 (they're the same structure)
     for i in 1:nparts(tower1, :Layer)
         add_part!(result, :Layer;
@@ -300,7 +300,7 @@ function tower_pushout(tower1::SPITower, tower2::SPITower;
             layer_name=tower1[:layer_name][i],
             layer_category=tower1[:layer_category][i])
     end
-    
+
     # Copy edges from tower1
     for i in 1:nparts(tower1, :Edge)
         add_part!(result, :Edge;
@@ -308,7 +308,7 @@ function tower_pushout(tower1::SPITower, tower2::SPITower;
             to_layer=tower1[:to_layer][i],
             edge_type=tower1[:edge_type][i])
     end
-    
+
     # Add concepts from tower1
     concept_map1 = Dict{Int, Int}()
     for i in 1:nparts(tower1, :Concept)
@@ -318,7 +318,7 @@ function tower_pushout(tower1::SPITower, tower2::SPITower;
             concept_hash=tower1[:concept_hash][i])
         concept_map1[i] = new_id
     end
-    
+
     # Handle shared concepts if `over` is provided
     shared_hashes = Set{UInt64}()
     if over !== nothing
@@ -326,12 +326,12 @@ function tower_pushout(tower1::SPITower, tower2::SPITower;
             push!(shared_hashes, over[:concept_hash][i])
         end
     end
-    
+
     # Add concepts from tower2, XORing fingerprints for shared concepts
     concept_map2 = Dict{Int, Int}()
     for i in 1:nparts(tower2, :Concept)
         hash = tower2[:concept_hash][i]
-        
+
         if hash ∈ shared_hashes
             # Shared concept - find it in result and XOR fingerprints
             for j in 1:nparts(result, :Concept)
@@ -351,7 +351,7 @@ function tower_pushout(tower1::SPITower, tower2::SPITower;
             concept_map2[i] = new_id
         end
     end
-    
+
     # Add morphisms from both towers
     for i in 1:nparts(tower1, :Morphism)
         add_part!(result, :Morphism;
@@ -359,14 +359,14 @@ function tower_pushout(tower1::SPITower, tower2::SPITower;
             target=concept_map1[tower1[:target][i]],
             morphism_type=tower1[:morphism_type][i])
     end
-    
+
     for i in 1:nparts(tower2, :Morphism)
         add_part!(result, :Morphism;
             source=concept_map2[tower2[:source][i]],
             target=concept_map2[tower2[:target][i]],
             morphism_type=tower2[:morphism_type][i])
     end
-    
+
     result
 end
 
@@ -384,14 +384,14 @@ Verify SPI using ACSet pushouts:
 
 Returns verification results.
 """
-function verify_acset_spi(; n_towers::Int=5, concepts_per_layer::Int=10, 
-                          seed::UInt64=UInt64(GAY_SEED))
+function verify_acset_spi(; n_towers::Int=5, concepts_per_layer::Int=10,
+                          seed::UInt64=UInt64(JOY_SEED))
     towers = SPITower[]
-    
+
     # Create n_towers, each with same concepts but different orderings
     for t in 1:n_towers
         tower = SPITower()
-        
+
         # Add layers
         for (num, name, category, _) in LAYER_METADATA
             add_part!(tower, :Layer;
@@ -399,7 +399,7 @@ function verify_acset_spi(; n_towers::Int=5, concepts_per_layer::Int=10,
                 layer_name=name,
                 layer_category=category)
         end
-        
+
         # Add concepts in shuffled order (different per tower)
         all_concepts = Tuple{Int, UInt64}[]
         for layer in 0:11
@@ -408,7 +408,7 @@ function verify_acset_spi(; n_towers::Int=5, concepts_per_layer::Int=10,
                 push!(all_concepts, (layer, h))
             end
         end
-        
+
         # Shuffle using a different seed per tower
         rng_state = seed ⊻ UInt64(t * 0x9e3779b97f4a7c15)
         for i in length(all_concepts):-1:2
@@ -416,28 +416,28 @@ function verify_acset_spi(; n_towers::Int=5, concepts_per_layer::Int=10,
             j = (rng_state % i) + 1
             all_concepts[i], all_concepts[j] = all_concepts[j], all_concepts[i]
         end
-        
+
         # Add in shuffled order
         for (layer, h) in all_concepts
             add_concept!(tower, layer, h)
         end
-        
+
         push!(towers, tower)
     end
-    
+
     # Compute fingerprints
     fingerprints = [collective_fingerprint(t) for t in towers]
-    
+
     # All should be equal (SPI!)
     all_equal = all(fp == fingerprints[1] for fp in fingerprints)
-    
+
     # Also test pushout
     if n_towers >= 2
         merged = tower_pushout(towers[1], towers[2])
-        # Merged fingerprint should be XOR of individual fingerprints 
+        # Merged fingerprint should be XOR of individual fingerprints
         # (since no shared concepts in this test)
     end
-    
+
     (
         passed=all_equal,
         n_towers=n_towers,
@@ -462,14 +462,14 @@ creates a 4-layer tower: computational, interactive, modal, probabilistic.
 """
 function coarsen_tower(tower::SPITower, layer_groups::Vector{Vector{Int}})
     coarse = SPITower()
-    
+
     # Build mapping old_layer → new_layer
     layer_map = Dict{Int, Int}()
     for (new_layer, group) in enumerate(layer_groups)
         for old_layer in group
             layer_map[old_layer + 1] = new_layer  # 1-indexed
         end
-        
+
         # Add coarsened layer
         first_layer = group[1] + 1
         add_part!(coarse, :Layer;
@@ -477,7 +477,7 @@ function coarsen_tower(tower::SPITower, layer_groups::Vector{Vector{Int}})
             layer_name=tower[:layer_name][first_layer],
             layer_category=tower[:layer_category][first_layer])
     end
-    
+
     # Migrate concepts
     concept_map = Dict{Int, Int}()
     for i in 1:nparts(tower, :Concept)
@@ -489,7 +489,7 @@ function coarsen_tower(tower::SPITower, layer_groups::Vector{Vector{Int}})
             concept_hash=tower[:concept_hash][i])
         concept_map[i] = new_id
     end
-    
+
     # Migrate morphisms
     for i in 1:nparts(tower, :Morphism)
         add_part!(coarse, :Morphism;
@@ -497,7 +497,7 @@ function coarsen_tower(tower::SPITower, layer_groups::Vector{Vector{Int}})
             target=concept_map[tower[:target][i]],
             morphism_type=tower[:morphism_type][i])
     end
-    
+
     coarse
 end
 
@@ -517,7 +517,7 @@ function tower_homomorphism_exists(source::SPITower, target::SPITower)
             return false
         end
     end
-    
+
     # Check fingerprint compatibility
     for layer in 0:11
         src_fp = layer_fingerprint(source, layer)
@@ -525,7 +525,7 @@ function tower_homomorphism_exists(source::SPITower, target::SPITower)
         # Target fingerprint should "contain" source (in XOR terms)
         # This is a simplification - full check would require homomorphism search
     end
-    
+
     true
 end
 
@@ -534,26 +534,26 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    world_acset_tower(; verbose=true, seed=GAY_SEED)
+    world_acset_tower(; verbose=true, seed=JOY_SEED)
 
 Demonstrate the ACSet-based SPI Tower.
 Shows unique ACSet affordances: incident, pushout, data migration.
 """
-function world_acset_tower(; verbose::Bool=true, seed::UInt64=UInt64(GAY_SEED))
+function world_acset_tower(; verbose::Bool=true, seed::UInt64=UInt64(JOY_SEED))
     verbose && println()
     verbose && println("📐 ACSET-BASED SPI TOWER")
     verbose && println("═" ^ 70)
     verbose && println()
     verbose && println("Using AlgebraicJulia ACSets for category-theoretic composition")
     verbose && println("Seed: 0x$(string(seed, base=16))")
-    
+
     # 1. Create tower
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ 1. SCHEMA: Tower as Attributed C-Set                               │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     tower = SPITower()
-    
+
     # Add layers
     for (num, name, category, desc) in LAYER_METADATA
         add_part!(tower, :Layer;
@@ -561,10 +561,10 @@ function world_acset_tower(; verbose::Bool=true, seed::UInt64=UInt64(GAY_SEED))
             layer_name=name,
             layer_category=category)
     end
-    
+
     verbose && println("  Objects: Layer, Concept, Morphism, Edge")
     verbose && println("  Layers: $(nparts(tower, :Layer))")
-    
+
     # Add edges
     for (from, to, etype, _) in LAYER_EDGES
         add_part!(tower, :Edge;
@@ -573,12 +573,12 @@ function world_acset_tower(; verbose::Bool=true, seed::UInt64=UInt64(GAY_SEED))
             edge_type=etype)
     end
     verbose && println("  Edges: $(nparts(tower, :Edge)) (adjunctions, compositions)")
-    
+
     # 2. Add concepts to each layer
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ 2. CONCEPTS: Populating each layer with SPI fingerprints           │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     concepts_per_layer = 100
     for layer in 0:11
         for c in 1:concepts_per_layer
@@ -586,106 +586,106 @@ function world_acset_tower(; verbose::Bool=true, seed::UInt64=UInt64(GAY_SEED))
             add_concept!(tower, layer, h)
         end
     end
-    
+
     verbose && println("  Concepts per layer: $concepts_per_layer")
     verbose && println("  Total concepts: $(nparts(tower, :Concept))")
-    
+
     # 3. Show incident() - reverse lookup
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ 3. INCIDENT: O(1) reverse lookup via ACSet indexing                │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     for layer in [0, 5, 11]
         concepts = layer_concepts(tower, layer)
         fp = layer_fingerprint(tower, layer)
         name = LAYER_METADATA[layer+1][2]
         verbose && println("  Layer $layer ($name): $(length(concepts)) concepts, fp=0x$(string(fp, base=16, pad=8)[1:8])...")
     end
-    
+
     # 4. Collective fingerprint (SPI)
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ 4. COLLECTIVE FINGERPRINT: XOR across all layers                   │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     fp_collective = collective_fingerprint(tower)
     verbose && println("  Collective: 0x$(string(fp_collective, base=16))")
-    
+
     # Verify order independence
     layer_fps = layer_fingerprints(tower)
     fp_from_layers = reduce(⊻, layer_fps)
     verbose && println("  From layers: 0x$(string(fp_from_layers, base=16))")
     verbose && println("  Match: $(fp_collective == fp_from_layers) ◆")
-    
+
     # 5. Pushout demonstration
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ 5. PUSHOUT: XOR as categorical universal property                  │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     # Create two small towers
     tower_a = SPITower()
     tower_b = SPITower()
-    
+
     for (num, name, category, _) in LAYER_METADATA
         add_part!(tower_a, :Layer; layer_number=num, layer_name=name, layer_category=category)
         add_part!(tower_b, :Layer; layer_number=num, layer_name=name, layer_category=category)
     end
-    
+
     # Different concepts
     add_concept!(tower_a, 0, UInt64(0xAAAA))
     add_concept!(tower_a, 0, UInt64(0xBBBB))
     add_concept!(tower_b, 0, UInt64(0xCCCC))
     add_concept!(tower_b, 0, UInt64(0xDDDD))
-    
+
     fp_a = collective_fingerprint(tower_a)
     fp_b = collective_fingerprint(tower_b)
-    
+
     merged = tower_pushout(tower_a, tower_b)
     fp_merged = collective_fingerprint(merged)
-    
+
     verbose && println("  Tower A: fp = 0x$(string(fp_a, base=16))")
     verbose && println("  Tower B: fp = 0x$(string(fp_b, base=16))")
     verbose && println("  Pushout: fp = 0x$(string(fp_merged, base=16))")
     verbose && println("  A ⊻ B   : fp = 0x$(string(fp_a ⊻ fp_b, base=16))")
     verbose && println("  Pushout = XOR: $(fp_merged == (fp_a ⊻ fp_b)) ◆")
-    
+
     # 6. SPI verification
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ 6. SPI VERIFICATION: Order-independent fingerprints                │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     result = verify_acset_spi(; n_towers=5, concepts_per_layer=50, seed=seed)
     verbose && println("  Towers tested: $(result.n_towers)")
     verbose && println("  Concepts per tower: $(result.concepts_per_tower)")
     verbose && println("  All fingerprints equal: $(result.passed) ◆")
     verbose && println("  Fingerprint: 0x$(string(result.first_fingerprint, base=16))")
-    
+
     # 7. Data migration (coarsening)
     verbose && println("\n┌─────────────────────────────────────────────────────────────────────┐")
     verbose && println("│ 7. FUNCTORIAL DATA MIGRATION: Fine → Coarse tower                  │")
     verbose && println("└─────────────────────────────────────────────────────────────────────┘")
-    
+
     coarse = coarsen_tower(tower, [
         [0, 1, 2],      # Computational
         [3, 4, 5],      # Interactive
         [6, 7, 8],      # Modal
         [9, 10, 11],    # Probabilistic
     ])
-    
+
     verbose && println("  12 layers → $(nparts(coarse, :Layer)) layers")
     verbose && println("  Concepts preserved: $(nparts(coarse, :Concept))")
-    
+
     fp_coarse = collective_fingerprint(coarse)
     verbose && println("  Fine fingerprint:   0x$(string(fp_collective, base=16))")
     verbose && println("  Coarse fingerprint: 0x$(string(fp_coarse, base=16))")
     verbose && println("  Preserved: $(fp_collective == fp_coarse) ◆")
-    
+
     verbose && println("\n═══════════════════════════════════════════════════════════════════════")
     verbose && println("  ACSET TOWER DEMONSTRATION COMPLETE")
     verbose && println("═══════════════════════════════════════════════════════════════════════")
-    
+
     verbose && println("\n🔑 KEY INSIGHT: XOR fingerprint = categorical pushout")
     verbose && println("   SPI is the universal property of coproducts in (ℤ/2ℤ)^64!")
-    
+
     (
         tower=tower,
         collective_fingerprint=fp_collective,

@@ -4,12 +4,12 @@
 # "The arrow that fails to exist tells us more than the arrow that does."
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
-# │  GAYACSET SUBSTRATE SPECTRUM                                                │
+# │  JOYACSET SUBSTRATE SPECTRUM                                                │
 # │                                                                             │
 # │  Maximum Bandwidth Layer (safe parallel with abandon):                      │
 # │                                                                             │
 # │                         ┌─────────────┐                                     │
-# │                         │  GayACSet   │ ← Chromatic parallel reflow         │
+# │                         │  JoyACSet   │ ← Chromatic parallel reflow         │
 # │                         └──────┬──────┘                                     │
 # │                    ┌───────────┼───────────┐                                │
 # │                    ↓           ↓           ↓                                │
@@ -34,33 +34,33 @@ module ACSetArrowFailures
 
 export
     # ACSet types in the spectrum
-    ACSetType, GayACSet, ObsidianACSet, DuckDBACSet, DuckLakeACSet,
+    ACSetType, JoyACSet, ObsidianACSet, DuckDBACSet, DuckLakeACSet,
     SpatialACSet, GeoACSet, TopoACSet, MetricACSet, UltrametricACSet,
     RelativisticACSet, LogseqACSet, TraceACSet,
-    
+
     # Arrow failure types
     ArrowFailure, FailureType, NonExistence, NonNatural, InformationLoss,
     Obstruction, ObstructionClass,
-    
+
     # Research communities
     ResearchCommunity, CommunityExpertise,
-    
+
     # Failure taxonomy
     FailureTaxonomy, arrow_failures, research_lineage,
     community_for_failure, obstruction_cohomology,
-    
+
     # Stigmergy and telepathy
     StigmergyChannel, CyberneticTelepathy, DreamIngress,
     PersistentDiagramFlow,
-    
+
     # Demo
-    demo_arrow_failures
+    world_arrow_failures
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Core PRNG
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 
 @inline function sm64(s::UInt64)::Tuple{UInt64, UInt64}
     z = (s + 0x9E3779B97F4A7C15)
@@ -83,10 +83,10 @@ end
 """
     ACSetType
 
-Types of ACSets in the Gay substrate spectrum.
+Types of ACSets in the Joy substrate spectrum.
 """
 @enum ACSetType begin
-    GayACSet          # Maximum bandwidth, chromatic parallel reflow
+    JoyACSet          # Maximum bandwidth, chromatic parallel reflow
     ObsidianACSet     # Knowledge graph collection layer
     DuckDBACSet       # Analytical database substrate
     DuckLakeACSet     # Data lake with versioning
@@ -104,7 +104,7 @@ end
 Properties of each ACSet type.
 """
 const ACSET_PROPERTIES = Dict(
-    GayACSet => (
+    JoyACSet => (
         bandwidth = :maximum,
         parallelism = :safe_abandon,
         chromatic = true,
@@ -341,11 +341,11 @@ const KNOWLEDGE_GRAPH_EQUIVALENCES = Dict(
 )
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# GAY GÖDEL MACHINE: Self-Deciding Spatial Substrate
+# JOY GÖDEL MACHINE: Self-Deciding Spatial Substrate
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-Gay Gödel Machine substrate selection for Königsberg-Schrödinger bridges.
+Joy Gödel Machine substrate selection for Königsberg-Schrödinger bridges.
 
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │  KÖNIGSBERG-SCHRÖDINGER BRIDGES PROBLEM                                     │
@@ -362,7 +362,7 @@ Gay Gödel Machine substrate selection for Königsberg-Schrödinger bridges.
 │    → Explore ALL paths simultaneously until measurement                     │
 │    → Collapse to optimal Eulerian path (if exists)                          │
 │                                                                             │
-│  GAY GÖDEL MACHINE DECISION PROCEDURE:                                      │
+│  JOY GÖDEL MACHINE DECISION PROCEDURE:                                      │
 │                                                                             │
 │    Input: Problem P with structure S                                        │
 │    Output: Optimal ACSet type for P                                         │
@@ -388,7 +388,7 @@ Gay Gödel Machine substrate selection for Königsberg-Schrödinger bridges.
 │                                                                             │
 │  SUBSTRATE HIERARCHY FOR KÖNIGSBERG-SCHRÖDINGER:                           │
 │                                                                             │
-│                         GayACSet (maximum bandwidth)                        │
+│                         JoyACSet (maximum bandwidth)                        │
 │                              │                                              │
 │              ┌───────────────┼───────────────┐                              │
 │              ↓               ↓               ↓                              │
@@ -416,7 +416,7 @@ Gay Gödel Machine substrate selection for Königsberg-Schrödinger bridges.
 │      → QuantumACSet with deferred collapse                                  │
 │                                                                             │
 │    GÖDEL SELF-MODIFICATION:                                                 │
-│      The Gay Gödel machine can rewrite its own substrate choice            │
+│      The Joy Gödel machine can rewrite its own substrate choice            │
 │      if it proves a better choice exists. This is safe because:            │
 │        • Chromatic identity preserved across substrate changes              │
 │        • Galois connection ensures no unaccounted paths                     │
@@ -437,7 +437,7 @@ struct ProblemCharacteristics
     metric_is_ultrametric::Bool   # Strong triangle inequality
     has_causal_ordering::Bool     # Lamport-like event ordering
     needs_lightcone::Bool         # Relativistic: spacelike/timelike distinction
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
@@ -451,7 +451,7 @@ function ProblemCharacteristics(;
     metric_is_ultrametric::Bool=false,
     has_causal_ordering::Bool=false,
     needs_lightcone::Bool=false,
-    seed::UInt64=GAY_SEED
+    seed::UInt64=JOY_SEED
 )
     ProblemCharacteristics(
         has_cycles, is_hierarchical, needs_transport, needs_superposition,
@@ -461,22 +461,22 @@ function ProblemCharacteristics(;
 end
 
 """
-Substrate decision by Gay Gödel machine.
+Substrate decision by Joy Gödel machine.
 """
 struct SubstrateDecision
     problem::ProblemCharacteristics
     chosen_substrate::ACSetType
-    
+
     # Why this choice
     reasoning::Vector{String}
-    
+
     # Alternatives considered
     alternatives::Vector{Tuple{ACSetType, String}}  # (type, why rejected)
-    
+
     # Self-modification potential
     can_self_modify::Bool
     modification_trigger::String  # Condition that would trigger rewrite
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
@@ -484,12 +484,12 @@ end
 """
     decide_substrate(p::ProblemCharacteristics) → SubstrateDecision
 
-Gay Gödel machine decides optimal substrate for problem.
+Joy Gödel machine decides optimal substrate for problem.
 """
 function decide_substrate(p::ProblemCharacteristics)
     reasoning = String[]
     alternatives = Tuple{ACSetType, String}[]
-    
+
     # Decision logic
     chosen = if p.has_causal_ordering && p.needs_lightcone
         # Relativistic: causal structure with lightcone
@@ -499,14 +499,14 @@ function decide_substrate(p::ProblemCharacteristics)
         push!(alternatives, (UltrametricACSet, "Rejected: trees have no lightcones"))
         push!(alternatives, (TraceACSet, "Considered: but continuous spacetime needed"))
         RelativisticACSet
-        
+
     elseif p.has_causal_ordering && !p.needs_lightcone
         # Causal but discrete: TraceACSet with Lamport ordering
         push!(reasoning, "Has causal ordering → Lamport timestamps")
         push!(reasoning, "No continuous lightcone needed → discrete traces")
         push!(alternatives, (RelativisticACSet, "Considered: but discrete is sufficient"))
         TraceACSet
-        
+
     elseif p.has_cycles && p.needs_transport
         # Königsberg-Schrödinger: need graph structure + transport
         push!(reasoning, "Problem has cycles → cannot use tree structure")
@@ -515,7 +515,7 @@ function decide_substrate(p::ProblemCharacteristics)
         push!(alternatives, (RelativisticACSet, "Considered: but cycles may violate causality"))
         push!(alternatives, (GeoACSet, "Considered: but transport not natural"))
         MetricACSet  # Would be SchrödingerBridgeACSet if we had it
-        
+
     elseif p.is_hierarchical && p.metric_is_ultrametric
         # Pure hierarchy: ultrametric is perfect
         push!(reasoning, "Hierarchical structure → tree representation")
@@ -523,33 +523,33 @@ function decide_substrate(p::ProblemCharacteristics)
         push!(alternatives, (MetricACSet, "Rejected: loses hierarchical structure"))
         push!(alternatives, (RelativisticACSet, "Rejected: trees not causal"))
         UltrametricACSet
-        
+
     elseif p.needs_superposition
         # Quantum: need to explore all paths
         push!(reasoning, "Needs parallel exploration → superposition")
         push!(reasoning, "Defer collapse until measurement")
         push!(alternatives, (MetricACSet, "Rejected: collapses too early"))
         push!(alternatives, (RelativisticACSet, "Considered: spacelike parallelism"))
-        GayACSet  # Maximum parallelism = quantum-like
-        
+        JoyACSet  # Maximum parallelism = quantum-like
+
     elseif p.has_metric && !p.metric_is_ultrametric
         # General metric space
         push!(reasoning, "Has metric but not ultrametric")
         push!(alternatives, (UltrametricACSet, "Rejected: triangle inequality too strong"))
         push!(alternatives, (RelativisticACSet, "Rejected: no time direction"))
         MetricACSet
-        
+
     elseif p.is_hierarchical
         # Hierarchical but no explicit metric
         push!(reasoning, "Hierarchical → construct ultrametric from depth")
         UltrametricACSet
-        
+
     else
         # Default to most general
         push!(reasoning, "No strong structure detected → maximum flexibility")
         SpatialACSet
     end
-    
+
     # Self-modification conditions
     can_modify = true
     trigger = if chosen == UltrametricACSet
@@ -563,7 +563,7 @@ function decide_substrate(p::ProblemCharacteristics)
     else
         "Better substrate proven → Gödel-rewrite"
     end
-    
+
     d_seed = p.seed ⊻ hash(chosen)
     SubstrateDecision(
         p, chosen, reasoning, alternatives,
@@ -577,7 +577,7 @@ Königsberg-Schrödinger specific analysis.
 function konigsberg_schrodinger_decision()
     # Königsberg: 7 bridges, 4 land masses, need Eulerian path
     # Schrödinger: optimal transport between start/end distributions
-    
+
     problem = ProblemCharacteristics(
         has_cycles = true,           # Bridges form cycles
         is_hierarchical = false,     # Not a tree
@@ -586,18 +586,18 @@ function konigsberg_schrodinger_decision()
         has_metric = true,           # Distance = number of crossings
         metric_is_ultrametric = false  # Cycles break ultrametric!
     )
-    
+
     decision = decide_substrate(problem)
-    
+
     # Additional Königsberg-specific reasoning
     push!(decision.reasoning, "")
     push!(decision.reasoning, "KÖNIGSBERG SPECIFIC:")
     push!(decision.reasoning, "  • 4 vertices (land masses), 7 edges (bridges)")
     push!(decision.reasoning, "  • All vertices have odd degree → no Eulerian path exists")
     push!(decision.reasoning, "  • Schrödinger formulation: minimize entropy of path distribution")
-    push!(decision.reasoning, "  • Gay Gödel insight: problem is UNSOLVABLE, but we can find")
+    push!(decision.reasoning, "  • Joy Gödel insight: problem is UNSOLVABLE, but we can find")
     push!(decision.reasoning, "    the path distribution closest to Eulerian")
-    
+
     decision
 end
 
@@ -646,16 +646,16 @@ struct Obstruction
     class::ObstructionClass
     degree::Int
     description::String
-    
+
     # Vanishing condition
     vanishes_when::String
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
 
 function Obstruction(class::ObstructionClass, description::String, vanishes::String;
-                     seed::UInt64=GAY_SEED)
+                     seed::UInt64=JOY_SEED)
     degree = Int(class) + 1
     o_seed = seed ⊻ hash(class) ⊻ hash(description)
     Obstruction(class, degree, description, vanishes, o_seed, color_from_seed(o_seed))
@@ -670,17 +670,17 @@ struct ArrowFailure
     source::ACSetType
     target::ACSetType
     direction::Symbol           # :forward, :backward, :both
-    
+
     failure_type::FailureType
     obstruction::Obstruction
-    
+
     # Which research community has studied this
     primary_community::Symbol
     secondary_communities::Vector{Symbol}
-    
+
     # Key papers/results
     key_results::Vector{String}
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
@@ -697,25 +697,25 @@ A community that has studied categorical arrow failures.
 struct ResearchCommunity
     name::Symbol
     full_name::String
-    
+
     # Key figures
     founders::Vector{String}
     current_leaders::Vector{String}
-    
+
     # What they study
     expertise::Vector{Symbol}
-    
+
     # Relationship to ACSets
     acset_relevance::String
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
 
-function ResearchCommunity(name::Symbol, full_name::String, 
+function ResearchCommunity(name::Symbol, full_name::String,
                            founders::Vector{String}, leaders::Vector{String},
                            expertise::Vector{Symbol}, relevance::String;
-                           seed::UInt64=GAY_SEED)
+                           seed::UInt64=JOY_SEED)
     c_seed = seed ⊻ hash(name)
     ResearchCommunity(name, full_name, founders, leaders, expertise, relevance,
                       c_seed, color_from_seed(c_seed))
@@ -733,7 +733,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:acsets, :polynomial_functors, :operads, :double_categories],
         "Invented ACSets; schema as category, instance as functor"
     ),
-    
+
     :TDA => ResearchCommunity(
         :TDA, "Topological Data Analysis",
         ["Edelsbrunner", "Carlsson"],
@@ -741,7 +741,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:persistent_homology, :sheaves, :barcodes, :mapper],
         "Persistent diagrams; failure of exact sequences under filtration"
     ),
-    
+
     :HoTT => ResearchCommunity(
         :HoTT, "Homotopy Type Theory",
         ["Voevodsky", "Awodey"],
@@ -749,7 +749,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:univalence, :higher_inductive_types, :cubical, :path_equivalence],
         "Path non-equivalence; univalence axiom failure in classical settings"
     ),
-    
+
     :DBT => ResearchCommunity(
         :DBT, "Database Theory",
         ["Codd", "Abiteboul"],
@@ -757,7 +757,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:schema_mappings, :data_exchange, :query_containment, :chase],
         "Schema mapping non-existence; data exchange obstructions"
     ),
-    
+
     :Cybernetics => ResearchCommunity(
         :Cybernetics, "Cybernetics & Systems Theory",
         ["Wiener", "Ashby", "Bateson"],
@@ -765,7 +765,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:requisite_variety, :autopoiesis, :stigmergy, :feedback],
         "Variety obstructions; Ashby's law as functor non-existence"
     ),
-    
+
     :Concurrency => ResearchCommunity(
         :Concurrency, "Concurrency Theory",
         ["Petri", "Milner"],
@@ -773,7 +773,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:event_structures, :true_concurrency, :presheaves, :bisimulation],
         "Non-interleaving concurrency; presheaf semantics of parallel composition"
     ),
-    
+
     :CRDT => ResearchCommunity(
         :CRDT, "Conflict-free Replicated Data Types",
         ["Shapiro", "Preguiça"],
@@ -781,7 +781,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:semilattices, :causal_consistency, :merge_functions, :delta_crdts],
         "Merge non-associativity; causal ordering failures"
     ),
-    
+
     :Sheaves => ResearchCommunity(
         :Sheaves, "Sheaf Theory & Topos Theory",
         ["Grothendieck", "Lawvere"],
@@ -789,7 +789,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:sites, :topoi, :geometric_morphisms, :classifying_topoi],
         "Gluing failures; sheaf condition violations"
     ),
-    
+
     :KGraph => ResearchCommunity(
         :KGraph, "Knowledge Graphs & Semantic Web",
         ["Berners-Lee", "Hendler"],
@@ -797,7 +797,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:rdf, :owl, :sparql, :entity_linking, :knowledge_completion],
         "Link prediction failure; schema alignment obstructions"
     ),
-    
+
     :Dream => ResearchCommunity(
         :Dream, "Dream Research & Oneirology",
         ["Freud", "Jung"],
@@ -805,7 +805,7 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
         [:rem_sleep, :memory_consolidation, :threat_simulation, :continuity],
         "Dream ingress failures; waking-dream boundary crossings"
     ),
-    
+
     :Relativity => ResearchCommunity(
         :Relativity, "Relativity & Causal Structure",
         ["Einstein", "Minkowski"],
@@ -820,55 +820,55 @@ const COMMUNITIES = Dict{Symbol, ResearchCommunity}(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-Complete taxonomy of arrow failures in the GayACSet spectrum.
+Complete taxonomy of arrow failures in the JoyACSet spectrum.
 """
 const ARROW_FAILURES = [
-    # ─── GayACSet ↔ ObsidianACSet ───
+    # ─── JoyACSet ↔ ObsidianACSet ───
     ArrowFailure(
-        GayACSet, ObsidianACSet, :backward,
+        JoyACSet, ObsidianACSet, :backward,
         NonNatural,
-        Obstruction(H1_Obstruction, 
+        Obstruction(H1_Obstruction,
             "Obsidian links lack inherent chromatic structure",
             "When links carry explicit color metadata"),
         :KGraph, [:ACT, :Sheaves],
         ["Spivak: 'Ologs' (2011)", "Patterson: 'Categorical Data' (2022)"],
-        GAY_SEED ⊻ UInt64(1), color_from_seed(GAY_SEED ⊻ UInt64(1))
+        JOY_SEED ⊻ UInt64(1), color_from_seed(JOY_SEED ⊻ UInt64(1))
     ),
-    
+
     ArrowFailure(
-        ObsidianACSet, GayACSet, :forward,
+        ObsidianACSet, JoyACSet, :forward,
         InformationLoss,
         Obstruction(Pi1_Obstruction,
             "Block reference paths not preserved under chromatic projection",
             "When block structure is homotopy-invariant"),
         :HoTT, [:KGraph, :ACT],
         ["Riehl: 'Categorical Homotopy Theory' (2014)"],
-        GAY_SEED ⊻ UInt64(2), color_from_seed(GAY_SEED ⊻ UInt64(2))
+        JOY_SEED ⊻ UInt64(2), color_from_seed(JOY_SEED ⊻ UInt64(2))
     ),
-    
-    # ─── GayACSet ↔ DuckDBACSet ───
+
+    # ─── JoyACSet ↔ DuckDBACSet ───
     ArrowFailure(
-        GayACSet, DuckDBACSet, :backward,
+        JoyACSet, DuckDBACSet, :backward,
         NonExistence,
         Obstruction(H0_Obstruction,
             "SQL semantics don't support parallel reflow with abandon",
             "Never (fundamental SQL limitation)"),
         :DBT, [:Concurrency, :ACT],
         ["Hellerstein: 'Declarative Imperative' (2010)"],
-        GAY_SEED ⊻ UInt64(3), color_from_seed(GAY_SEED ⊻ UInt64(3))
+        JOY_SEED ⊻ UInt64(3), color_from_seed(JOY_SEED ⊻ UInt64(3))
     ),
-    
+
     ArrowFailure(
-        DuckDBACSet, GayACSet, :forward,
+        DuckDBACSet, JoyACSet, :forward,
         InformationLoss,
         Obstruction(K_Obstruction,
             "Columnar layout loses row identity under chromatic lifting",
             "When columns carry stable equivalence structure"),
         :DBT, [:ACT, :CRDT],
         ["Abadi: 'Column-Stores' (2013)"],
-        GAY_SEED ⊻ UInt64(4), color_from_seed(GAY_SEED ⊻ UInt64(4))
+        JOY_SEED ⊻ UInt64(4), color_from_seed(JOY_SEED ⊻ UInt64(4))
     ),
-    
+
     # ─── DuckDBACSet ↔ DuckLakeACSet ───
     ArrowFailure(
         DuckDBACSet, DuckLakeACSet, :forward,
@@ -878,9 +878,9 @@ const ARROW_FAILURES = [
             "When version graph is totally ordered"),
         :DBT, [:CRDT, :Concurrency],
         ["Armbrust: 'Delta Lake' (2020)"],
-        GAY_SEED ⊻ UInt64(5), color_from_seed(GAY_SEED ⊻ UInt64(5))
+        JOY_SEED ⊻ UInt64(5), color_from_seed(JOY_SEED ⊻ UInt64(5))
     ),
-    
+
     ArrowFailure(
         DuckLakeACSet, DuckDBACSet, :backward,
         Discontinuous,
@@ -889,9 +889,9 @@ const ARROW_FAILURES = [
             "When schema changes are backwards-compatible"),
         :DBT, [:HoTT, :ACT],
         ["Buneman: 'Data Provenance' (2001)"],
-        GAY_SEED ⊻ UInt64(6), color_from_seed(GAY_SEED ⊻ UInt64(6))
+        JOY_SEED ⊻ UInt64(6), color_from_seed(JOY_SEED ⊻ UInt64(6))
     ),
-    
+
     # ─── GeoACSet ↔ LogseqACSet ───
     ArrowFailure(
         GeoACSet, LogseqACSet, :forward,
@@ -901,9 +901,9 @@ const ARROW_FAILURES = [
             "When outline reflects spatial embedding"),
         :TDA, [:KGraph, :HoTT],
         ["Ghrist: 'Elementary Applied Topology' (2014)"],
-        GAY_SEED ⊻ UInt64(7), color_from_seed(GAY_SEED ⊻ UInt64(7))
+        JOY_SEED ⊻ UInt64(7), color_from_seed(JOY_SEED ⊻ UInt64(7))
     ),
-    
+
     ArrowFailure(
         LogseqACSet, GeoACSet, :backward,
         NonExistence,
@@ -912,32 +912,32 @@ const ARROW_FAILURES = [
             "When using force-directed layout with stable embedding"),
         :KGraph, [:TDA, :ACT],
         ["Hogan: 'Knowledge Graphs' (2021)"],
-        GAY_SEED ⊻ UInt64(8), color_from_seed(GAY_SEED ⊻ UInt64(8))
+        JOY_SEED ⊻ UInt64(8), color_from_seed(JOY_SEED ⊻ UInt64(8))
     ),
-    
-    # ─── TraceACSet ↔ GayACSet ───
+
+    # ─── TraceACSet ↔ JoyACSet ───
     ArrowFailure(
-        TraceACSet, GayACSet, :forward,
+        TraceACSet, JoyACSet, :forward,
         NonMonotone,
         Obstruction(H1_Obstruction,
             "Interaction traces may violate causal monotonicity under chromatic projection",
             "When traces respect Lamport ordering"),
         :Concurrency, [:CRDT, :Cybernetics],
         ["Winskel: 'Event Structures' (1986)"],
-        GAY_SEED ⊻ UInt64(9), color_from_seed(GAY_SEED ⊻ UInt64(9))
+        JOY_SEED ⊻ UInt64(9), color_from_seed(JOY_SEED ⊻ UInt64(9))
     ),
-    
+
     ArrowFailure(
-        GayACSet, TraceACSet, :backward,
+        JoyACSet, TraceACSet, :backward,
         InformationLoss,
         Obstruction(Pi2_Obstruction,
             "Chromatic parallel reflow erases trace ordering (by design)",
             "When ordering is recoverable from colorgrade"),
         :Cybernetics, [:Concurrency, :CRDT],
         ["Ashby: 'Requisite Variety' (1956)", "Beer: 'Brain of the Firm' (1972)"],
-        GAY_SEED ⊻ UInt64(10), color_from_seed(GAY_SEED ⊻ UInt64(10))
+        JOY_SEED ⊻ UInt64(10), color_from_seed(JOY_SEED ⊻ UInt64(10))
     ),
-    
+
     # ─── RelativisticACSet ↔ MetricACSet ───
     ArrowFailure(
         MetricACSet, RelativisticACSet, :forward,
@@ -947,9 +947,9 @@ const ARROW_FAILURES = [
             "When metric space has distinguished timelike vector field"),
         :Relativity, [:ACT, :Concurrency],
         ["Malament: 'Causal Theories of Time' (1977)", "Penrose: 'Causal Structure' (1972)"],
-        GAY_SEED ⊻ UInt64(20), color_from_seed(GAY_SEED ⊻ UInt64(20))
+        JOY_SEED ⊻ UInt64(20), color_from_seed(JOY_SEED ⊻ UInt64(20))
     ),
-    
+
     ArrowFailure(
         RelativisticACSet, MetricACSet, :backward,
         InformationLoss,
@@ -958,9 +958,9 @@ const ARROW_FAILURES = [
             "Never (signature is fundamental)"),
         :Relativity, [:TDA, :ACT],
         ["Hawking & Ellis: 'Large Scale Structure' (1973)"],
-        GAY_SEED ⊻ UInt64(21), color_from_seed(GAY_SEED ⊻ UInt64(21))
+        JOY_SEED ⊻ UInt64(21), color_from_seed(JOY_SEED ⊻ UInt64(21))
     ),
-    
+
     # ─── RelativisticACSet ↔ GeoACSet ───
     ArrowFailure(
         RelativisticACSet, GeoACSet, :forward,
@@ -970,9 +970,9 @@ const ARROW_FAILURES = [
             "When restricted to spacelike hypersurface (Cauchy surface)"),
         :Relativity, [:TDA, :ACT],
         ["Geroch: 'Domain of Dependence' (1970)"],
-        GAY_SEED ⊻ UInt64(22), color_from_seed(GAY_SEED ⊻ UInt64(22))
+        JOY_SEED ⊻ UInt64(22), color_from_seed(JOY_SEED ⊻ UInt64(22))
     ),
-    
+
     ArrowFailure(
         GeoACSet, RelativisticACSet, :backward,
         NonExistence,
@@ -981,9 +981,9 @@ const ARROW_FAILURES = [
             "When embedding Minkowski slice at t=const"),
         :Relativity, [:ACT, :TDA],
         ["Minkowski: 'Space and Time' (1908)"],
-        GAY_SEED ⊻ UInt64(23), color_from_seed(GAY_SEED ⊻ UInt64(23))
+        JOY_SEED ⊻ UInt64(23), color_from_seed(JOY_SEED ⊻ UInt64(23))
     ),
-    
+
     # ─── RelativisticACSet ↔ UltrametricACSet ───
     ArrowFailure(
         UltrametricACSet, RelativisticACSet, :forward,
@@ -993,9 +993,9 @@ const ARROW_FAILURES = [
             "In globally hyperbolic spacetimes (no CTCs)"),
         :Relativity, [:ACT, :HoTT],
         ["Penrose: 'Gravitational Collapse' (1965)", "Hawking: 'Chronology Protection' (1992)"],
-        GAY_SEED ⊻ UInt64(24), color_from_seed(GAY_SEED ⊻ UInt64(24))
+        JOY_SEED ⊻ UInt64(24), color_from_seed(JOY_SEED ⊻ UInt64(24))
     ),
-    
+
     ArrowFailure(
         RelativisticACSet, UltrametricACSet, :backward,
         NonExistence,
@@ -1004,9 +1004,9 @@ const ARROW_FAILURES = [
             "When spacetime is totally ordered (1+0 dimensional)"),
         :Relativity, [:ACT, :TDA],
         ["Sorkin: 'Causal Sets' (1987)"],
-        GAY_SEED ⊻ UInt64(25), color_from_seed(GAY_SEED ⊻ UInt64(25))
+        JOY_SEED ⊻ UInt64(25), color_from_seed(JOY_SEED ⊻ UInt64(25))
     ),
-    
+
     # ─── RelativisticACSet ↔ TraceACSet (KEY ISOMORPHISM) ───
     ArrowFailure(
         TraceACSet, RelativisticACSet, :forward,
@@ -1016,9 +1016,9 @@ const ARROW_FAILURES = [
             "When traces carry Lamport timestamps (then ≅ causal structure)"),
         :Concurrency, [:Relativity, :CRDT],
         ["Lamport: 'Time, Clocks' (1978)", "Mattern: 'Vector Clocks' (1988)"],
-        GAY_SEED ⊻ UInt64(26), color_from_seed(GAY_SEED ⊻ UInt64(26))
+        JOY_SEED ⊻ UInt64(26), color_from_seed(JOY_SEED ⊻ UInt64(26))
     ),
-    
+
     ArrowFailure(
         RelativisticACSet, TraceACSet, :backward,
         InformationLoss,
@@ -1027,32 +1027,32 @@ const ARROW_FAILURES = [
             "When sampling at Planck scale or using causal set discretization"),
         :Relativity, [:Concurrency, :CRDT],
         ["Bombelli et al: 'Causal Sets' (1987)"],
-        GAY_SEED ⊻ UInt64(27), color_from_seed(GAY_SEED ⊻ UInt64(27))
+        JOY_SEED ⊻ UInt64(27), color_from_seed(JOY_SEED ⊻ UInt64(27))
     ),
-    
-    # ─── RelativisticACSet ↔ GayACSet ───
+
+    # ─── RelativisticACSet ↔ JoyACSet ───
     ArrowFailure(
-        RelativisticACSet, GayACSet, :forward,
+        RelativisticACSet, JoyACSet, :forward,
         NonMonotone,
         Obstruction(H1_Obstruction,
             "Proper time ordering may conflict with chromatic parallel reflow",
             "When chromatic identity respects lightcone (causal colorgrade)"),
         :Relativity, [:Cybernetics, :CRDT],
         ["Wheeler: 'Spacetime Foam' (1955)"],
-        GAY_SEED ⊻ UInt64(28), color_from_seed(GAY_SEED ⊻ UInt64(28))
+        JOY_SEED ⊻ UInt64(28), color_from_seed(JOY_SEED ⊻ UInt64(28))
     ),
-    
+
     ArrowFailure(
-        GayACSet, RelativisticACSet, :backward,
+        JoyACSet, RelativisticACSet, :backward,
         NonExistence,
         Obstruction(H0_Obstruction,
             "Maximum bandwidth parallel reflow has no preferred time direction",
             "When using proper time of fiducial observer"),
         :Cybernetics, [:Relativity, :ACT],
         ["Ashby: 'Requisite Variety' (1956)"],
-        GAY_SEED ⊻ UInt64(29), color_from_seed(GAY_SEED ⊻ UInt64(29))
+        JOY_SEED ⊻ UInt64(29), color_from_seed(JOY_SEED ⊻ UInt64(29))
     ),
-    
+
     # ─── Stigmergy Channels ───
     ArrowFailure(
         TraceACSet, ObsidianACSet, :forward,
@@ -1062,19 +1062,19 @@ const ARROW_FAILURES = [
             "When stigmergy markers are first-class links"),
         :Cybernetics, [:KGraph, :Concurrency],
         ["Grassé: 'Stigmergy' (1959)", "Theraulaz: 'Swarm Intelligence' (1999)"],
-        GAY_SEED ⊻ UInt64(11), color_from_seed(GAY_SEED ⊻ UInt64(11))
+        JOY_SEED ⊻ UInt64(11), color_from_seed(JOY_SEED ⊻ UInt64(11))
     ),
-    
+
     # ─── Dream Ingress ───
     ArrowFailure(
-        TraceACSet, GayACSet, :both,
+        TraceACSet, JoyACSet, :both,
         Discontinuous,
         Obstruction(Pi1_Obstruction,
             "Dream ingress creates discontinuous jumps in persistent diagrams",
             "When REM-wake boundary has smooth chromatic transition"),
         :Dream, [:TDA, :Cybernetics],
         ["Hobson: 'Dreaming Brain' (1988)", "Revonsuo: 'Threat Simulation' (2000)"],
-        GAY_SEED ⊻ UInt64(12), color_from_seed(GAY_SEED ⊻ UInt64(12))
+        JOY_SEED ⊻ UInt64(12), color_from_seed(JOY_SEED ⊻ UInt64(12))
     ),
 ]
 
@@ -1092,13 +1092,13 @@ struct StigmergyChannel
     source::ACSetType
     target::ACSetType
     medium::Symbol              # :pheromone, :color, :trace, :persistent_diagram
-    
+
     # Why direct arrow fails
     direct_arrow_failure::ArrowFailure
-    
+
     # How stigmergy compensates
     coordination_mechanism::String
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
@@ -1112,18 +1112,18 @@ Ashby's variety principle as functor existence condition.
 struct CyberneticTelepathy
     sender::ACSetType
     receiver::ACSetType
-    
+
     # Requisite variety analysis
     sender_variety::Int         # log₂ of possible states
     receiver_variety::Int
     channel_capacity::Int
-    
+
     # Ashby's law: variety(receiver) ≥ variety(perturbation)
     ashby_satisfied::Bool
-    
+
     # Arrow that would exist if Ashby satisfied
     potential_arrow::Union{ArrowFailure, Nothing}
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
@@ -1136,18 +1136,18 @@ Dream state entering persistent diagram computation.
 struct DreamIngress
     waking_acset::ACSetType
     dream_acset::ACSetType
-    
+
     # Persistent diagram properties
     birth_times::Vector{Float64}
     death_times::Vector{Float64}
-    
+
     # Discontinuity at wake-dream boundary
     boundary_obstruction::Obstruction
-    
+
     # Ingress success (did dream features persist?)
     features_persisted::Int
     features_lost::Int
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
@@ -1160,16 +1160,16 @@ Flow of persistent homology through ACSet transformations.
 struct PersistentDiagramFlow
     source::ACSetType
     target::ACSetType
-    
+
     # Barcodes that survive the transformation
     surviving_bars::Vector{Tuple{Float64, Float64}}
-    
+
     # Barcodes that die (arrow failure for their features)
     dying_bars::Vector{Tuple{Float64, Float64, ArrowFailure}}
-    
+
     # Bottleneck distance (measures arrow quality)
     bottleneck_distance::Float64
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
 end
@@ -1197,17 +1197,17 @@ Get research communities that have studied this failure.
 """
 function research_lineage(failure::ArrowFailure)
     communities = ResearchCommunity[]
-    
+
     if haskey(COMMUNITIES, failure.primary_community)
         push!(communities, COMMUNITIES[failure.primary_community])
     end
-    
+
     for c in failure.secondary_communities
         if haskey(COMMUNITIES, c)
             push!(communities, COMMUNITIES[c])
         end
     end
-    
+
     communities
 end
 
@@ -1243,7 +1243,7 @@ function community_for_failure(failure_type::FailureType, obstruction::Obstructi
             H1_Obstruction => :Concurrency,
         ),
     )
-    
+
     get(get(type_map, failure_type, Dict()), obstruction, :ACT)
 end
 
@@ -1254,7 +1254,7 @@ Compute cohomology groups from arrow failures.
 """
 function obstruction_cohomology(failures::Vector{ArrowFailure})
     groups = Dict{ObstructionClass, Vector{ArrowFailure}}()
-    
+
     for f in failures
         class = f.obstruction.class
         if !haskey(groups, class)
@@ -1262,10 +1262,10 @@ function obstruction_cohomology(failures::Vector{ArrowFailure})
         end
         push!(groups[class], f)
     end
-    
+
     # Compute "dimension" of each cohomology group
     dims = Dict(class => length(failures) for (class, failures) in groups)
-    
+
     (groups = groups, dimensions = dims, total_obstruction = sum(values(dims)))
 end
 
@@ -1281,13 +1281,13 @@ Complete taxonomy of arrow failures with research lineages.
 struct FailureTaxonomy
     failures::Vector{ArrowFailure}
     communities::Dict{Symbol, ResearchCommunity}
-    
+
     # Cohomology summary
     obstruction_summary::Dict{ObstructionClass, Int}
-    
+
     # Community coverage
     community_coverage::Dict{Symbol, Int}  # community → number of failures studied
-    
+
     seed::UInt64
     color::NTuple{3, Float64}
     fingerprint::UInt64
@@ -1296,14 +1296,14 @@ end
 function FailureTaxonomy()
     failures = ARROW_FAILURES
     communities = COMMUNITIES
-    
+
     # Count obstructions by class
     obs_summary = Dict{ObstructionClass, Int}()
     for f in failures
         class = f.obstruction.class
         obs_summary[class] = get(obs_summary, class, 0) + 1
     end
-    
+
     # Count coverage by community
     comm_coverage = Dict{Symbol, Int}()
     for f in failures
@@ -1312,29 +1312,29 @@ function FailureTaxonomy()
             comm_coverage[c] = get(comm_coverage, c, 0) + 1
         end
     end
-    
-    fp = reduce(⊻, f.seed for f in failures; init=GAY_SEED)
-    
+
+    fp = reduce(⊻, f.seed for f in failures; init=JOY_SEED)
+
     FailureTaxonomy(failures, communities, obs_summary, comm_coverage,
-                    GAY_SEED, color_from_seed(fp), fp)
+                    JOY_SEED, color_from_seed(fp), fp)
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_arrow_failures()
+function world_arrow_failures()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
     println("║  ACSET ARROW FAILURES: Categorical Obstruction Taxonomy                   ║")
     println("║  \"The arrow that fails to exist tells us more than the arrow that does.\" ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     taxonomy = FailureTaxonomy()
-    
+
     # ─── ACSet Spectrum ───
-    println("─── GayACSet Substrate Spectrum ───")
+    println("─── JoyACSet Substrate Spectrum ───")
     for acset in instances(ACSetType)
         props = ACSET_PROPERTIES[acset]
         println("  $(acset):")
@@ -1342,7 +1342,7 @@ function demo_arrow_failures()
         println("    Chromatic: $(props.chromatic)")
     end
     println()
-    
+
     # ─── Arrow Failures by Type ───
     println("─── Arrow Failures by Type ───")
     for ft in instances(FailureType)
@@ -1355,7 +1355,7 @@ function demo_arrow_failures()
         end
     end
     println()
-    
+
     # ─── Obstruction Cohomology ───
     println("─── Obstruction Cohomology ───")
     for (class, count) in sort(collect(taxonomy.obstruction_summary), by=x->Int(x[1]))
@@ -1363,7 +1363,7 @@ function demo_arrow_failures()
     end
     println("  Total obstruction dimension: $(sum(values(taxonomy.obstruction_summary)))")
     println()
-    
+
     # ─── Research Communities ───
     println("─── Research Communities by Coverage ───")
     sorted = sort(collect(taxonomy.community_coverage), by=x->-x[2])
@@ -1377,10 +1377,10 @@ function demo_arrow_failures()
         end
     end
     println()
-    
+
     # ─── Specific Failure Deep Dive ───
-    println("─── Deep Dive: GayACSet ↔ DuckDBACSet ───")
-    failures = arrow_failures(GayACSet, DuckDBACSet)
+    println("─── Deep Dive: JoyACSet ↔ DuckDBACSet ───")
+    failures = arrow_failures(JoyACSet, DuckDBACSet)
     for f in failures
         println("  $(f.direction == :backward ? "←" : "→") $(f.failure_type)")
         println("    Obstruction: $(f.obstruction.class)")
@@ -1394,7 +1394,7 @@ function demo_arrow_failures()
         end
     end
     println()
-    
+
     # ─── Stigmergy and Dream Ingress ───
     println("─── Stigmergy, Telepathy, and Dream Ingress ───")
     println("  Stigmergy: Indirect coordination when direct arrows fail")
@@ -1406,10 +1406,10 @@ function demo_arrow_failures()
     println("    Community: Cybernetics (Ashby, Beer)")
     println()
     println("  Dream Ingress: Discontinuous jumps in persistent diagrams")
-    println("    TraceACSet ↔ GayACSet at REM-wake boundary")
+    println("    TraceACSet ↔ JoyACSet at REM-wake boundary")
     println("    Community: Dream Research + TDA (Hobson, Ghrist)")
     println()
-    
+
     # ─── Summary ───
     println("─── Summary: How to Make Failed Arrows Work ───")
     println("  1. NonExistence → Change the categories (different ACSet schema)")
@@ -1418,7 +1418,7 @@ function demo_arrow_failures()
     println("  4. NonUnique → Pick canonical representative (Galois γ)")
     println("  5. Discontinuous → Smooth via persistent homology")
     println("  6. NonMonotone → Embed in event structure with causal order")
-    
+
     taxonomy
 end
 

@@ -1,4 +1,4 @@
-# Forester + Gay.jl Parallelism Architecture
+# Forester + Joy.jl Parallelism Architecture
 
 > Jon Sterling's ocaml-forester: "A tool for scientific thought"
 
@@ -40,14 +40,14 @@ This creates:
 2. **Content composition** (sheaf-like patching)
 3. **Bidirectional navigation** (backlinks)
 
-## Gay.jl ↔ Forester Parallelism Mapping
+## Joy.jl ↔ Forester Parallelism Mapping
 
-| Forester Concept | Gay.jl Analog |
+| Forester Concept | Joy.jl Analog |
 |------------------|---------------|
 | Tree address | Cell seed (UInt64) |
 | Transclusion | Fingerprint XOR composition |
-| Forest | GayLattice |
-| Narrative | GayRandomWalk history |
+| Forest | JoyLattice |
+| Narrative | JoyRandomWalk history |
 | Coverage | Bucket stability directions |
 
 ## Increasing Parallelism for Human Transclusion
@@ -67,10 +67,10 @@ Eio.Fiber.both
     (fun () -> compile_tree tree2)
 ```
 
-### 3. Gay.jl Integration Strategy
+### 3. Joy.jl Integration Strategy
 ```julia
 # Parallel transclusion verification
-function verify_transclusions!(lattice::GayLattice; n_domains::Int=4)
+function verify_transclusions!(lattice::JoyLattice; n_domains::Int=4)
     @sync for world in [ZAHN, JULES, FABRIZ]
         @spawn begin
             world_cells = lattice.worlds[world].cells
@@ -90,11 +90,11 @@ Objects in OCaml forests have relations:
 3. **Subsumption** - hierarchical containment
 4. **Temporal** - when modified (narrative sheaf)
 
-Gay.jl models these as:
+Joy.jl models these as:
 ```julia
 @enum RelationType begin
     AUTHORED_BY     # Creator relation
-    CITES           # Reference relation  
+    CITES           # Reference relation
     CONTAINS        # Subsumption relation
     PRECEDES        # Temporal ordering
 end
@@ -119,9 +119,9 @@ At each expansion step (3 → 23 → 1069):
 function affect_gradient(source::LatticeCell, target::LatticeCell)::Float64
     # Color distance as affect measure
     dr = target.color[1] - source.color[1]
-    dg = target.color[2] - source.color[2] 
+    dg = target.color[2] - source.color[2]
     db = target.color[3] - source.color[3]
-    
+
     # Gradient: positive = expanding, negative = contracting
     sign(dr + dg + db) * sqrt(dr^2 + dg^2 + db^2)
 end

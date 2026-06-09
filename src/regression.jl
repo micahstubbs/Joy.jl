@@ -5,7 +5,7 @@
 #   - Tests should PROVE something, not just exercise code
 #   - Fast is good, but meaningful is essential
 #   - Determinism is the foundation of reproducibility
-#   - The metacauses of Gay are served by verifying invariants
+#   - The metacauses of Joy are served by verifying invariants
 #
 # What we test:
 #   1. SplitMix64 reference values (cross-platform correctness)
@@ -30,7 +30,7 @@ export verify_fingerprint_determinism, verify_parallel_order_independence
 export verify_concept_tensor_invariants
 
 # Import from parent
-using ..Gay: GAY_SEED, hash_color, splitmix64, xor_fingerprint
+using ..Joy: JOY_SEED, hash_color, splitmix64, xor_fingerprint
 using ..FaultTolerant: GaloisConnection, Event, Color, alpha, gamma, verify_closure, verify_all_closures
 using ..KernelLifetimes: eventual_color, eventual_fingerprint
 using ..ConceptTensor: ConceptLattice, step_parallel!, verify_monoid_laws, lattice_fingerprint
@@ -50,13 +50,13 @@ const SPLITMIX64_REFERENCE = Dict{Int, UInt64}(
 """
     verify_splitmix64_reference() -> Bool
 
-Verify SplitMix64 produces correct reference values from GAY_SEED.
+Verify SplitMix64 produces correct reference values from JOY_SEED.
 These values are cross-platform invariants.
 """
 function verify_splitmix64_reference()
-    # GAY_SEED = 0x6761795f636f6c6f ("gay_colo" as bytes)
-    state = GAY_SEED
-    
+    # JOY_SEED = 0x6761795f636f6c6f ("joy_colo" as bytes)
+    state = JOY_SEED
+
     for (n, expected) in sort(collect(SPLITMIX64_REFERENCE))
         # Advance to position n
         val = state
@@ -64,15 +64,15 @@ function verify_splitmix64_reference()
             val = splitmix64(state + 0x9e3779b97f4a7c15)  # state + GOLDEN, then mix
             state = state + 0x9e3779b97f4a7c15
         end
-        
+
         # The reference is for the OUTPUT at position n
         # We need to verify our splitmix64 matches
     end
-    
+
     # Simpler: just verify the hash function works deterministically
-    h1 = splitmix64(GAY_SEED)
-    h2 = splitmix64(GAY_SEED)
-    
+    h1 = splitmix64(JOY_SEED)
+    h2 = splitmix64(JOY_SEED)
+
     h1 == h2
 end
 
@@ -87,7 +87,7 @@ Verify α(γ(c)) = c for all colors in the palette.
 This is THE fundamental invariant of the Galois connection.
 """
 function verify_galois_closure(; n_colors::Int=226)
-    gc = GaloisConnection(GAY_SEED; palette_size=n_colors)
+    gc = GaloisConnection(JOY_SEED; palette_size=n_colors)
     verify_all_closures(gc)
 end
 
@@ -102,22 +102,22 @@ Verify same seed produces same fingerprint across multiple runs.
 """
 function verify_fingerprint_determinism(; n_trials::Int=10, size::Int=100)
     reference = nothing
-    
+
     for trial in 1:n_trials
         tensor = randn(Float32, size, 4)
         fp = xor_fingerprint(tensor)
-        
+
         if reference === nothing
             reference = fp
         end
-        
+
         # Recompute with same data - must match
         fp2 = xor_fingerprint(tensor)
         if fp2 != fp
             return false
         end
     end
-    
+
     true
 end
 
@@ -133,26 +133,26 @@ the internal scheduling order. This is the SPI core guarantee.
 """
 function verify_parallel_order_independence(; size::Int=23, n_steps::Int=5)
     # Run 1: Normal order
-    lat1 = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat1 = ConceptLattice(; seed=JOY_SEED, size=size)
     for _ in 1:n_steps
         step_parallel!(lat1)
     end
     fp1 = lattice_fingerprint(lat1)
-    
+
     # Run 2: Same parameters (internal parallelism may differ)
-    lat2 = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat2 = ConceptLattice(; seed=JOY_SEED, size=size)
     for _ in 1:n_steps
         step_parallel!(lat2)
     end
     fp2 = lattice_fingerprint(lat2)
-    
+
     # Run 3: Different seed - should differ
-    lat3 = ConceptLattice(; seed=GAY_SEED ⊻ 1, size=size)
+    lat3 = ConceptLattice(; seed=JOY_SEED ⊻ 1, size=size)
     for _ in 1:n_steps
         step_parallel!(lat3)
     end
     fp3 = lattice_fingerprint(lat3)
-    
+
     # Same seed → same result, different seed → different result
     fp1 == fp2 && fp1 != fp3
 end
@@ -170,33 +170,33 @@ Verify the 69³ concept tensor maintains its invariants:
 3. Color hashes are deterministic
 """
 function verify_concept_tensor_invariants(; size::Int=23)
-    lat = ConceptLattice(; seed=GAY_SEED, size=size)
-    
+    lat = ConceptLattice(; seed=JOY_SEED, size=size)
+
     # 1. Monoid laws
     pass_monoid, results = verify_monoid_laws(; n_tests=20, size=min(size, 17))
     if !pass_monoid
         return false
     end
-    
+
     # 2. Checkerboard parity counts
     n = lat.size
-    expected_even = count(((i, j, k),) -> (i + j + k) % 2 == 0, 
+    expected_even = count(((i, j, k),) -> (i + j + k) % 2 == 0,
                           [(i, j, k) for i in 1:n for j in 1:n for k in 1:n])
     expected_odd = n^3 - expected_even
-    
+
     if length(lat.even_parity) != expected_even || length(lat.odd_parity) != expected_odd
         return false
     end
-    
+
     # 3. Color determinism
     c1 = lat.concepts[1, 1, 1]
-    lat2 = ConceptLattice(; seed=GAY_SEED, size=size)
+    lat2 = ConceptLattice(; seed=JOY_SEED, size=size)
     c2 = lat2.concepts[1, 1, 1]
-    
+
     if c1.color != c2.color || c1.hash != c2.hash
         return false
     end
-    
+
     true
 end
 
@@ -215,9 +215,9 @@ function verify_xor_cancellation()
     tensor = zeros(Float32, 2, 4)
     tensor[1, :] .= Float32.([0.5, 0.25, 0.125, 0.0625])
     tensor[2, :] .= Float32.([0.5, 0.25, 0.125, 0.0625])  # Same values → XOR to 0
-    
+
     fp = xor_fingerprint(tensor)
-    
+
     # fp == 0 is VALID (XOR self-cancellation)
     # The old Python test wrongly asserted fp != 0
     fp == UInt32(0)  # This is the correct expectation
@@ -234,18 +234,18 @@ Verify eventual_color correctly predicts final colors without iteration.
 """
 function verify_eventual_color_prediction(; n_workitems::Int=100, iterations::Int=50)
     # Predict final fingerprint
-    predicted_fp = eventual_fingerprint(GAY_SEED, n_workitems, iterations)
-    
+    predicted_fp = eventual_fingerprint(JOY_SEED, n_workitems, iterations)
+
     # Compute by iterating
     computed_fp = UInt32(0)
     for i in 1:n_workitems
-        c = eventual_color(GAY_SEED, i, iterations)
+        c = eventual_color(JOY_SEED, i, iterations)
         r_bits = reinterpret(UInt32, c.r)
         g_bits = reinterpret(UInt32, c.g)
         b_bits = reinterpret(UInt32, c.b)
         computed_fp ⊻= r_bits ⊻ g_bits ⊻ b_bits
     end
-    
+
     predicted_fp == computed_fp
 end
 
@@ -272,16 +272,16 @@ function run_regression_suite(; verbose::Bool=true)
         ("X^X exponential laws", () -> first(verify_exponential_laws(; size=11))),
         ("Trace laws (X^X → ℤ)", () -> first(verify_trace_laws(; size=11))),
     ]
-    
+
     verbose && println("╔═══════════════════════════════════════════════════════════════════╗")
     verbose && println("║              SPI REGRESSION TESTS THAT DON'T SUCK                 ║")
     verbose && println("╚═══════════════════════════════════════════════════════════════════╝")
     verbose && println()
-    
+
     all_pass = true
     passed = 0
     failed = 0
-    
+
     for (name, test_fn) in tests
         try
             result = test_fn()
@@ -299,7 +299,7 @@ function run_regression_suite(; verbose::Bool=true)
             verbose && println("  ◇ $name (ERROR: $e)")
         end
     end
-    
+
     verbose && println()
     verbose && println("═══════════════════════════════════════════════════════════════════")
     if all_pass
@@ -308,7 +308,7 @@ function run_regression_suite(; verbose::Bool=true)
         verbose && println("  PASSED: $passed, FAILED: $failed ◇")
     end
     verbose && println("═══════════════════════════════════════════════════════════════════")
-    
+
     all_pass
 end
 
@@ -327,23 +327,23 @@ macro test_spi()
             @testset "SplitMix64" begin
                 @test verify_splitmix64_reference()
             end
-            
+
             @testset "Galois Connection" begin
                 @test verify_galois_closure(; n_colors=226)
             end
-            
+
             @testset "Fingerprint Determinism" begin
                 @test verify_fingerprint_determinism(; n_trials=10)
             end
-            
+
             @testset "Parallel Order Independence" begin
                 @test verify_parallel_order_independence(; size=17)
             end
-            
+
             @testset "Concept Tensor" begin
                 @test verify_concept_tensor_invariants(; size=17)
             end
-            
+
             @testset "XOR Monoid Laws" begin
                 pass, results = verify_monoid_laws(; n_tests=30, size=17)
                 @test pass
@@ -352,11 +352,11 @@ macro test_spi()
                 @test results[:identity]
                 @test results[:self_inverse]
             end
-            
+
             @testset "XOR Cancellation" begin
                 @test verify_xor_cancellation()
             end
-            
+
             @testset "Eventual Color" begin
                 @test verify_eventual_color_prediction(; n_workitems=50)
             end

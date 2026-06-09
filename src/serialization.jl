@@ -1,4 +1,4 @@
-# Gay.jl JSON3 Serialization
+# Joy.jl JSON3 Serialization
 # ==========================
 # Structured serialization for colors, invaders, and benchmark results
 
@@ -8,7 +8,7 @@ using Colors: RGB
 using Dates
 using Printf
 
-export gay_to_json, gay_from_json, save_colors_json, load_colors_json
+export joy_to_json, joy_from_json, save_colors_json, load_colors_json
 export InvaderJSON, BenchmarkJSON, ColorPaletteJSON
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -33,7 +33,7 @@ function ColorJSON(c::RGB)
     r = Float64(c.r)
     g = Float64(c.g)
     b = Float64(c.b)
-    hex = @sprintf("#%02X%02X%02X", 
+    hex = @sprintf("#%02X%02X%02X",
         round(Int, clamp(r, 0, 1) * 255),
         round(Int, clamp(g, 0, 1) * 255),
         round(Int, clamp(b, 0, 1) * 255))
@@ -62,7 +62,7 @@ StructTypes.StructType(::Type{ColorPaletteJSON}) = StructTypes.Struct()
 """
     InvaderJSON
 
-JSON-serializable GayInvader representation.
+JSON-serializable JoyInvader representation.
 """
 struct InvaderJSON
     id::UInt64
@@ -129,19 +129,19 @@ StructTypes.StructType(::Type{BenchmarkJSON}) = StructTypes.Struct()
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    gay_to_json(obj) -> String
+    joy_to_json(obj) -> String
 
-Serialize Gay.jl objects to JSON.
+Serialize Joy.jl objects to JSON.
 """
-function gay_to_json(c::RGB)
+function joy_to_json(c::RGB)
     JSON3.write(ColorJSON(c))
 end
 
-function gay_to_json(colors::Vector{<:RGB})
+function joy_to_json(colors::Vector{<:RGB})
     JSON3.write([ColorJSON(c) for c in colors])
 end
 
-function gay_to_json(sim::NamedTuple)
+function joy_to_json(sim::NamedTuple)
     # Check if it's a teleportation simulation
     if haskey(sim, :source) && haskey(sim, :world)
         JSON3.write(InvaderJSON(sim))
@@ -151,21 +151,21 @@ function gay_to_json(sim::NamedTuple)
 end
 
 """
-    gay_from_json(json::String, ::Type{T}) -> T
+    joy_from_json(json::String, ::Type{T}) -> T
 
-Deserialize JSON to Gay.jl objects.
+Deserialize JSON to Joy.jl objects.
 """
-function gay_from_json(json::String, ::Type{RGB{Float64}})
+function joy_from_json(json::String, ::Type{RGB{Float64}})
     c = JSON3.read(json, ColorJSON)
     convert(RGB{Float64}, c)
 end
 
-function gay_from_json(json::String, ::Type{Vector{RGB{Float64}}})
+function joy_from_json(json::String, ::Type{Vector{RGB{Float64}}})
     colors = JSON3.read(json, Vector{ColorJSON})
     [convert(RGB{Float64}, c) for c in colors]
 end
 
-function gay_from_json(json::String, ::Type{InvaderJSON})
+function joy_from_json(json::String, ::Type{InvaderJSON})
     JSON3.read(json, InvaderJSON)
 end
 
@@ -179,8 +179,8 @@ end
 Save colors to a JSON file with metadata.
 """
 function save_colors_json(
-    filename::String, 
-    colors::Vector{<:RGB}; 
+    filename::String,
+    colors::Vector{<:RGB};
     name::String="palette",
     seed::UInt64=UInt64(0),
     colorspace::String="sRGB"
@@ -192,11 +192,11 @@ function save_colors_json(
         [ColorJSON(c) for c in colors],
         string(Dates.now())
     )
-    
+
     open(filename, "w") do io
         JSON3.pretty(io, palette)
     end
-    
+
     return filename
 end
 
@@ -212,14 +212,14 @@ function load_colors_json(filename::String)
 end
 
 """
-    save_fleet_json(filename, fleet; seed=GAY_SEED)
+    save_fleet_json(filename, fleet; seed=JOY_SEED)
 
 Save an invader fleet to JSON.
 """
-function save_fleet_json(filename::String, sims::Vector{<:NamedTuple}; seed::UInt64=GAY_SEED)
+function save_fleet_json(filename::String, sims::Vector{<:NamedTuple}; seed::UInt64=JOY_SEED)
     invaders = [InvaderJSON(sim) for sim in sims]
     magnetization = sum(sim.spin for sim in sims) / length(sims)
-    
+
     fleet = FleetJSON(
         seed,
         length(sims),
@@ -227,11 +227,11 @@ function save_fleet_json(filename::String, sims::Vector{<:NamedTuple}; seed::UIn
         magnetization,
         string(Dates.now())
     )
-    
+
     open(filename, "w") do io
         JSON3.pretty(io, fleet)
     end
-    
+
     return filename
 end
 
@@ -242,7 +242,7 @@ Save benchmark results to JSON.
 """
 function save_benchmark_json(filename::String, results::Dict)
     all_benchmarks = BenchmarkJSON[]
-    
+
     for (category, benches) in results
         for b in benches
             push!(all_benchmarks, BenchmarkJSON(
@@ -258,11 +258,11 @@ function save_benchmark_json(filename::String, results::Dict)
             ))
         end
     end
-    
+
     open(filename, "w") do io
         JSON3.pretty(io, all_benchmarks)
     end
-    
+
     return filename
 end
 
@@ -271,12 +271,12 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 """
-    stream_invaders_jsonl(filename, ids; seed=GAY_SEED)
+    stream_invaders_jsonl(filename, ids; seed=JOY_SEED)
 
 Stream invaders to JSONL file (one JSON object per line).
 Efficient for large fleets.
 """
-function stream_invaders_jsonl(filename::String, ids::AbstractRange; seed::UInt64=GAY_SEED)
+function stream_invaders_jsonl(filename::String, ids::AbstractRange; seed::UInt64=JOY_SEED)
     open(filename, "w") do io
         for id in ids
             sim = simulate_teleportation(id, seed)

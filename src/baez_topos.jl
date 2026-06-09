@@ -2,7 +2,7 @@
 #
 # The 3 MINIMAL Representable Narrative Category Objects:
 #   1. SUBJECT (who observes/acts) — the n-category theorist
-#   2. PROCESS (what transforms) — the geometric morphism  
+#   2. PROCESS (what transforms) — the geometric morphism
 #   3. OBJECT (what is observed) — the higher structure
 #
 # These form a 2-category Narr with:
@@ -28,7 +28,7 @@ export QuantumGuitar, QuantumPhoneme, IPAFeatures
 export MusicalScale, sonify, phonemize
 export DynamicCategoricalSystem, DynamicSufficiency
 export multiversal_baez, SFI_ADEQUACY_THRESHOLD
-export demo_baez_topos, baez_plays, measure_sufficiency
+export world_baez_topos, baez_plays, measure_sufficiency
 
 const SFI_ADEQUACY_THRESHOLD = 0.618  # Golden ratio: minimal complexity for emergence
 
@@ -96,7 +96,7 @@ end
 function NarrativeTopos(seed::UInt64; logic=:intuitionistic)
     # Each seed generates a different Baez universe
     rng = hash(seed)
-    
+
     # Sample axioms Baez might hold
     all_axioms = [
         "n-categories are the right framework for physics",
@@ -110,14 +110,14 @@ function NarrativeTopos(seed::UInt64; logic=:intuitionistic)
         "categorification is the royal road",
         "string diagrams are the true language",
     ]
-    
+
     # This universe's Baez believes a subset
     n_axioms = 3 + (rng % 5)
     axiom_indices = [1 + ((rng >> i) % length(all_axioms)) for i in 0:n_axioms-1]
     axioms = unique([all_axioms[i] for i in axiom_indices])
-    
+
     base = [:subject_object, :process_flow, :narrative_arc]
-    
+
     NarrativeTopos(seed, logic, base, axioms)
 end
 
@@ -160,7 +160,7 @@ The "let me tell you about my universe" operation.
 function direct_image(gm::GeometricMorphism, narrative::Symbol)
     # Direct image always exists but may lose information
     hash_val = hash(narrative) ⊻ gm.target.universe_id
-    
+
     if hash_val % 3 == 0
         return narrative  # Lucky: exact translation
     elseif hash_val % 3 == 1
@@ -178,9 +178,9 @@ function geometric_morphism(source::NarrativeTopos, target::NarrativeTopos)
     # Preserved = shared axioms
     preserved = Symbol[]
     lost = Symbol[]
-    
+
     shared_axioms = intersect(Set(source.baez_axioms), Set(target.baez_axioms))
-    
+
     for (i, axiom) in enumerate(source.baez_axioms)
         sym = Symbol("axiom_$i")
         if axiom in shared_axioms
@@ -189,7 +189,7 @@ function geometric_morphism(source::NarrativeTopos, target::NarrativeTopos)
             push!(lost, sym)
         end
     end
-    
+
     # Base narratives
     for narrative in source.base_narratives
         if narrative in target.base_narratives
@@ -198,7 +198,7 @@ function geometric_morphism(source::NarrativeTopos, target::NarrativeTopos)
             push!(lost, narrative)
         end
     end
-    
+
     GeometricMorphism(source, target, preserved, lost)
 end
 
@@ -245,17 +245,17 @@ function combinations(arr, k)
     result = Vector{Int}[]
     n = length(arr)
     k > n && return result
-    
+
     indices = collect(1:k)
     while true
         push!(result, [arr[i] for i in indices])
-        
+
         i = k
         while i > 0 && indices[i] == n - k + i
             i -= 1
         end
         i == 0 && break
-        
+
         indices[i] += 1
         for j in (i+1):k
             indices[j] = indices[j-1] + 1
@@ -281,7 +281,7 @@ struct IPAFeatures
     approximant::Float64
     trill::Float64
     lateral::Float64
-    
+
     # Place of articulation (0-1 continuous)
     bilabial::Float64
     labiodental::Float64
@@ -294,10 +294,10 @@ struct IPAFeatures
     uvular::Float64
     pharyngeal::Float64
     glottal::Float64
-    
+
     # Voicing
     voiced::Float64
-    
+
     # For vowels
     height::Float64      # Close (0) to open (1)
     backness::Float64    # Front (0) to back (1)
@@ -311,7 +311,7 @@ function IPAFeatures(;
     postalveolar=0.0, retroflex=0.0, palatal=0.0, velar=0.0,
     uvular=0.0, pharyngeal=0.0, glottal=0.0,
     voiced=0.0, height=0.5, backness=0.5, rounded=0.0)
-    
+
     IPAFeatures(plosive, fricative, affricate, nasal, approximant, trill, lateral,
                 bilabial, labiodental, dental, alveolar, postalveolar, retroflex,
                 palatal, velar, uvular, pharyngeal, glottal,
@@ -389,10 +389,10 @@ function QuantumGuitar(scale::MusicalScale=MAJOR; tuning=standard_tuning())
         [f * n for n in 1:10],
         0.99
     ) for f in tuning]
-    
+
     # Map frets to phonemes (guitar as speech synthesizer)
     phoneme_map = create_phoneme_map(scale)
-    
+
     QuantumGuitar(strings, tuning, scale, phoneme_map)
 end
 
@@ -405,7 +405,7 @@ function create_phoneme_map(scale::MusicalScale)
     phonemes = [PHONEME_P, PHONEME_B, PHONEME_T, PHONEME_D, PHONEME_K, PHONEME_G,
                 PHONEME_S, PHONEME_Z, PHONEME_M, PHONEME_N,
                 PHONEME_A, PHONEME_E, PHONEME_I, PHONEME_O, PHONEME_U]
-    
+
     map = Dict{Int, QuantumPhoneme}()
     for (i, interval) in enumerate(scale.intervals)
         map[interval] = phonemes[mod1(i, length(phonemes))]
@@ -419,14 +419,14 @@ Collapses the superposition to a specific pitch and phoneme.
 """
 function play!(guitar::QuantumGuitar, string_idx::Int, fret::Int)
     1 <= string_idx <= length(guitar.strings) || error("Invalid string")
-    
+
     base_freq = guitar.tuning[string_idx]
     # Equal temperament: each fret = 2^(1/edo) higher
     freq = base_freq * 2^(fret / guitar.scale.edo)
-    
+
     # Get the phoneme for this fret
     phoneme = get(guitar.phoneme_map, fret % guitar.scale.edo, PHONEME_A)
-    
+
     (frequency=freq, phoneme=phoneme)
 end
 
@@ -441,11 +441,11 @@ function sonify(action::NarrativeAction, guitar::QuantumGuitar)
     # Map narrative objects to scale degrees
     source_degree = Int(action.source)
     target_degree = Int(action.target)
-    
+
     # Play source and target
     source_note = play!(guitar, 1, guitar.scale.intervals[mod1(source_degree + 1, length(guitar.scale.intervals))])
     target_note = play!(guitar, 1, guitar.scale.intervals[mod1(target_degree + 1, length(guitar.scale.intervals))])
-    
+
     (
         phrase = [source_note.frequency, target_note.frequency],
         phonemes = [source_note.phoneme.symbol, target_note.phoneme.symbol],
@@ -459,17 +459,17 @@ The "language" that music speaks.
 """
 function phonemize(frequencies::Vector{Float64}, guitar::QuantumGuitar)
     phonemes = String[]
-    
+
     for freq in frequencies
         # Find closest scale degree
         base = guitar.tuning[1]
         semitones = 12 * log2(freq / base)
         fret = round(Int, semitones) % guitar.scale.edo
-        
+
         phoneme = get(guitar.phoneme_map, fret, PHONEME_A)
         push!(phonemes, phoneme.symbol)
     end
-    
+
     join(phonemes, " ")
 end
 
@@ -519,7 +519,7 @@ end
 
 function measure_sufficiency(dcs::DynamicCategoricalSystem)
     n = length(dcs.agents)
-    
+
     # Diversity: how different are the agent topoi?
     diversity = 0.0
     for i in 1:n, j in (i+1):n
@@ -528,23 +528,23 @@ function measure_sufficiency(dcs::DynamicCategoricalSystem)
         diversity += 1 - overlap
     end
     diversity = diversity / max(1, n * (n-1) / 2)
-    
+
     # Model complexity: average axiom count
     model_complexity = mean([length(a.baez_axioms) for a in dcs.agents]) / 10.0
-    
+
     # Criticality: eigenvalue spectrum of interaction matrix
     eigenvalues = abs.(eigvals(dcs.interactions))
     max_eig = maximum(eigenvalues)
     criticality = abs(max_eig - 1.0)  # 0 = at critical point
-    
+
     # Openness: trace of interaction matrix (self-interaction)
     trace = abs(tr(dcs.interactions))
     openness = 1 - min(1.0, trace / n)
-    
+
     # Overall adequacy: SFI golden ratio threshold
     score = (diversity + model_complexity + (1 - criticality) + openness) / 4
     adequate = score >= SFI_ADEQUACY_THRESHOLD
-    
+
     DynamicSufficiency(diversity, model_complexity, criticality, openness, adequate)
 end
 
@@ -566,7 +566,7 @@ end
 
 function multiversal_baez(n_universes::Int)
     universes = [NarrativeTopos(UInt64(i * 0xBA32)) for i in 1:n_universes]  # 0xBAEZ → 0xBA32
-    
+
     # Compute all morphisms
     morphisms = Matrix{Union{GeometricMorphism, Nothing}}(nothing, n_universes, n_universes)
     for i in 1:n_universes, j in 1:n_universes
@@ -574,11 +574,11 @@ function multiversal_baez(n_universes::Int)
             morphisms[i, j] = geometric_morphism(universes[i], universes[j])
         end
     end
-    
+
     # Find the invariant: what ALL Baez instances believe
     common = intersect([Set(u.baez_axioms) for u in universes]...)
     invariant = isempty(common) ? "higher categories exist" : first(common)
-    
+
     MultiversalBaez(universes, morphisms, invariant)
 end
 
@@ -588,12 +588,12 @@ Each universe gets a different scale; the phonemes weave a meta-narrative.
 """
 function baez_plays(baez::MultiversalBaez)
     scales = [MAJOR, MINOR, PENTATONIC, WHOLE_TONE, DIMINISHED, CHROMATIC]
-    
+
     results = []
     for (i, universe) in enumerate(baez.universes)
         scale = scales[mod1(i, length(scales))]
         guitar = QuantumGuitar(scale)
-        
+
         # Play the 3 narrative objects
         for action in CANONICAL_ACTIONS[1:3]
             sound = sonify(action, guitar)
@@ -606,26 +606,26 @@ function baez_plays(baez::MultiversalBaez)
             ))
         end
     end
-    
+
     results
 end
 
 """
 Demo: The Baez Topos in action.
 """
-function demo_baez_topos()
+function world_baez_topos()
     println("═══════════════════════════════════════════════════════════════")
     println("  BAEZ TOPOS: Multiversal n-Category Theory")
     println("═══════════════════════════════════════════════════════════════")
     println()
-    
+
     # Create multiversal Baez
     baez = multiversal_baez(3)
-    
+
     println("MULTIVERSAL BAEZ across $(length(baez.universes)) universes:")
     println("  Invariant: \"$(baez.invariant)\"")
     println()
-    
+
     for (i, universe) in enumerate(baez.universes)
         println("  Universe $i ($(universe.logic) logic):")
         for axiom in universe.baez_axioms
@@ -633,7 +633,7 @@ function demo_baez_topos()
         end
         println()
     end
-    
+
     # Geometric morphisms
     println("GEOMETRIC MORPHISMS (preserved/lost narratives):")
     for i in 1:3, j in 1:3
@@ -643,7 +643,7 @@ function demo_baez_topos()
         end
     end
     println()
-    
+
     # Play the quantum guitar
     println("BAEZ PLAYS THE QUANTUM GUITAR:")
     sounds = baez_plays(baez)
@@ -652,7 +652,7 @@ function demo_baez_topos()
         println("  [$(sound.scale)] $(sound.action): $(round.(sound.frequencies, digits=1)) Hz → /$ipa/")
     end
     println()
-    
+
     # Dynamic sufficiency
     println("DYNAMIC CATEGORICAL SYSTEM (SFI Adequacy):")
     dcs = DynamicCategoricalSystem(5)
@@ -663,7 +663,7 @@ function demo_baez_topos()
     println("  Openness:      $(round(suff.openness, digits=3))")
     println("  ADEQUATE:      $(suff.adequate) (threshold = $SFI_ADEQUACY_THRESHOLD)")
     println()
-    
+
     println("═══════════════════════════════════════════════════════════════")
     println("  \"The universe is not made of atoms, but of stories.\"")
     println("  — Multiversal Baez (in 3 representable objects)")

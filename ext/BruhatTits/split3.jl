@@ -1,9 +1,9 @@
-# split3.jl  
+# split3.jl
 module Split3
 
 export @split3_read, @split3_write, SplitContext, split3, execute_split3
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 
 sm64(z) = let z = z + 0x9E3779B97F4A7C15
     z = (z ⊻ (z >> 30)) * 0xBF58476D1CE4E5B9

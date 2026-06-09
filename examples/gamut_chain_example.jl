@@ -1,4 +1,4 @@
-# Example: Mapping Gay Chain to sRGB Gamut with Enzyme-learnable parameters
+# Example: Mapping Joy Chain to sRGB Gamut with Enzyme-learnable parameters
 #
 # Your chain has colors with high chroma (C up to 98!) that exceed sRGB gamut.
 # This example shows how to learn a gamut mapping that:
@@ -16,7 +16,7 @@
 using Pkg
 Pkg.activate(dirname(dirname(@__FILE__)))
 
-using Gay
+using Joy
 using Colors: RGB, LCHab, convert
 
 # Try to load Enzyme for autodiff-based learning
@@ -71,8 +71,8 @@ println("=" ^ 70)
 for (i, c) in enumerate(CHAIN_DATA)
     lch = LCHab(c.L, c.C, c.H)
     rgb = convert(RGB, lch)
-    in_gamut = is_in_gamut(rgb, GaySRGBGamut())
-    dist = gamut_distance(lch, GaySRGBGamut())
+    in_gamut = is_in_gamut(rgb, JoySRGBGamut())
+    dist = gamut_distance(lch, JoySRGBGamut())
 
     status = in_gamut ? "✓ IN GAMUT" : "✗ OUT (dist=$(round(dist, digits=3)))"
     println("Cycle $(i-1): L=$(round(c.L, digits=1)), C=$(round(c.C, digits=1)), H=$(round(c.H, digits=1)) → $status")
@@ -148,7 +148,7 @@ for (i, (orig, mapped, rgb)) in enumerate(zip(chain.original_lch, chain.mapped_l
     b = round(Int, clamp(blue(rgb), 0, 1) * 255)
     hex = "#" * uppercase(string(r, base=16, pad=2) * string(g, base=16, pad=2) * string(b, base=16, pad=2))
 
-    in_gamut = is_in_gamut(rgb, GaySRGBGamut())
+    in_gamut = is_in_gamut(rgb, JoySRGBGamut())
     status = in_gamut ? "✓" : "✗"
 
     println("Cycle $(i-1): C=$(orig_c)→$(mapped_c) ($(chroma_ratio)%) $hex $status")

@@ -1,6 +1,6 @@
 # Compositional Color Derivation: When Naive DP Fails
 
-> Ensuring blanket_color = XOR(component_colors) for indefinitely nested Gay structures
+> Ensuring blanket_color = XOR(component_colors) for indefinitely nested Joy structures
 
 ## The Problem
 
@@ -9,7 +9,7 @@ Naive dynamic programming assumes:
 2. **Overlapping subproblems**: same subexpression → same color
 3. **Memoization safety**: cache hits preserve semantics
 
-**Gay.jl violations:**
+**Joy.jl violations:**
 
 ```julia
 # WRONG: TwoPara uses abs(a-b), not XOR
@@ -73,7 +73,7 @@ Parentheses-aware color derivation.
 
 Structure:
     expr = ((A B) (C D))
-    
+
 Color derivation:
     fp(A), fp(B), fp(C), fp(D)         # Leaf fingerprints
     fp(AB) = fp(A) ⊻ fp(B)             # Inner left
@@ -84,33 +84,33 @@ Color derivation:
 Key insight: XOR is associative, so nested parens don't matter for color.
 The STRUCTURE matters for semantics, but COLOR flattens to leaf XOR.
 """
-abstract type GayExpr end
+abstract type JoyExpr end
 
-struct GayLeaf <: GayExpr
+struct JoyLeaf <: JoyExpr
     value::Any
     fp::UInt64
 end
 
-struct GayNode <: GayExpr
-    left::GayExpr
-    right::GayExpr
+struct JoyNode <: JoyExpr
+    left::JoyExpr
+    right::JoyExpr
     # Derived (cached)
     fp::UInt64
 end
 
-function GayNode(left::GayExpr, right::GayExpr)
+function JoyNode(left::JoyExpr, right::JoyExpr)
     fp = fingerprint(left) ⊻ fingerprint(right)
-    GayNode(left, right, fp)
+    JoyNode(left, right, fp)
 end
 
-fingerprint(e::GayLeaf) = e.fp
-fingerprint(e::GayNode) = e.fp
+fingerprint(e::JoyLeaf) = e.fp
+fingerprint(e::JoyNode) = e.fp
 
 # Color is derived from fingerprint
-color(e::GayExpr) = color_from_seed(fingerprint(e))
+color(e::JoyExpr) = color_from_seed(fingerprint(e))
 
 # THEOREM: For any tree structure, fingerprint = XOR of all leaf fingerprints
-function verify_flat_xor(expr::GayExpr)
+function verify_flat_xor(expr::JoyExpr)
     leaves = collect_leaves(expr)
     flat_fp = reduce(⊻, [fingerprint(l) for l in leaves]; init=UInt64(0))
     flat_fp == fingerprint(expr)  # Always true!
@@ -158,7 +158,7 @@ memo = Dict{Expr, RGB}()
 
 # GOOD: Memoize by fingerprint, not structure
 memo = Dict{UInt64, RGB}()
-function memoized_color(expr::GayExpr)
+function memoized_color(expr::JoyExpr)
     fp = fingerprint(expr)
     get!(memo, fp) do
         color_from_seed(fp)
@@ -170,9 +170,9 @@ end
 
 ```julia
 """
-    GayComposable
+    JoyComposable
 
-Base type for compositionally sound Gay structures.
+Base type for compositionally sound Joy structures.
 
 Invariants:
 1. fingerprint(compose(a, b)) = fingerprint(a) ⊻ fingerprint(b)
@@ -180,54 +180,54 @@ Invariants:
 3. fingerprint is computed bottom-up via XOR
 4. Memoization keyed by fingerprint, not structure
 """
-abstract type GayComposable end
+abstract type JoyComposable end
 
 # Required method
-fingerprint(x::GayComposable)::UInt64 = error("Implement fingerprint")
+fingerprint(x::JoyComposable)::UInt64 = error("Implement fingerprint")
 
 # Derived methods (DO NOT OVERRIDE)
-color(x::GayComposable) = color_from_seed(fingerprint(x))
+color(x::JoyComposable) = color_from_seed(fingerprint(x))
 
-function compose(a::GayComposable, b::GayComposable)
-    ComposedGay(a, b, fingerprint(a) ⊻ fingerprint(b))
+function compose(a::JoyComposable, b::JoyComposable)
+    ComposedJoy(a, b, fingerprint(a) ⊻ fingerprint(b))
 end
 
-struct ComposedGay{A<:GayComposable, B<:GayComposable} <: GayComposable
+struct ComposedJoy{A<:JoyComposable, B<:JoyComposable} <: JoyComposable
     left::A
     right::B
     fp::UInt64
 end
 
-fingerprint(c::ComposedGay) = c.fp
+fingerprint(c::ComposedJoy) = c.fp
 ```
 
 ## Pattern: Safe Nested Evaluation
 
 ```julia
 """
-Safely evaluate nested Gay expressions with correct color propagation.
+Safely evaluate nested Joy expressions with correct color propagation.
 
 Uses:
 1. Bottom-up fingerprint accumulation (XOR)
 2. Lazy color derivation (only when observed)
 3. Parallel-safe reduction (XOR is associative+commutative)
 """
-struct NestedGay{T}
+struct NestedJoy{T}
     value::T
-    children::Vector{NestedGay{T}}
+    children::Vector{NestedJoy{T}}
     fp::UInt64
     _color::Base.RefValue{Union{Nothing, RGB{Float64}}}
 end
 
-function NestedGay(value::T, children::Vector{NestedGay{T}}, seed::UInt64) where T
+function NestedJoy(value::T, children::Vector{NestedJoy{T}}, seed::UInt64) where T
     # Fingerprint = seed XOR all child fingerprints
     child_fps = [c.fp for c in children]
     fp = reduce(⊻, child_fps; init=seed)
-    NestedGay{T}(value, children, fp, Ref{Union{Nothing, RGB{Float64}}}(nothing))
+    NestedJoy{T}(value, children, fp, Ref{Union{Nothing, RGB{Float64}}}(nothing))
 end
 
 # Lazy color: computed once, cached
-function color(ng::NestedGay)
+function color(ng::NestedJoy)
     if isnothing(ng._color[])
         ng._color[] = color_from_seed(ng.fp)
     end
@@ -235,7 +235,7 @@ function color(ng::NestedGay)
 end
 
 # Parallel-safe: can split tree arbitrarily
-function parallel_fingerprint(ng::NestedGay)
+function parallel_fingerprint(ng::NestedJoy)
     if isempty(ng.children)
         ng.fp
     else
@@ -254,7 +254,7 @@ Efficiently update blanket color when components change.
 
 Operations:
 - add_component: O(1)
-- remove_component: O(1) 
+- remove_component: O(1)
 - query_blanket_color: O(1)
 
 Uses XOR's self-inverse property: a ⊻ a = 0
@@ -288,7 +288,7 @@ blanket_color(db::DynamicBlanket) = color_from_seed(db.blanket_fp)
 function transact!(db::DynamicBlanket, adds::Vector{UInt64}, removes::Vector{UInt64})
     # Compute delta
     delta = reduce(⊻, adds; init=UInt64(0)) ⊻ reduce(⊻, removes; init=UInt64(0))
-    
+
     # Apply atomically
     for fp in adds
         push!(db.component_fps, fp)
@@ -317,7 +317,7 @@ end
 **The One Rule**: Fingerprint composition is ALWAYS XOR.
 
 ```julia
-# For ANY nested Gay structure:
+# For ANY nested Joy structure:
 fingerprint(root) = reduce(⊻, [fingerprint(leaf) for leaf in leaves(root)])
 
 # Color is derived, never stored or combined directly:

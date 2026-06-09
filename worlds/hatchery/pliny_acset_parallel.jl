@@ -1,14 +1,14 @@
-# Pliny ACSet Parallel: Maximum GayACSet Parallelism with Sea Snail Blue DuckLake
+# Pliny ACSet Parallel: Maximum JoyACSet Parallelism with Sea Snail Blue DuckLake
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # IES Nov 2025: 58 messages contain "me" → Pliny Trinity processing
 # DuckLake target: Sea Snail Blue RGB(0.09, 0.54, 0.73)
-# ACSet parallelism: Tailored to GayACSet unique capabilities
+# ACSet parallelism: Tailored to JoyACSet unique capabilities
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
 # │  ACSET-SPECIFIC PARALLELISM                                                 │
 # │                                                                             │
-# │  GayACSet:      safe_abandon - chromatic parallel reflow                    │
+# │  JoyACSet:      safe_abandon - chromatic parallel reflow                    │
 # │  DuckDBACSet:   vectorized - columnar SIMD operations                       │
 # │  DuckLakeACSet: partition - snapshot-isolated parallel writes               │
 # │  SpatialACSet:  spatial_decomposition - R-tree parallel queries             │
@@ -16,7 +16,7 @@
 # │                                                                             │
 # │  PLINY TRINITY × ACSET = Maximum parallel coverage                          │
 # │    Elder:   lookup-heavy → DuckDBACSet vectorized scan                      │
-# │    Neonate: inference-heavy → GayACSet chromatic reflow                     │
+# │    Neonate: inference-heavy → JoyACSet chromatic reflow                     │
 # │    Wasm:    compute-heavy → partition-isolated execution                    │
 # └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -25,31 +25,31 @@ module PlinyACSetParallel
 export
     # Core types
     PlinyACSetConfig, ParallelStrategy, ACSetParallelCapability,
-    
+
     # Pliny Trinity (from pliny_ducklake_quacset)
     PlinyElder, PlinyNeonate, PlinyWasm,
-    
+
     # ACSet parallel operations
     parallel_acset_map, parallel_acset_reduce, parallel_acset_join,
     tailored_parallelism, acset_parallel_capability,
-    
+
     # Sea Snail Blue targeting
     SeaSnailTarget, target_blue!, trajectory_to_blue,
-    
+
     # IES Nov 2025 integration
     IESMeMessage, load_ies_me_messages, pliny_process_ies,
-    
+
     # Full pipeline
     pliny_ducklake_pipeline, maximal_trajectory_connection,
-    
+
     # Demo
-    demo_pliny_acset_parallel
+    world_pliny_acset_parallel
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const PLINY_SEED = UInt64(0x9114F)
 const MUREX_SEED = UInt64(0x6D7265)
 
@@ -58,7 +58,7 @@ const SEA_SNAIL_BLUE = (r=0.09, g=0.54, b=0.73)
 
 # ACSet types for dispatch
 @enum ACSetType begin
-    GayACSet
+    JoyACSet
     DuckDBACSet
     DuckLakeACSet
     SpatialACSet
@@ -67,7 +67,7 @@ end
 
 # Parallelism strategies
 @enum ParallelStrategy begin
-    SafeAbandon       # GayACSet: chromatic parallel reflow
+    SafeAbandon       # JoyACSet: chromatic parallel reflow
     Vectorized        # DuckDBACSet: SIMD columnar
     Partitioned       # DuckLakeACSet: snapshot-isolated
     SpatialDecomp     # SpatialACSet: R-tree decomposition
@@ -117,7 +117,7 @@ mutable struct PlinyNeonate
     seed::UInt64
     acset_affinity::ACSetType
 end
-PlinyNeonate() = PlinyNeonate(time(), 0, splitmix64(PLINY_SEED), GayACSet)
+PlinyNeonate() = PlinyNeonate(time(), 0, splitmix64(PLINY_SEED), JoyACSet)
 
 struct PlinyWasm
     module_hash::UInt64
@@ -140,8 +140,8 @@ struct ACSetParallelCapability
 end
 
 const ACSET_CAPABILITIES = Dict(
-    GayACSet => ACSetParallelCapability(
-        GayACSet, SafeAbandon, typemax(Int), true,
+    JoyACSet => ACSetParallelCapability(
+        JoyACSet, SafeAbandon, typemax(Int), true,
         "Chromatic parallel reflow - maximum physics-allowed parallelism"
     ),
     DuckDBACSet => ACSetParallelCapability(
@@ -183,15 +183,15 @@ Map function over items using ACSet-tailored parallelism.
 function parallel_acset_map(f::Function, items::Vector, acset_type::ACSetType)
     cap = acset_parallel_capability(acset_type)
     n = length(items)
-    
+
     if cap.strategy == SafeAbandon
-        # GayACSet: maximum parallelism with chromatic fingerprinting
+        # JoyACSet: maximum parallelism with chromatic fingerprinting
         results = Vector{Any}(undef, n)
         Threads.@threads for i in 1:n
             results[i] = f(items[i])
         end
         results
-        
+
     elseif cap.strategy == Vectorized
         # DuckDBACSet: batch into SIMD-friendly chunks
         chunk_size = max(1, n ÷ cap.max_parallelism)
@@ -203,7 +203,7 @@ function parallel_acset_map(f::Function, items::Vector, acset_type::ACSetType)
             end
         end
         results
-        
+
     elseif cap.strategy == Partitioned
         # DuckLakeACSet: partition-isolated execution
         partitions = cap.max_parallelism
@@ -217,7 +217,7 @@ function parallel_acset_map(f::Function, items::Vector, acset_type::ACSetType)
             end
         end
         results
-        
+
     else
         # Default: sequential
         [f(item) for item in items]
@@ -231,26 +231,26 @@ Reduce items using ACSet-tailored parallelism.
 """
 function parallel_acset_reduce(op::Function, items::Vector, acset_type::ACSetType, init)
     cap = acset_parallel_capability(acset_type)
-    
+
     if cap.strategy == SafeAbandon && cap.chromatic
-        # GayACSet: XOR-based associative reduction (chromatic)
+        # JoyACSet: XOR-based associative reduction (chromatic)
         # XOR is associative: (a ⊻ b) ⊻ c = a ⊻ (b ⊻ c)
         n = length(items)
         n_threads = min(Threads.nthreads(), n)
         partial_results = Vector{Any}(undef, n_threads)
-        
+
         Threads.@threads for tid in 1:n_threads
             chunk_size = cld(n, n_threads)
             start_idx = (tid - 1) * chunk_size + 1
             end_idx = min(tid * chunk_size, n)
-            
+
             local_result = init
             for i in start_idx:end_idx
                 local_result = op(local_result, items[i])
             end
             partial_results[tid] = local_result
         end
-        
+
         reduce(op, partial_results; init=init)
     else
         reduce(op, items; init=init)
@@ -281,13 +281,13 @@ function target_blue!(target::SeaSnailTarget, seed::UInt64)
     murex = seed_to_murex(seed)
     push!(target.trajectory_seeds, seed)
     push!(target.trajectory_colors, murex)
-    
+
     dist = color_distance(murex, target.target_color)
     if dist < target.best_distance
         target.best_distance = dist
         target.best_match_idx = length(target.trajectory_seeds)
     end
-    
+
     target
 end
 
@@ -336,10 +336,10 @@ const IES_ME_MESSAGES_RAW = [
 
 function load_ies_me_messages()::Vector{IESMeMessage}
     messages = IESMeMessage[]
-    
+
     for (id, content_summary, word_count, me_count) in IES_ME_MESSAGES_RAW
-        seed = splitmix64(GAY_SEED ⊻ UInt64(id))
-        
+        seed = splitmix64(JOY_SEED ⊻ UInt64(id))
+
         # Determine Pliny type based on characteristics
         pliny_type = if word_count > 2000
             :elder  # Long messages → accumulated knowledge
@@ -348,15 +348,15 @@ function load_ies_me_messages()::Vector{IESMeMessage}
         else
             :wasm  # Short/technical → deterministic execution
         end
-        
+
         murex = seed_to_murex(seed)
-        
+
         push!(messages, IESMeMessage(
             id, content_summary, "2025-11", word_count, me_count,
             pliny_type, seed, murex
         ))
     end
-    
+
     messages
 end
 
@@ -368,24 +368,24 @@ function pliny_process_ies(
 )::Vector{Tuple{IESMeMessage, UInt64}}
     # Process using ACSet-tailored parallelism based on Pliny affinity
     results = Tuple{IESMeMessage, UInt64}[]
-    
+
     for msg in messages
         processed_seed = if msg.pliny_type == :elder
             # Elder: DuckDBACSet vectorized lookup
             cached = get(elder.knowledge_base, msg.seed, nothing)
             isnothing(cached) ? splitmix64(elder.seed ⊻ msg.seed) : UInt64(hash(cached))
         elseif msg.pliny_type == :neonate
-            # Neonate: GayACSet chromatic reflow
+            # Neonate: JoyACSet chromatic reflow
             neonate.inference_count += 1
             splitmix64(neonate.seed ⊻ msg.seed ⊻ UInt64(neonate.inference_count))
         else
             # Wasm: DuckLakeACSet partitioned execution
             splitmix64(wasm.seed ⊻ msg.seed ⊻ wasm.module_hash)
         end
-        
+
         push!(results, (msg, processed_seed))
     end
-    
+
     results
 end
 
@@ -405,31 +405,31 @@ end
 function pliny_ducklake_pipeline()::PlinyDuckLakePipeline
     # 1. Load IES "me" messages
     messages = load_ies_me_messages()
-    
+
     # 2. Initialize Pliny Trinity
     elder = PlinyElder()
     neonate = PlinyNeonate()
     wasm = PlinyWasm()
-    
+
     # 3. Process with Pliny Trinity
     processed = pliny_process_ies(messages, elder, neonate, wasm)
-    
+
     # 4. Collect all trajectory seeds
     all_seeds = UInt64[]
     for (msg, proc_seed) in processed
         push!(all_seeds, msg.seed)
         push!(all_seeds, proc_seed)
     end
-    
+
     # 5. Target sea snail blue
     target = SeaSnailTarget()
     for seed in all_seeds
         target_blue!(target, seed)
     end
-    
-    # 6. Find best match using GayACSet parallel reduce
+
+    # 6. Find best match using JoyACSet parallel reduce
     best_seed, best_dist = trajectory_to_blue(all_seeds)
-    
+
     PlinyDuckLakePipeline(
         messages, processed, target,
         all_seeds, best_seed, best_dist
@@ -437,20 +437,20 @@ function pliny_ducklake_pipeline()::PlinyDuckLakePipeline
 end
 
 function maximal_trajectory_connection(pipeline::PlinyDuckLakePipeline)
-    # Use GayACSet SafeAbandon parallelism for maximal connection
+    # Use JoyACSet SafeAbandon parallelism for maximal connection
     seeds = pipeline.all_trajectory_seeds
     n = length(seeds)
-    
+
     # Parallel distance matrix computation
-    connections = parallel_acset_map(seeds, GayACSet) do seed
+    connections = parallel_acset_map(seeds, JoyACSet) do seed
         murex = seed_to_murex(seed)
         dist = color_distance(murex, SEA_SNAIL_BLUE)
         (seed=seed, color=murex, distance=dist)
     end
-    
+
     # Sort by distance to sea snail blue
     sort!(connections; by=c -> c.distance)
-    
+
     connections
 end
 
@@ -458,10 +458,10 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_pliny_acset_parallel()
+function world_pliny_acset_parallel()
     println("═══ PLINY ACSET PARALLEL ═══")
     println()
-    
+
     # ACSet capabilities
     println("ACSET PARALLEL CAPABILITIES:")
     for (acset_type, cap) in ACSET_CAPABILITIES
@@ -471,21 +471,21 @@ function demo_pliny_acset_parallel()
         println("    Chromatic: $(cap.chromatic)")
     end
     println()
-    
+
     # Load IES messages
     println("IES NOV 2025 'ME' MESSAGES:")
     messages = load_ies_me_messages()
     println("  Total messages: $(length(messages))")
-    
+
     pliny_counts = Dict(:elder => 0, :neonate => 0, :wasm => 0)
     for msg in messages
         pliny_counts[msg.pliny_type] += 1
     end
     println("  Elder (DuckDBACSet): $(pliny_counts[:elder])")
-    println("  Neonate (GayACSet): $(pliny_counts[:neonate])")
+    println("  Neonate (JoyACSet): $(pliny_counts[:neonate])")
     println("  Wasm (DuckLakeACSet): $(pliny_counts[:wasm])")
     println()
-    
+
     # Run pipeline
     println("PLINY DUCKLAKE PIPELINE:")
     pipeline = pliny_ducklake_pipeline()
@@ -498,7 +498,7 @@ function demo_pliny_acset_parallel()
     println("    Distance: $(round(pipeline.best_blue_distance, digits=4))")
     println("    Target: RGB($(SEA_SNAIL_BLUE.r), $(SEA_SNAIL_BLUE.g), $(SEA_SNAIL_BLUE.b))")
     println()
-    
+
     # Maximal connection
     println("MAXIMAL TRAJECTORY CONNECTION:")
     connections = maximal_trajectory_connection(pipeline)
@@ -506,7 +506,7 @@ function demo_pliny_acset_parallel()
     for (i, conn) in enumerate(connections[1:min(5, end)])
         println("    $i. dist=$(round(conn.distance, digits=4)) RGB($(round(conn.color.r, digits=2)), $(round(conn.color.g, digits=2)), $(round(conn.color.b, digits=2)))")
     end
-    
+
     pipeline
 end
 

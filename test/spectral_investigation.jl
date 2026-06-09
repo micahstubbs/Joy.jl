@@ -5,7 +5,7 @@
 using Pkg
 Pkg.activate(dirname(@__DIR__))
 
-using Gay
+using Joy
 using Statistics
 
 function investigate_spectral()

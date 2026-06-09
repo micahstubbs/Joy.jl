@@ -31,7 +31,7 @@ println("\nWorkers performing file operations...")
 for (i, worker) in enumerate([worker1, worker2, worker3])
     op = ReadFile("file_$i.txt")
     success, split = execute_file_op!(worker, op, sentinel)
-    
+
     if split !== nothing
         println("  Worker $i: Split into 3 children")
         # Register children

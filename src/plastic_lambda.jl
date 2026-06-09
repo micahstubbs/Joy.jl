@@ -1,5 +1,5 @@
-# plastic_lambda.jl - Plastic constant & Lambda Ruliology for Gay.jl
-# 
+# plastic_lambda.jl - Plastic constant & Lambda Ruliology for Joy.jl
+#
 # Adds:
 # - ρ (plastic constant) for ternary/GF(3) structures
 # - De Bruijn λ-calculus with colored β-reduction traces
@@ -49,13 +49,13 @@ Returns (hex, hue, trit) where trit ∈ {-1, 0, +1} based on hue sector.
 """
 function plastic_color_at(index::Int; seed::Int=1069, saturation::Float64=0.7, lightness::Float64=0.55)
     hue = mod(index * PLASTIC_ANGLE, 360.0)
-    
+
     # HSL to RGB (simplified)
     h = hue / 60.0
     c = (1 - abs(2*lightness - 1)) * saturation
     x = c * (1 - abs(mod(h, 2) - 1))
     m = lightness - c/2
-    
+
     r, g, b = if h < 1
         (c, x, 0.0)
     elseif h < 2
@@ -69,15 +69,15 @@ function plastic_color_at(index::Int; seed::Int=1069, saturation::Float64=0.7, l
     else
         (c, 0.0, x)
     end
-    
-    hex = @sprintf("#%02X%02X%02X", 
+
+    hex = @sprintf("#%02X%02X%02X",
         round(Int, (r + m) * 255),
         round(Int, (g + m) * 255),
         round(Int, (b + m) * 255))
-    
+
     # Map hue sector to GF(3) trit
     trit = hue < 120 ? 1 : hue < 240 ? 0 : -1
-    
+
     (hex=hex, hue=hue, trit=trit)
 end
 
@@ -213,17 +213,17 @@ lambda_trace(Ω; fuel=10)  # Detects loop at step 2
 """
 function lambda_trace(expr::Lambda; mode::Symbol=:golden, fuel::Int=100)
     angle = mode == :plastic ? PLASTIC_ANGLE : 137.50776405003785
-    
-    traces = NamedTuple{(:step, :hex, :hue, :trit, :expr, :size, :behavior), 
+
+    traces = NamedTuple{(:step, :hex, :hue, :trit, :expr, :size, :behavior),
                         Tuple{Int, String, Float64, Int, String, Int, Symbol}}[]
     seen = Dict{String, Int}()
     current = expr
-    
+
     for step in 1:fuel
         cf = lambda_compact(current)
         hue = mod(step * angle, 360.0)
         trit = hue < 120 ? 1 : hue < 240 ? 0 : -1
-        
+
         # Simple HSL→hex
         h = hue / 60.0
         c = 0.7 * (1 - abs(2*0.55 - 1))
@@ -231,7 +231,7 @@ function lambda_trace(expr::Lambda; mode::Symbol=:golden, fuel::Int=100)
         m = 0.55 - c/2
         r, g, b = h < 1 ? (c,x,0.) : h < 2 ? (x,c,0.) : h < 3 ? (0.,c,x) : h < 4 ? (0.,x,c) : h < 5 ? (x,0.,c) : (c,0.,x)
         hex = @sprintf("#%02X%02X%02X", round(Int,(r+m)*255), round(Int,(g+m)*255), round(Int,(b+m)*255))
-        
+
         behavior = :running
         if haskey(seen, cf)
             behavior = :looping
@@ -239,18 +239,18 @@ function lambda_trace(expr::Lambda; mode::Symbol=:golden, fuel::Int=100)
             break
         end
         seen[cf] = step
-        
+
         next = lambda_beta_step(current)
         if next === nothing
             behavior = :normal_form
             push!(traces, (step=step, hex=hex, hue=hue, trit=trit, expr=cf, size=lambda_size(current), behavior=behavior))
             break
         end
-        
+
         push!(traces, (step=step, hex=hex, hue=hue, trit=trit, expr=cf, size=lambda_size(current), behavior=behavior))
         current = next
     end
-    
+
     traces
 end
 
@@ -263,4 +263,4 @@ const λΩ = LApp(λω, λω)  # Ω = ωω (non-terminating)
 
 using Printf
 
-end # implicit module boundary - this is included into Gay module
+end # implicit module boundary - this is included into Joy module

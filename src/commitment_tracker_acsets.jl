@@ -263,7 +263,7 @@ function resolve_divergence_acset(spaces::Vector{ACSet})
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Coloring Commitment Spaces with Gay.jl
+# Coloring Commitment Spaces with Joy.jl
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
@@ -271,7 +271,7 @@ end
 
 Assign deterministic colors to each commitment part in the space.
 
-Uses Gay.jl's deterministic coloring: same seed → same colors across runs.
+Uses Joy.jl's deterministic coloring: same seed → same colors across runs.
 """
 function color_commitment_space(space::ACSet, seed::UInt64)
   colors = Dict{Int, String}()
@@ -280,7 +280,7 @@ function color_commitment_space(space::ACSet, seed::UInt64)
   for commit_id in 1:nparts(space, :Commitment)
     # Use seed XOR with part ID for deterministic variation
     commit_seed = seed ⊻ UInt64(commit_id * 0x1111)
-    # In full implementation, would call Gay.color_at(commit_seed, commit_id)
+    # In full implementation, would call Joy.color_at(commit_seed, commit_id)
     hue = (commit_id * 73) % 360
     colors[commit_id] = "#$(hex(commit_id * 0x12345678))[1:7]"
   end
@@ -293,7 +293,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    demo_commitment_acsets()
+    world_commitment_acsets()
 
 Run the AI governance scenario using ACSets.
 
@@ -303,7 +303,7 @@ Shows:
   3. Divergence measurement
   4. Unified space construction
 """
-function demo_commitment_acsets()
+function world_commitment_acsets()
   println("\n╔════════════════════════════════════════════════════════════════╗")
   println("║  Commitment Tracker + ACSets: Three-Agent Negotiation         ║")
   println("╚════════════════════════════════════════════════════════════════╝\n")
@@ -357,7 +357,7 @@ function demo_commitment_acsets()
 
   # Color the unified space
   colors = color_commitment_space(unified, seed)
-  println("Step 5: Color Assignment (Gay.jl deterministic)")
+  println("Step 5: Color Assignment (Joy.jl deterministic)")
   for (cid, color) in colors[1:min(5, length(colors))]
     println("  Commit-$cid → $color")
   end

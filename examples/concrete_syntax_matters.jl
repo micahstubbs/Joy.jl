@@ -11,8 +11,8 @@
 # This example demonstrates how concrete syntax choices affect color derivation
 # comprehension - same semantics, different notations, different understanding.
 
-using Gay
-using Gay: ka_colors, xor_fingerprint, hash_color
+using Joy
+using Joy: ka_colors, xor_fingerprint, hash_color
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # The ANY vs UNKNOWN Problem (TypeScript's vernacular misconception)
@@ -35,14 +35,14 @@ Same hash, different names → different mental models.
 """
 module VernacularColors
 
-using ..Gay: hash_color
+using ..Joy: hash_color
 
 # What programmers THINK they want (vernacular)
 const any_color = hash_color(UInt64(0x616e79), UInt64(1))        # "any"
 const everything_color = hash_color(UInt64(0x65766572), UInt64(1)) # "ever"
 
-# What they ACTUALLY need (semantic)  
-const dynamic_color = hash_color(UInt64(0x64796e), UInt64(1))    # "dyn" 
+# What they ACTUALLY need (semantic)
+const dynamic_color = hash_color(UInt64(0x64796e), UInt64(1))    # "dyn"
 const top_color = hash_color(UInt64(0x746f70), UInt64(1))        # "top"
 const unknown_color = hash_color(UInt64(0x756e6b), UInt64(1))    # "unk"
 
@@ -160,50 +160,50 @@ function color_notation_experiment()
     println("  Inspired by Slim Lim @ Topos Institute (Dec 4, 2025)")
     println("═" ^ 70)
     println()
-    
+
     seed = UInt64(42069)
-    
+
     # Same semantics, different concrete syntax notations
     notations = [
         # Notation 1: Positional (terse, array-like)
         ("Positional: [42069, 1]",
          "colors[seed][idx]",
          () -> hash_color(seed, UInt64(1))),
-        
+
         # Notation 2: Named (verbose, self-documenting)
         ("Named: hash_color(seed=42069, index=1)",
          "hash_color(seed, index)",
          () -> hash_color(seed, UInt64(1))),
-        
+
         # Notation 3: Fluent/OO (method chaining)
         ("Fluent: Seed(42069).color_at(1)",
          "seed.color_at(idx)",
          () -> hash_color(seed, UInt64(1))),
-        
+
         # Notation 4: Lisp (S-expression)
         ("Lisp: (color-at 42069 1)",
          "(color-at seed idx)",
          () -> hash_color(seed, UInt64(1))),
-        
+
         # Notation 5: Mathematical (subscript-like)
         ("Math: C₄₂₀₆₉,₁",
          "C_{seed,idx}",
          () -> hash_color(seed, UInt64(1))),
     ]
-    
+
     println("  All notations produce the SAME color (same semantics):")
     println("  But different syntax → different mental models")
     println()
-    
+
     for (name, pattern, func) in notations
         r, g, b = func()
         hex = "#$(string(round(Int, r*255), base=16, pad=2))$(string(round(Int, g*255), base=16, pad=2))$(string(round(Int, b*255), base=16, pad=2))" |> uppercase
-        
+
         ri, gi, bi = round(Int, r*255), round(Int, g*255), round(Int, b*255)
         print("  \e[38;2;$(ri);$(gi);$(bi)m████\e[0m ")
         println("$(rpad(name, 45)) → $hex")
     end
-    
+
     println()
     println("─" ^ 70)
     println("  Wadler's Law: Time spent discussing a feature ∝ 2^position")
@@ -214,34 +214,34 @@ function color_notation_experiment()
     println("       Callback indentation → people changed the async semantics")
     println("─" ^ 70)
     println()
-    
+
     # Show the TypeScript any/unknown problem with color
     println("  THE ANY vs UNKNOWN PROBLEM:")
     println()
-    
+
     # What programmers type vs what they need
     any_seed = hash(string("any"))
     unknown_seed = hash(string("unknown"))
     dynamic_seed = hash(string("dynamic"))
     top_seed = hash(string("top"))
-    
+
     pairs = [
         ("any (vernacular)", any_seed, "unknown (semantic)", unknown_seed),
         ("dynamic (vernacular)", dynamic_seed, "top (semantic)", top_seed),
     ]
-    
+
     for (vname, vseed, sname, sseed) in pairs
         vr, vg, vb = hash_color(UInt64(vseed), UInt64(1))
         sr, sg, sb = hash_color(UInt64(sseed), UInt64(1))
-        
+
         vi, vgi, vbi = round(Int, vr*255), round(Int, vg*255), round(Int, vb*255)
         si, sgi, sbi = round(Int, sr*255), round(Int, sg*255), round(Int, sb*255)
-        
+
         print("  \e[38;2;$(vi);$(vgi);$(vbi)m████\e[0m $(rpad(vname, 25))")
         print(" ≠ ")
         println("\e[38;2;$(si);$(sgi);$(sbi)m████\e[0m $sname")
     end
-    
+
     println()
     println("  Same INTENT, different KEYWORD → different TYPE SAFETY")
     println("═" ^ 70)
@@ -263,22 +263,22 @@ function fast_spi_demo(n::Int=1_000_000)
     println("  FAST SPI: XOR Fingerprint as Concrete Syntax for Correctness")
     println("═" ^ 70)
     println()
-    
+
     # Generate colors
     t = @elapsed colors = ka_colors(n, 42069)
     fp = xor_fingerprint(colors)
-    
+
     println("  Abstract syntax:  compare $(n * 3) Float32 values")
     println("  Concrete syntax:  compare 1 UInt32 fingerprint")
     println()
     println("  Generated $n colors in $(round(t * 1000, digits=1))ms")
     println("  Fingerprint: 0x$(string(fp, base=16, pad=8))")
     println()
-    
+
     # Verify SPI with different "notations" for correctness
     println("  Three notations for 'these colors are correct':")
     println()
-    
+
     # Notation 1: Element-wise (verbose, slow)
     print("    1. ∀i: colors₁[i] == colors₂[i]")
     t1 = @elapsed begin
@@ -286,7 +286,7 @@ function fast_spi_demo(n::Int=1_000_000)
         match1 = all(colors .== colors2)
     end
     println("  [$(round(t1*1000, digits=1))ms] $(match1 ? "◆" : "◇")")
-    
+
     # Notation 2: Matrix norm (mathematical, medium)
     print("    2. ‖colors₁ - colors₂‖ < ε")
     t2 = @elapsed begin
@@ -294,7 +294,7 @@ function fast_spi_demo(n::Int=1_000_000)
         match2 = sum(abs.(colors .- colors2)) < 1e-6
     end
     println("              [$(round(t2*1000, digits=1))ms] $(match2 ? "◆" : "◇")")
-    
+
     # Notation 3: XOR fingerprint (terse, fast)
     print("    3. xor(colors₁) == xor(colors₂)")
     t3 = @elapsed begin
@@ -303,7 +303,7 @@ function fast_spi_demo(n::Int=1_000_000)
         match3 = fp == fp2
     end
     println("            [$(round(t3*1000, digits=1))ms] $(match3 ? "◆" : "◇")")
-    
+
     println()
     println("  Same semantics (correctness), different syntax → different UX")
     println("  XOR fingerprint: O(1) to verify, O(n) to generate")
@@ -317,7 +317,7 @@ end
 function main()
     color_notation_experiment()
     fast_spi_demo(1_000_000)
-    
+
     println()
     println("╔" * "═" ^ 68 * "╗")
     println("║  \"Programming languages have user interfaces. Concrete syntax IS   ║")

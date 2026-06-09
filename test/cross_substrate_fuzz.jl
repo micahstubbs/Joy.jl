@@ -3,7 +3,7 @@
 # Verify Strong Parallelism Invariance across GPU backends:
 # - CPU (KernelAbstractions default)
 # - Metal.jl (Apple Silicon)
-# - CUDA.jl (NVIDIA) 
+# - CUDA.jl (NVIDIA)
 # - AMDGPU.jl (AMD ROCm)
 # - oneAPI.jl (Intel)
 #
@@ -11,10 +11,10 @@
 
 using Test
 using Random
-using Gay
-using Gay: ka_colors, ka_colors!, xor_fingerprint, hash_color, splitmix64
-using Gay: set_backend!, get_backend, GAY_SEED
-using Gay: _ka_colors_kernel!
+using Joy
+using Joy: ka_colors, ka_colors!, xor_fingerprint, hash_color, splitmix64
+using Joy: set_backend!, get_backend, JOY_SEED
+using Joy: _ka_colors_kernel!
 using KernelAbstractions
 using KernelAbstractions: CPU, synchronize
 
@@ -31,10 +31,10 @@ end
 
 function detect_backends()
     backends = BackendInfo[]
-    
+
     # CPU is always available
     push!(backends, BackendInfo("CPU", CPU(), true, "$(Threads.nthreads()) threads"))
-    
+
     # Metal
     try
         @eval using Metal
@@ -46,7 +46,7 @@ function detect_backends()
     catch e
         # Metal not available
     end
-    
+
     # CUDA
     try
         @eval using CUDA
@@ -57,7 +57,7 @@ function detect_backends()
     catch
         # CUDA not available
     end
-    
+
     # AMDGPU
     try
         @eval using AMDGPU
@@ -68,7 +68,7 @@ function detect_backends()
     catch
         # AMDGPU not available
     end
-    
+
     # oneAPI
     try
         @eval using oneAPI
@@ -79,7 +79,7 @@ function detect_backends()
     catch
         # oneAPI not available
     end
-    
+
     backends
 end
 
@@ -98,11 +98,11 @@ function generate_on_backend(backend, n::Int, seed::UInt64)
     else
         # GPU backend - allocate on device
         colors_gpu = KernelAbstractions.zeros(backend, Float32, n, 3)
-        
+
         kernel! = _ka_colors_kernel!(backend, 256)
         kernel!(colors_gpu, seed, ndrange=n)
         synchronize(backend)
-        
+
         # Copy back to CPU for fingerprinting
         colors_cpu = Array(colors_gpu)
         return xor_fingerprint(colors_cpu), colors_cpu
@@ -112,9 +112,9 @@ end
 """
 Verify SPI across all available backends.
 """
-function cross_substrate_verify(; n::Int=10000, seed::UInt64=GAY_SEED, verbose::Bool=true)
+function cross_substrate_verify(; n::Int=10000, seed::UInt64=JOY_SEED, verbose::Bool=true)
     backends = detect_backends()
-    
+
     if verbose
         println()
         println("╔══════════════════════════════════════════════════════════════════════╗")
@@ -130,32 +130,32 @@ function cross_substrate_verify(; n::Int=10000, seed::UInt64=GAY_SEED, verbose::
         end
         println()
     end
-    
+
     # Generate reference on CPU
     cpu_backend = first(filter(b -> b.name == "CPU", backends))
     ref_fp, ref_colors = generate_on_backend(cpu_backend.backend, n, seed)
-    
+
     if verbose
         println("  CPU Reference Fingerprint: 0x$(string(ref_fp, base=16, pad=8))")
         println()
     end
-    
+
     results = Dict{String, NamedTuple}()
     all_match = true
-    
+
     for b in backends
         if !b.available
             continue
         end
-        
+
         try
             t = @elapsed begin
                 fp, colors = generate_on_backend(b.backend, n, seed)
             end
-            
+
             match = fp == ref_fp
             colors_match = isapprox(ref_colors, colors; rtol=1e-6)
-            
+
             results[b.name] = (
                 fingerprint = fp,
                 match = match,
@@ -163,7 +163,7 @@ function cross_substrate_verify(; n::Int=10000, seed::UInt64=GAY_SEED, verbose::
                 time = t,
                 rate = n / t / 1e6
             )
-            
+
             if verbose
                 status = match ? "◆" : "◇"
                 println("  $(b.name):")
@@ -183,9 +183,9 @@ function cross_substrate_verify(; n::Int=10000, seed::UInt64=GAY_SEED, verbose::
                 end
                 println()
             end
-            
+
             all_match &= match
-            
+
         catch e
             if verbose
                 println("  $(b.name): ERROR - $e")
@@ -194,7 +194,7 @@ function cross_substrate_verify(; n::Int=10000, seed::UInt64=GAY_SEED, verbose::
             results[b.name] = (error = e,)
         end
     end
-    
+
     if verbose
         println("═" ^ 72)
         if all_match
@@ -205,7 +205,7 @@ function cross_substrate_verify(; n::Int=10000, seed::UInt64=GAY_SEED, verbose::
         end
         println("═" ^ 72)
     end
-    
+
     (all_match = all_match, results = results, reference_fp = ref_fp)
 end
 
@@ -215,12 +215,12 @@ Fuzz test across substrates with random parameters.
 function cross_substrate_fuzz(; duration::Float64=30.0, seed::Int=42)
     backends = detect_backends()
     gpu_backends = filter(b -> b.name != "CPU" && b.available, backends)
-    
+
     if isempty(gpu_backends)
         println("No GPU backends available. Running CPU-only fuzz.")
         return (passed = true, note = "CPU only")
     end
-    
+
     println()
     println("╔══════════════════════════════════════════════════════════════════════╗")
     println("║  CROSS-SUBSTRATE FUZZ TESTING                                       ║")
@@ -229,32 +229,32 @@ function cross_substrate_fuzz(; duration::Float64=30.0, seed::Int=42)
     println("  Duration: $(duration)s")
     println("  GPU backends: $(join([b.name for b in gpu_backends], ", "))")
     println()
-    
+
     rng = Random.MersenneTwister(seed)
-    
+
     start_time = time()
     iterations = 0
     violations = 0
     total_colors = 0
-    
+
     cpu = first(filter(b -> b.name == "CPU", backends)).backend
     gpu = first(gpu_backends).backend
     gpu_name = first(gpu_backends).name
-    
+
     while (time() - start_time) < duration
         iterations += 1
-        
+
         # Random parameters
         n = rand(rng, [100, 1000, 5000, 10000])
         test_seed = rand(rng, UInt64)
-        
+
         # Generate on CPU
         cpu_fp, _ = generate_on_backend(cpu, n, test_seed)
-        
+
         # Generate on GPU
         try
             gpu_fp, _ = generate_on_backend(gpu, n, test_seed)
-            
+
             if cpu_fp != gpu_fp
                 violations += 1
                 if violations <= 5
@@ -266,18 +266,18 @@ function cross_substrate_fuzz(; duration::Float64=30.0, seed::Int=42)
         catch e
             # GPU error - skip
         end
-        
+
         total_colors += n * 2
-        
+
         # Progress
         if iterations % 100 == 0
             elapsed = round(time() - start_time, digits=1)
             println("  [$elapsed s] $iterations iterations, $violations violations, $(round(total_colors/1e6, digits=1))M colors")
         end
     end
-    
+
     elapsed = time() - start_time
-    
+
     println()
     println("═" ^ 72)
     println("  Cross-Substrate Fuzz Complete")
@@ -285,66 +285,66 @@ function cross_substrate_fuzz(; duration::Float64=30.0, seed::Int=42)
     println("  Violations: $violations")
     println("  Total colors: $(round(total_colors/1e6, digits=1))M")
     println("  Duration: $(round(elapsed, digits=1))s")
-    
+
     if violations == 0
         println("  ◆ ALL CROSS-SUBSTRATE TESTS PASSED")
     else
         println("  ◇ $violations VIOLATIONS DETECTED")
     end
     println("═" ^ 72)
-    
+
     (passed = violations == 0, iterations = iterations, violations = violations)
 end
 
 """
 Benchmark all available backends.
 """
-function benchmark_all_backends(; n::Int=1_000_000, seed::UInt64=GAY_SEED)
+function benchmark_all_backends(; n::Int=1_000_000, seed::UInt64=JOY_SEED)
     backends = detect_backends()
-    
+
     println()
     println("╔══════════════════════════════════════════════════════════════════════╗")
     println("║  BACKEND BENCHMARK: $n colors                               ║")
     println("╚══════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     results = Dict{String, Float64}()
-    
+
     for b in backends
         if !b.available
             continue
         end
-        
+
         # Warmup
         try
             generate_on_backend(b.backend, 1000, seed)
         catch
             continue
         end
-        
+
         # Benchmark
         try
             t = @elapsed for _ in 1:3
                 generate_on_backend(b.backend, n, seed)
             end
             t /= 3  # Average
-            
+
             rate = n / t / 1e6
             results[b.name] = rate
-            
+
             println("  $(rpad(b.name, 10)): $(round(rate, digits=0)) M colors/s  ($(round(t*1000, digits=1))ms)")
         catch e
             println("  $(rpad(b.name, 10)): ERROR - $e")
         end
     end
-    
+
     println()
-    
+
     if haskey(results, "Metal") && haskey(results, "CPU")
         speedup = results["Metal"] / results["CPU"]
         println("  Metal speedup: $(round(speedup, digits=1))x vs CPU")
     end
-    
+
     results
 end
 
@@ -353,35 +353,35 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 @testset "Cross-Substrate SPI" begin
-    
+
     @testset "Backend Detection" begin
         backends = detect_backends()
         @test !isempty(backends)
         @test any(b -> b.name == "CPU", backends)
     end
-    
+
     @testset "CPU Reference" begin
-        result = cross_substrate_verify(n=1000, seed=GAY_SEED, verbose=false)
+        result = cross_substrate_verify(n=1000, seed=JOY_SEED, verbose=false)
         @test haskey(result.results, "CPU")
         @test result.results["CPU"].match
     end
-    
+
     @testset "Cross-Substrate Consistency" begin
         # Run verification with multiple seeds
-        for seed in [UInt64(42), UInt64(1337), GAY_SEED]
+        for seed in [UInt64(42), UInt64(1337), JOY_SEED]
             result = cross_substrate_verify(n=5000, seed=seed, verbose=false)
             @test result.all_match
         end
     end
-    
+
     @testset "Scale Independence" begin
         # Different sizes should all match across backends
         for n in [100, 1000, 10000]
-            result = cross_substrate_verify(n=n, seed=GAY_SEED, verbose=false)
+            result = cross_substrate_verify(n=n, seed=JOY_SEED, verbose=false)
             @test result.all_match
         end
     end
-    
+
 end
 
 export cross_substrate_verify, cross_substrate_fuzz, benchmark_all_backends, detect_backends

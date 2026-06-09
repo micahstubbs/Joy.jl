@@ -2,9 +2,9 @@
 module AgentColors
 using Random
 
-export ColoredAgent, spawn_agents, agent_read!, agent_write!, fingerprint, GAY_SEED
+export ColoredAgent, spawn_agents, agent_read!, agent_write!, fingerprint, JOY_SEED
 
-const GAY_SEED = UInt64(0x6761795f636f6c6f)
+const JOY_SEED = UInt64(0x6761795f636f6c6f)
 
 sm64(z) = let z = z + 0x9E3779B97F4A7C15
     z = (z ⊻ (z >> 30)) * 0xBF58476D1CE4E5B9
@@ -18,7 +18,7 @@ mutable struct ColoredAgent
     operations::Vector{Tuple{Symbol, UInt64}}  # (:read/:write, color_at_op)
 end
 
-function spawn_agents(n::Int, seed::UInt64=GAY_SEED)
+function spawn_agents(n::Int, seed::UInt64=JOY_SEED)
     agents = ColoredAgent[]
     state = seed
     for i in 1:n

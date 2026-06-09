@@ -2,7 +2,7 @@
 #
 # Demonstrates:
 # 1. RuntimePlacement for OhMyThreads vs Metal selection
-# 2. GayAsync channels for producer-consumer pattern
+# 2. JoyAsync channels for producer-consumer pattern
 # 3. ParallelGH for chromatic agent-based fetching
 # 4. SPI verification - same result regardless of parallelism level
 
@@ -18,14 +18,14 @@ using JSON3
 
 # Include modules
 include(joinpath(@__DIR__, "..", "src", "runtime_placement.jl"))
-include(joinpath(@__DIR__, "..", "src", "gay_async.jl"))
+include(joinpath(@__DIR__, "..", "src", "joy_async.jl"))
 include(joinpath(@__DIR__, "..", "src", "parallel_gh.jl"))
 
 using .RuntimePlacement: detect_optimal_backend, place!, backend_name, metal_available
-using .GayAsync
+using .JoyAsync
 using .ParallelGH
 
-const GAY_SEED_69 = UInt64(69)
+const JOY_SEED_69 = UInt64(69)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # OPTIMAL PARALLEL FETCH STRATEGY
@@ -58,58 +58,58 @@ end
 """
 Fetch all repos from an org with maximum parallelism.
 """
-function fetch_org_repos_parallel(org::String; 
+function fetch_org_repos_parallel(org::String;
                                    per_page::Int=100,
                                    max_concurrent::Int=6,
-                                   seed::UInt64=GAY_SEED_69)
+                                   seed::UInt64=JOY_SEED_69)
     t0 = time()
-    
+
     println("═" ^ 70)
     println("  PARALLEL GH FETCH: $org")
     println("  Strategy: parallel pagination with chromatic tracing")
     println("═" ^ 70)
     println()
-    
+
     # Step 1: Get first page to determine total count
     println("Step 1: Fetching first page to get total count...")
     first_page_cmd = `gh api /orgs/$org/repos --paginate -q length`
-    
+
     # Just paginate and count
     println("  Counting repos...")
     all_repos_raw = read(`gh api /orgs/$org/repos --paginate`, String)
     all_repos = JSON3.read(all_repos_raw)
     total_count = length(all_repos)
-    
+
     n_pages = ceil(Int, total_count / per_page)
     println("  Total repos: $total_count")
     println("  Pages needed: $n_pages (at $per_page per page)")
     println()
-    
+
     # Step 2: Create parallel fetch operations
     println("Step 2: Creating parallel fetch operations...")
-    
+
     agency = GHAgency("$org-fetch"; n_agents=max_concurrent, seed=seed)
-    
+
     operations = GHOperation[]
     for page in 1:n_pages
         endpoint = "/orgs/$org/repos?per_page=$per_page&page=$page"
         op = GHOperation(REPO_LIST, endpoint; seed=seed ⊻ UInt64(page))
         push!(operations, op)
     end
-    
+
     println("  Created $(length(operations)) operations")
     println("  Agents: $(length(agency.agents))")
     println()
-    
+
     # Step 3: Execute in parallel
     println("Step 3: Fetching pages in parallel...")
-    
+
     results = parallel_gh!(agency, operations)
-    
+
     # Step 4: Aggregate results
     println()
     println("Step 4: Aggregating results...")
-    
+
     repos = Any[]
     for r in results
         if r.success && r.data !== nothing
@@ -118,15 +118,15 @@ function fetch_org_repos_parallel(org::String;
             end
         end
     end
-    
+
     # Compute fingerprint
     fingerprint = seed
     for r in results
         fingerprint = fingerprint ⊻ r.operation.seed ⊻ (r.success ? 0x1 : 0x0)
     end
-    
+
     duration_ms = (time() - t0) * 1000
-    
+
     # Report
     println()
     println("─" ^ 70)
@@ -138,7 +138,7 @@ function fetch_org_repos_parallel(org::String;
     println("  Effective parallelism: $(round(n_pages * 400 / duration_ms, digits=2))x")
     println("  Fingerprint: 0x$(string(fingerprint, base=16, pad=16))")
     println("═" ^ 70)
-    
+
     FetchResult(repos, duration_ms, n_pages, fingerprint)
 end
 
@@ -146,22 +146,22 @@ end
 Quick fetch without full parallel infrastructure.
 Uses shell-level parallelism via gh cli pagination.
 """
-function fetch_org_repos_quick(org::String; seed::UInt64=GAY_SEED_69)
+function fetch_org_repos_quick(org::String; seed::UInt64=JOY_SEED_69)
     t0 = time()
-    
+
     println("Quick fetch: $org (using gh --paginate)...")
-    
+
     # gh handles pagination internally
     output = read(`gh api /orgs/$org/repos --paginate`, String)
     repos = JSON3.read(output)
-    
+
     duration_ms = (time() - t0) * 1000
-    
+
     # Extract repo names
     repo_names = [r["full_name"] for r in repos]
-    
+
     println("  Fetched $(length(repos)) repos in $(round(duration_ms, digits=1))ms")
-    
+
     (repos=repos, names=repo_names, duration_ms=duration_ms, count=length(repos))
 end
 
@@ -172,12 +172,12 @@ end
 """
 Process fetched repos using optimal backend (OhMyThreads or Metal).
 """
-function process_repos_placed(repos; seed::UInt64=GAY_SEED_69)
+function process_repos_placed(repos; seed::UInt64=JOY_SEED_69)
     println("\nProcessing $(length(repos)) repos with RuntimePlacement...")
-    
+
     backend = detect_optimal_backend(length(repos))
     println("  Selected backend: $(backend_name(backend))")
-    
+
     # Extract relevant info from each repo
     t0 = time()
     processed = place!(repos) do repo
@@ -188,10 +188,10 @@ function process_repos_placed(repos; seed::UInt64=GAY_SEED_69)
             updated = get(repo, "updated_at", nothing)
         )
     end
-    
+
     duration_ms = (time() - t0) * 1000
     println("  Processed in $(round(duration_ms, digits=2))ms")
-    
+
     processed
 end
 
@@ -203,22 +203,22 @@ function main()
     println()
     println("╔" * "═"^68 * "╗")
     println("║" * " "^20 * "PARALLEL GH DEMO" * " "^32 * "║")
-    println("║" * " "^10 * "Maximally parallel GitHub fetching with Gay.jl" * " "^12 * "║")
+    println("║" * " "^10 * "Maximally parallel GitHub fetching with Joy.jl" * " "^12 * "║")
     println("╚" * "═"^68 * "╝")
     println()
-    
+
     # System info
     println("System Configuration:")
     println("  Julia threads: $(Threads.nthreads())")
     println("  Metal available: $(RuntimePlacement.metal_available())")
     println()
-    
+
     # Quick fetch first (baseline)
     println("BASELINE: Sequential fetch with gh --paginate")
     println("─" ^ 70)
     baseline = fetch_org_repos_quick("plurigrid")
     println()
-    
+
     # Show some repos
     println("Sample repos:")
     for name in baseline.names[1:min(10, length(baseline.names))]
@@ -228,17 +228,17 @@ function main()
         println("  ... and $(length(baseline.names) - 10) more")
     end
     println()
-    
+
     # Process with RuntimePlacement
     processed = process_repos_placed(baseline.repos)
-    
+
     # Show top by stars
     sorted = sort(processed, by=x -> x.stars, rev=true)
     println("\nTop 10 by stars:")
     for (i, repo) in enumerate(sorted[1:min(10, length(sorted))])
         println("  $i. $(repo.name) ⭐$(repo.stars)")
     end
-    
+
     println()
     println("Done! Total repos: $(baseline.count)")
 end

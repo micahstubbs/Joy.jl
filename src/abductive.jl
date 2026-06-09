@@ -106,11 +106,11 @@ function tropical_blend(c1::RGB, c2::RGB, t::Float64)
     tg2 = TropicalFloat(-log(max(c2.g, 1e-10)))
     tb1 = TropicalFloat(-log(max(c1.b, 1e-10)))
     tb2 = TropicalFloat(-log(max(c2.b, 1e-10)))
-    
+
     blend_r = min(tr1.val + t, tr2.val + (1-t))
     blend_g = min(tg1.val + t, tg2.val + (1-t))
     blend_b = min(tb1.val + t, tb2.val + (1-t))
-    
+
     return RGB(exp(-blend_r), exp(-blend_g), exp(-blend_b))
 end
 
@@ -124,19 +124,19 @@ function simulate_teleportation(id::Integer, seed::UInt64)
     id < 1 && throw(ArgumentError("id must be positive, got $id"))
     r, g, b = hash_color(UInt64(id), seed)
     source = RGB(Float64(r), Float64(g), Float64(b))
-    
+
     derange_idx = Int(id % 2 + 1)
     deranged = apply_derangement(source, derange_idx)
-    
+
     world_seed = splitmix64(seed ⊻ UInt64(id * 0x9e3779b97f4a7c15))
     wr, wg, wb = hash_color(UInt64(world_seed & 0xFFFFFF), seed)
     world_base = RGB(Float64(wr), Float64(wg), Float64(wb))
-    
+
     t = Float64((id % 100)) / 100.0
     world = tropical_blend(deranged, world_base, t)
-    
+
     spin = ((id ⊻ (id >> 16)) & 1 == 0) ? 1 : -1
-    
+
     return (
         id = UInt64(id),
         seed = seed,
@@ -155,7 +155,7 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    abduce_invader(observed::RGB; seed=GAY_SEED, search_range=1:10000, top_k=5) -> Vector{AbductiveHypothesis}
+    abduce_invader(observed::RGB; seed=JOY_SEED, search_range=1:10000, top_k=5) -> Vector{AbductiveHypothesis}
 
 Given an observed world color, find the most likely invader IDs that could have produced it.
 
@@ -164,19 +164,19 @@ Returns top_k hypotheses ranked by confidence (color similarity).
 """
 function abduce_invader(
     observed::RGB;
-    seed::UInt64 = GAY_SEED,
+    seed::UInt64 = JOY_SEED,
     search_range::AbstractRange = 1:10000,
     top_k::Int = 5,
     distance_fn::Function = color_distance
 )
     hypotheses = AbductiveHypothesis[]
-    
+
     for id in search_range
         id < 1 && continue  # Skip non-positive IDs
         sim = simulate_teleportation(id, seed)
         dist = distance_fn(observed, sim.world)
         confidence = 1.0 / (1.0 + dist)  # Higher distance = lower confidence
-        
+
         push!(hypotheses, AbductiveHypothesis(
             sim.id,
             seed,
@@ -187,20 +187,20 @@ function abduce_invader(
             sim.world
         ))
     end
-    
+
     sort!(hypotheses, by = h -> -h.confidence)
     return hypotheses[1:min(top_k, length(hypotheses))]
 end
 
 """
-    abduce_from_source(observed_source::RGB; seed=GAY_SEED, search_range=1:10000) -> Union{UInt64, Nothing}
+    abduce_from_source(observed_source::RGB; seed=JOY_SEED, search_range=1:10000) -> Union{UInt64, Nothing}
 
 Given an observed SOURCE color (before derangement), find the exact invader ID.
 This is deterministic if the color exists in the search range.
 """
 function abduce_from_source(
     observed::RGB;
-    seed::UInt64 = GAY_SEED,
+    seed::UInt64 = JOY_SEED,
     search_range::AbstractRange = 1:10000,
     tolerance::Float64 = 1e-6
 )
@@ -282,7 +282,7 @@ end
 
 Test all teleportation properties for an invader.
 """
-function test_all_properties(id::Integer, seed::UInt64 = GAY_SEED)
+function test_all_properties(id::Integer, seed::UInt64 = JOY_SEED)
     return (
         spi = test_property(SPIDeterminism(), id, seed),
         bijectivity = test_property(DerangementBijectivity(), id, seed),
@@ -310,7 +310,7 @@ end
 
 const NAVIGATOR = Ref{WorldNavigator}()
 
-function init_navigator(; seed::UInt64 = GAY_SEED)
+function init_navigator(; seed::UInt64 = JOY_SEED)
     NAVIGATOR[] = WorldNavigator(1, seed, UInt64[], AbductiveHypothesis[])
 end
 
@@ -408,17 +408,17 @@ struct AbductiveTestResult
 end
 
 """
-    run_abductive_tests(; n_samples=100, seed=GAY_SEED) -> Vector{AbductiveTestResult}
+    run_abductive_tests(; n_samples=100, seed=JOY_SEED) -> Vector{AbductiveTestResult}
 
 Run abductive test suite on random invader samples.
 """
-function run_abductive_tests(; n_samples::Int = 100, seed::UInt64 = GAY_SEED)
+function run_abductive_tests(; n_samples::Int = 100, seed::UInt64 = JOY_SEED)
     results = AbductiveTestResult[]
-    
+
     for _ in 1:n_samples
         id = rand(1:1_000_000)
         props = test_all_properties(id, seed)
-        
+
         for (name, passed) in pairs(props)
             push!(results, AbductiveTestResult(
                 name,
@@ -429,7 +429,7 @@ function run_abductive_tests(; n_samples::Int = 100, seed::UInt64 = GAY_SEED)
             ))
         end
     end
-    
+
     return results
 end
 
@@ -439,14 +439,14 @@ end
 Test that we can abduce an invader from its own world color.
 This is the core correctness test for the abductive framework.
 """
-function abductive_roundtrip_test(id::Integer, seed::UInt64 = GAY_SEED)
+function abductive_roundtrip_test(id::Integer, seed::UInt64 = JOY_SEED)
     sim = simulate_teleportation(id, seed)
     hypotheses = abduce_invader(sim.world; seed=seed, search_range=(id-100):(id+100), top_k=1)
-    
+
     if isempty(hypotheses)
         return false
     end
-    
+
     # The correct invader should be the top hypothesis
     return hypotheses[1].id == UInt64(id)
 end

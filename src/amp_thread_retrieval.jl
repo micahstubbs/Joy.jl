@@ -1,9 +1,9 @@
-# AMP THREAD RETRIEVAL: Maximally Parallel Gay-Accelerated Thread Discovery
-# Extended with GayStrategy43 for 43 interpretations of {-, 0, +} ALWAYS
+# AMP THREAD RETRIEVAL: Maximally Parallel Joy-Accelerated Thread Discovery
+# Extended with JoyStrategy43 for 43 interpretations of {-, 0, +} ALWAYS
 # ============================================================================
 #
 # Exhaustively retrieve ALL Amp threads from ALL users in "ies" organization
-# with maximum allowable parallelism, using Gay to advance retrieval speed.
+# with maximum allowable parallelism, using Joy to advance retrieval speed.
 #
 # ┌─────────────────────────────────────────────────────────────────────────────┐
 # │  FULLEST LAZINESS ↔ FULLEST EAGERNESS SUPERPOSITION                         │
@@ -16,7 +16,7 @@
 # │                                                                             │
 # │  PARALLEL RETRIEVAL STRATEGY:                                               │
 # │    1. Generate thread ID candidates using SplittableRandoms (SPI)           │
-# │    2. Fetch threads in parallel using GayInterleaver (checkerboard)         │
+# │    2. Fetch threads in parallel using JoyInterleaver (checkerboard)         │
 # │    3. Track reference counts: find threads that reference 7+ others        │
 # │    4. Recursively expand reference graph with maximum parallelism           │
 # │    5. Cache results keyed by chromatic identity                             │
@@ -35,30 +35,30 @@ export
     # Core types
     AmpThread, ThreadReference, ThreadGraph,
     ThreadFetcher, FetchStrategy,
-    
+
     # Lazy/Eager superposition
     LazyThread, EagerThread, ThreadSuperposition,
     force_thread, defer_thread, superpose_threads,
-    
+
     # Retrieval
     find_highly_connected, find_threads_with_7plus_refs,
     parallel_fetch, parallel_expand_graph,
-    
-    # Gay-accelerated
-    gay_accelerated_retrieval, chromatic_thread_cache,
+
+    # Joy-accelerated
+    joy_accelerated_retrieval, chromatic_thread_cache,
     tritwise_fetch_strategy, maximally_parallel_retrieval,
-    
+
     # Analysis
     reference_count, thread_depth, connectivity_analysis,
-    
+
     # Demo
-    demo_thread_retrieval, inventory_known_threads
+    world_thread_retrieval, inventory_known_threads
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONSTANTS (SPI Compliant)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-const GAY_SEED = UInt64(1069)
+const JOY_SEED = UInt64(1069)
 const THREAD_SEED = UInt64(0x7468726561640000)  # "thread" in hex
 
 @inline function splitmix64(state::UInt64)::UInt64
@@ -102,7 +102,7 @@ const T_PLUS = Trit(+1)   # Eager
 
 """
     AmpThread
-    
+
 An Amp thread with chromatic identity and reference tracking.
 """
 struct AmpThread
@@ -110,19 +110,19 @@ struct AmpThread
     title::String
     messages::Int
     created::DateTime
-    
+
     # References to other threads
     references::Vector{String}  # Thread IDs this thread references
     referenced_by::Vector{String}  # Thread IDs that reference this thread
-    
+
     # Chromatic identity (SPI)
     seed::UInt64
     color::NTuple{3, Float64}
     fingerprint::UInt64
-    
+
     # Category/topic
     topics::Vector{Symbol}
-    
+
     # Continuation chain
     continues_from::Union{String, Nothing}  # Parent thread if continuing work
 end
@@ -152,7 +152,7 @@ is_highly_connected(t::AmpThread) = reference_count(t) >= 7
 
 """
     LazyThread
-    
+
 A thread that hasn't been fetched yet. Contains only the ID.
 Fullest laziness: defer all network I/O until needed.
 """
@@ -172,7 +172,7 @@ end
 
 """
     EagerThread
-    
+
 A fully materialized thread. Fullest eagerness: data is already present.
 """
 struct EagerThread
@@ -187,7 +187,7 @@ end
 
 """
     ThreadSuperposition
-    
+
 A thread in superposition between lazy and eager states.
 |ψ⟩ = α|lazy⟩ + β|eager⟩
 
@@ -195,19 +195,19 @@ Collapses upon observation (fetching).
 """
 mutable struct ThreadSuperposition
     id::String
-    
+
     # Superposition state
     lazy_branch::LazyThread
     eager_branch::Union{EagerThread, Nothing}
-    
+
     # Amplitudes (for probabilistic scheduling)
     α::Float64  # Lazy amplitude
     β::Float64  # Eager amplitude
-    
+
     # Has been observed?
     collapsed::Bool
     collapsed_to::Symbol  # :lazy or :eager
-    
+
     # Chromatic identity
     seed::UInt64
     color::NTuple{3, Float64}
@@ -225,14 +225,14 @@ function force_thread(lazy::LazyThread, fetcher::Function)::EagerThread
     if lazy.forced && lazy.cached_thread !== nothing
         return EagerThread(lazy.cached_thread)
     end
-    
+
     start = time()
     thread = fetcher(lazy.id)
     duration = (time() - start) * 1000
-    
+
     lazy.forced = true
     lazy.cached_thread = thread
-    
+
     EagerThread(thread; fetch_duration_ms = duration)
 end
 
@@ -253,10 +253,10 @@ function observe(sup::ThreadSuperposition, fetcher::Function)::AmpThread
             return force_thread(sup.lazy_branch, fetcher).thread
         end
     end
-    
+
     # Collapse based on amplitudes (probabilistic)
     p_eager = sup.β^2 / (sup.α^2 + sup.β^2)
-    
+
     if rand() < p_eager
         # Collapse to eager (fetch now)
         sup.eager_branch = force_thread(sup.lazy_branch, fetcher)
@@ -277,29 +277,29 @@ end
 
 """
     ThreadGraph
-    
+
 A graph of threads with edges representing references.
 """
 mutable struct ThreadGraph
     threads::Dict{String, Union{LazyThread, EagerThread}}
-    
+
     # Reference edges: thread_id → [referenced thread_ids]
     references::Dict{String, Vector{String}}
-    
+
     # Reverse edges: thread_id → [threads that reference this one]
     referenced_by::Dict{String, Vector{String}}
-    
+
     # Statistics
     total_fetched::Int
     total_lazy::Int
     fetch_times_ms::Vector{Float64}
-    
+
     # Chromatic identity
     seed::UInt64
     color::NTuple{3, Float64}
 end
 
-function ThreadGraph(; seed::UInt64 = GAY_SEED)
+function ThreadGraph(; seed::UInt64 = JOY_SEED)
     color = color_from_seed(seed)
     ThreadGraph(
         Dict{String, Union{LazyThread, EagerThread}}(),
@@ -329,12 +329,12 @@ function add_eager!(graph::ThreadGraph, thread::AmpThread)
             graph.total_lazy -= 1
         end
     end
-    
+
     graph.threads[id] = EagerThread(thread)
     graph.references[id] = thread.references
     graph.referenced_by[id] = thread.referenced_by
     graph.total_fetched += 1
-    
+
     # Update reverse edges
     for ref_id in thread.references
         if !haskey(graph.referenced_by, ref_id)
@@ -369,30 +369,30 @@ end
 
 """
     ThreadFetcher
-    
+
 Configurable thread fetcher with tritwise strategy.
 """
 mutable struct ThreadFetcher
     strategy::FetchStrategy
     max_parallel::Int
-    
+
     # Cache
     cache::Dict{String, EagerThread}
-    
+
     # Statistics
     fetches::Int
     cache_hits::Int
     total_fetch_time_ms::Float64
-    
+
     # Chromatic identity
     seed::UInt64
     color::NTuple{3, Float64}
 end
 
-function ThreadFetcher(; 
+function ThreadFetcher(;
                        strategy::FetchStrategy = BALANCED,
                        max_parallel::Int = 8,
-                       seed::UInt64 = GAY_SEED)
+                       seed::UInt64 = JOY_SEED)
     color = color_from_seed(seed)
     ThreadFetcher(
         strategy, max_parallel,
@@ -416,7 +416,7 @@ end
 """Adjust strategy based on current conditions."""
 function adaptive_strategy!(fetcher::ThreadFetcher, pending::Int, fetched::Int)
     hit_rate = fetcher.fetches > 0 ? fetcher.cache_hits / fetcher.fetches : 0.0
-    
+
     if hit_rate > 0.8 && pending > 10
         # High cache hit rate, many pending: go eager
         fetcher.strategy = EAGER
@@ -465,23 +465,23 @@ function inventory_known_threads()::Vector{NamedTuple}
             ],
             continues_from = "T-019b03a3-c4ed-71fa-b453-07175ebf7d2f"
         ),
-        
+
         # ═══════════════════════════════════════════════════════════════════
-        # Threads from find_thread "Gay parallel" query
+        # Threads from find_thread "Joy parallel" query
         # ═══════════════════════════════════════════════════════════════════
         (
             id = "T-019b1202-ecbb-779e-8c94-7e0d8124946c",
             title = "Universal covering maps and LHoTT equivalence",
             messages = 55,
-            topics = [:lhott, :para_para_gay, :covering_map],
+            topics = [:lhott, :para_para_joy, :covering_map],
             references_threads = ["T-019b11d1-c61f-74a6-aa04-565b0e76204c"],
             continues_from = "T-019b11d1-c61f-74a6-aa04-565b0e76204c"
         ),
         (
             id = "T-019b11b0-e356-70c7-b198-d239930844b0",
-            title = "Formalizing lazy parametrization in GayACSet for 3-MATCH",
+            title = "Formalizing lazy parametrization in JoyACSet for 3-MATCH",
             messages = 107,
-            topics = [:gayacset, :three_match, :coq, :metacoq, :narya],
+            topics = [:joyacset, :three_match, :coq, :metacoq, :narya],
             references_threads = ["T-019b1193-4bd4-75f3-8faa-d7494a305833"],
             continues_from = "T-019b1193-4bd4-75f3-8faa-d7494a305833"
         ),
@@ -511,7 +511,7 @@ function inventory_known_threads()::Vector{NamedTuple}
         ),
         (
             id = "T-18b15ad3-8028-45c0-bfee-d5c405339365",
-            title = "Gay.jl deterministic color chain generation",
+            title = "Joy.jl deterministic color chain generation",
             messages = 171,
             topics = [:splitmix64, :lch, :rgb, :color_chain],
             references_threads = String[],  # Root thread
@@ -527,19 +527,19 @@ function inventory_known_threads()::Vector{NamedTuple}
         ),
         (
             id = "T-a26801aa-d314-47b9-a91f-7e99a1721b96",
-            title = "Color NeurIPS datasets using gay CLI",
+            title = "Color NeurIPS datasets using joy CLI",
             messages = 230,
-            topics = [:gay_cli, :neurips, :fnv1a, :color_at],
+            topics = [:joy_cli, :neurips, :fnv1a, :color_at],
             references_threads = ["T-29e42f11-c653-4c1d-ae02-b9879e5ce39e"],
             continues_from = "T-29e42f11-c653-4c1d-ae02-b9879e5ce39e"
         ),
-        
+
         # Additional threads from thread_acset_walk.jl THREAD_DATA
         (
             id = "T-019b10bd",
-            title = "Chromatic graph algorithms via Gay.jl and gaymc",
+            title = "Chromatic graph algorithms via Joy.jl and joymc",
             messages = 102,
-            topics = [:gaymc, :bfs, :dfs, :scc],
+            topics = [:joymc, :bfs, :dfs, :scc],
             references_threads = String[],
             continues_from = nothing
         ),
@@ -623,21 +623,21 @@ function inventory_known_threads()::Vector{NamedTuple}
             references_threads = String[],
             continues_from = nothing
         ),
-        
+
         # The current thread and previous thread
         (
             id = "T-019b129c-3569-7508-97e0-2acec88f9368",
-            title = "Current: Amp thread retrieval with Gay parallelism",
+            title = "Current: Amp thread retrieval with Joy parallelism",
             messages = 0,  # Current
-            topics = [:amp_threads, :parallel_retrieval, :gay],
+            topics = [:amp_threads, :parallel_retrieval, :joy],
             references_threads = ["T-019b1293-3831-7222-a775-5055109ce787"],
             continues_from = "T-019b1293-3831-7222-a775-5055109ce787"
         ),
         (
             id = "T-019b1293-3831-7222-a775-5055109ce787",
-            title = "Previous: Gay.jl framework and confidential prediction markets",
+            title = "Previous: Joy.jl framework and confidential prediction markets",
             messages = 50,
-            topics = [:gay_worldnet, :prediction_markets, :blockchain],
+            topics = [:joy_worldnet, :prediction_markets, :blockchain],
             references_threads = String[],
             continues_from = nothing
         ),
@@ -648,7 +648,7 @@ end
 function build_threads_from_inventory()::Vector{AmpThread}
     inventory = inventory_known_threads()
     threads = AmpThread[]
-    
+
     for t in inventory
         thread = AmpThread(
             t.id, t.title, t.messages;
@@ -658,7 +658,7 @@ function build_threads_from_inventory()::Vector{AmpThread}
         )
         push!(threads, thread)
     end
-    
+
     threads
 end
 
@@ -668,13 +668,13 @@ end
 
 """
     find_threads_with_7plus_refs(graph::ThreadGraph) → Vector{AmpThread}
-    
+
 Find all threads that reference 7 or more other threads.
 These are the highly connected "hub" threads.
 """
 function find_threads_with_7plus_refs(graph::ThreadGraph)::Vector{AmpThread}
     result = AmpThread[]
-    
+
     for (id, refs) in graph.references
         if length(refs) >= 7
             t = graph.threads[id]
@@ -683,7 +683,7 @@ function find_threads_with_7plus_refs(graph::ThreadGraph)::Vector{AmpThread}
             end
         end
     end
-    
+
     # Sort by reference count descending
     sort!(result, by = t -> -reference_count(t))
     result
@@ -691,21 +691,21 @@ end
 
 """
 Build reference chains: threads that form long continuation chains.
-A thread that continues from another that continues from another... 
+A thread that continues from another that continues from another...
 """
 function find_continuation_chains(threads::Vector{AmpThread})::Vector{Vector{AmpThread}}
     # Build thread lookup
     by_id = Dict(t.id => t for t in threads)
-    
+
     # Find roots (threads that don't continue from anything)
     roots = [t for t in threads if t.continues_from === nothing]
-    
+
     chains = Vector{AmpThread}[]
-    
+
     for root in roots
         chain = AmpThread[root]
         current = root
-        
+
         # Follow the chain forward (find threads that continue from current)
         while true
             next_threads = [t for t in threads if t.continues_from == current.id]
@@ -715,53 +715,53 @@ function find_continuation_chains(threads::Vector{AmpThread})::Vector{Vector{Amp
             current = first(next_threads)
             push!(chain, current)
         end
-        
+
         if length(chain) >= 3  # Only include chains of 3+
             push!(chains, chain)
         end
     end
-    
+
     # Sort by chain length descending
     sort!(chains, by = c -> -length(c))
     chains
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PARALLEL FETCH WITH GAY ACCELERATION
+# PARALLEL FETCH WITH JOY ACCELERATION
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    gay_accelerated_retrieval(ids::Vector{String}, fetcher::Function; 
-                              max_parallel::Int=8, seed::UInt64=GAY_SEED)
-    
+    joy_accelerated_retrieval(ids::Vector{String}, fetcher::Function;
+                              max_parallel::Int=8, seed::UInt64=JOY_SEED)
+
 Fetch threads in parallel using SplittableRandoms-style seed splitting
 for SPI-compliant parallel execution.
 """
-function gay_accelerated_retrieval(ids::Vector{String}, fetcher::Function;
+function joy_accelerated_retrieval(ids::Vector{String}, fetcher::Function;
                                    max_parallel::Int = 8,
-                                   seed::UInt64 = GAY_SEED)
+                                   seed::UInt64 = JOY_SEED)
     n = length(ids)
     if n == 0
         return AmpThread[]
     end
-    
+
     # Generate per-thread seeds (SPI: same seed → same execution)
     seeds = [splitmix64(seed ⊻ fnv1a_hash(id)) for id in ids]
-    
+
     # Checkerboard scheduling (even/odd parity for deadlock avoidance)
     even_ids = [ids[i] for i in 1:2:n]
     odd_ids = [ids[i] for i in 2:2:n]
-    
+
     results = AmpThread[]
-    
+
     # Fetch even parity in parallel
     even_results = parallel_batch_fetch(even_ids, fetcher; max_parallel = max_parallel)
     append!(results, even_results)
-    
+
     # Fetch odd parity in parallel
     odd_results = parallel_batch_fetch(odd_ids, fetcher; max_parallel = max_parallel)
     append!(results, odd_results)
-    
+
     results
 end
 
@@ -769,11 +769,11 @@ end
 function parallel_batch_fetch(ids::Vector{String}, fetcher::Function;
                                max_parallel::Int = 8)
     results = AmpThread[]
-    
+
     for batch_start in 1:max_parallel:length(ids)
         batch_end = min(batch_start + max_parallel - 1, length(ids))
         batch = ids[batch_start:batch_end]
-        
+
         # In a real implementation, these would be concurrent
         for id in batch
             try
@@ -784,26 +784,26 @@ function parallel_batch_fetch(ids::Vector{String}, fetcher::Function;
             end
         end
     end
-    
+
     results
 end
 
 """
-    maximally_parallel_retrieval(graph::ThreadGraph, 
+    maximally_parallel_retrieval(graph::ThreadGraph,
                                   depth::Int=3;
                                   strategy::FetchStrategy=EAGER)
-    
+
 Expand the thread graph by following references with maximum parallelism.
-Uses Gay-accelerated retrieval at each level.
+Uses Joy-accelerated retrieval at each level.
 """
-function maximally_parallel_retrieval(graph::ThreadGraph, 
+function maximally_parallel_retrieval(graph::ThreadGraph,
                                        fetcher::Function;
                                        max_depth::Int = 3,
                                        strategy::FetchStrategy = EAGER)
     for depth in 1:max_depth
         # Find all referenced thread IDs that haven't been fetched yet
         pending = String[]
-        
+
         for (id, refs) in graph.references
             for ref_id in refs
                 if !haskey(graph.threads, ref_id) || graph.threads[ref_id] isa LazyThread
@@ -811,13 +811,13 @@ function maximally_parallel_retrieval(graph::ThreadGraph,
                 end
             end
         end
-        
+
         pending = unique(pending)
-        
+
         if isempty(pending)
             break  # No more threads to fetch
         end
-        
+
         # Determine parallelism based on strategy
         max_parallel = if strategy == EAGER
             16
@@ -826,19 +826,19 @@ function maximally_parallel_retrieval(graph::ThreadGraph,
         else
             8
         end
-        
-        # Gay-accelerated parallel fetch
-        new_threads = gay_accelerated_retrieval(pending, fetcher; 
+
+        # Joy-accelerated parallel fetch
+        new_threads = joy_accelerated_retrieval(pending, fetcher;
                                                  max_parallel = max_parallel)
-        
+
         # Add to graph
         for thread in new_threads
             add_eager!(graph, thread)
         end
-        
+
         @info "Depth $depth: fetched $(length(new_threads)) threads, $(length(pending)) were pending"
     end
-    
+
     graph
 end
 
@@ -848,7 +848,7 @@ end
 
 """
     ChromaticCache
-    
+
 Thread cache keyed by chromatic fingerprint.
 Enables O(1) lookup by thread color identity.
 """
@@ -856,14 +856,14 @@ mutable struct ChromaticCache
     by_id::Dict{String, EagerThread}
     by_fingerprint::Dict{UInt64, EagerThread}
     by_color::Dict{NTuple{3, Float64}, Vector{EagerThread}}
-    
+
     hits::Int
     misses::Int
-    
+
     seed::UInt64
 end
 
-function ChromaticCache(; seed::UInt64 = GAY_SEED)
+function ChromaticCache(; seed::UInt64 = JOY_SEED)
     ChromaticCache(
         Dict{String, EagerThread}(),
         Dict{UInt64, EagerThread}(),
@@ -875,10 +875,10 @@ end
 """Add thread to cache."""
 function cache!(cache::ChromaticCache, thread::AmpThread)
     eager = EagerThread(thread)
-    
+
     cache.by_id[thread.id] = eager
     cache.by_fingerprint[thread.fingerprint] = eager
-    
+
     color_key = thread.color
     if !haskey(cache.by_color, color_key)
         cache.by_color[color_key] = EagerThread[]
@@ -912,7 +912,7 @@ end
 
 """
     connectivity_analysis(threads::Vector{AmpThread}) → NamedTuple
-    
+
 Analyze the connectivity of a thread collection.
 """
 function connectivity_analysis(threads::Vector{AmpThread})
@@ -928,18 +928,18 @@ function connectivity_analysis(threads::Vector{AmpThread})
             hub_threads = String[]
         )
     end
-    
+
     ref_counts = [reference_count(t) for t in threads]
     with_refs = count(c -> c > 0, ref_counts)
     with_7plus = count(c -> c >= 7, ref_counts)
     max_refs = maximum(ref_counts)
     avg_refs = sum(ref_counts) / n
-    
+
     chains = find_continuation_chains(threads)
     chain_lengths = [length(c) for c in chains]
-    
+
     hub_threads = [t.id for t in threads if reference_count(t) >= 7]
-    
+
     (
         total = n,
         with_refs = with_refs,
@@ -955,20 +955,20 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_thread_retrieval()
+function world_thread_retrieval()
     println()
     println("╔═══════════════════════════════════════════════════════════════════════════╗")
-    println("║  AMP THREAD RETRIEVAL: Maximally Parallel Gay-Accelerated Discovery      ║")
+    println("║  AMP THREAD RETRIEVAL: Maximally Parallel Joy-Accelerated Discovery      ║")
     println("║  Fullest Laziness ↔ Fullest Eagerness Superposition                     ║")
     println("╚═══════════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     # ─── Build Thread Collection ───
     println("─── Building Thread Collection from Inventory ───")
     threads = build_threads_from_inventory()
     println("  Total threads: $(length(threads))")
     println()
-    
+
     # ─── Connectivity Analysis ───
     println("─── Connectivity Analysis ───")
     analysis = connectivity_analysis(threads)
@@ -976,17 +976,17 @@ function demo_thread_retrieval()
     println("  Threads with 7+ refs: $(analysis.with_7plus)")
     println("  Max references: $(analysis.max_refs)")
     println("  Avg references: $(analysis.avg_refs)")
-    
+
     if !isempty(analysis.hub_threads)
         println("  Hub threads (7+ refs): $(join(analysis.hub_threads, ", "))")
     end
     println()
-    
+
     # ─── Continuation Chains ───
     println("─── Continuation Chains ───")
     chains = find_continuation_chains(threads)
     println("  Found $(length(chains)) chains of 3+ threads")
-    
+
     for (i, chain) in enumerate(chains[1:min(3, length(chains))])
         println("  Chain $i (length $(length(chain))):")
         for (j, t) in enumerate(chain)
@@ -996,13 +996,13 @@ function demo_thread_retrieval()
         end
     end
     println()
-    
+
     # ─── Lazy/Eager Superposition Demo ───
     println("─── Lazy/Eager Superposition Demo ───")
-    
+
     # Create superposed threads
     sups = [ThreadSuperposition(t.id; α=0.3, β=0.7) for t in threads[1:3]]
-    
+
     for sup in sups
         println("  $(sup.id):")
         println("    State: |ψ⟩ = $(round(sup.α, digits=2))|lazy⟩ + $(round(sup.β, digits=2))|eager⟩")
@@ -1010,58 +1010,58 @@ function demo_thread_retrieval()
         println("    Collapsed: $(sup.collapsed)")
     end
     println()
-    
+
     # ─── Tritwise Fetch Strategy ───
     println("─── Tritwise Fetch Strategy ───")
     println("  T- (LAZY):     Defer fetches, save bandwidth")
     println("  T0 (BALANCED): On-demand with caching")
     println("  T+ (EAGER):    Prefetch aggressively for speed")
     println()
-    
+
     # ─── Thread Graph ───
     println("─── Building Thread Graph ───")
     graph = ThreadGraph()
-    
+
     for thread in threads
         add_eager!(graph, thread)
     end
-    
+
     println("  Total in graph: $(length(graph.threads))")
     println("  Fetched: $(graph.total_fetched)")
     println("  Lazy: $(graph.total_lazy)")
-    
+
     highly_connected = find_highly_connected(graph)
     println("  Highly connected (7+ refs): $(length(highly_connected))")
     println()
-    
-    # ─── Gay-Accelerated Retrieval Simulation ───
-    println("─── Gay-Accelerated Retrieval (Simulation) ───")
-    
+
+    # ─── Joy-Accelerated Retrieval Simulation ───
+    println("─── Joy-Accelerated Retrieval (Simulation) ───")
+
     # Simulate fetcher that returns mock threads
     mock_fetcher = function(id::String)
         seed = fnv1a_hash(id) ⊻ THREAD_SEED
         AmpThread(id, "Mock thread $id", rand(50:200);
                   topics = [:mock, :test])
     end
-    
+
     test_ids = ["T-mock-001", "T-mock-002", "T-mock-003", "T-mock-004"]
-    
+
     println("  Fetching $(length(test_ids)) threads with max_parallel=2...")
     start = time()
-    results = gay_accelerated_retrieval(test_ids, mock_fetcher; max_parallel=2)
+    results = joy_accelerated_retrieval(test_ids, mock_fetcher; max_parallel=2)
     elapsed = (time() - start) * 1000
-    
+
     println("  Fetched: $(length(results)) threads in $(round(elapsed, digits=2))ms")
     println()
-    
+
     # ─── Chromatic Cache ───
     println("─── Chromatic Cache ───")
     cache = ChromaticCache()
-    
+
     for thread in threads
         cache!(cache, thread)
     end
-    
+
     # Test lookups
     test_id = threads[1].id
     result = lookup(cache, test_id)
@@ -1069,7 +1069,7 @@ function demo_thread_retrieval()
     println("  Lookup '$test_id': $(result !== nothing ? "HIT" : "MISS")")
     println("  Cache hits: $(cache.hits), misses: $(cache.misses)")
     println()
-    
+
     # ─── Summary ───
     println("═══════════════════════════════════════════════════════════════════════════")
     println("  SUMMARY")
@@ -1084,7 +1084,7 @@ function demo_thread_retrieval()
     println("  Next: Run find_thread queries to expand the graph")
     println("        with maximum parallelism")
     println("═══════════════════════════════════════════════════════════════════════════")
-    
+
     (threads = threads, graph = graph, analysis = analysis, chains = chains)
 end
 

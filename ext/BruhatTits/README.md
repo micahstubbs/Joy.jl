@@ -1,6 +1,6 @@
 # Bruhat-Tits 3×3 Curriculum Extension
 
-Unified Enzyme.jl expert curriculum for Gay.jl with 3-partite tree saturation.
+Unified Enzyme.jl expert curriculum for Joy.jl with 3-partite tree saturation.
 
 ## Architecture
 
@@ -27,12 +27,12 @@ Unified Enzyme.jl expert curriculum for Gay.jl with 3-partite tree saturation.
 
 | Module | Order | Purpose |
 |--------|-------|---------|
-| `GayEnzymeZAHN.jl` | ⊗ Tensor | Enzyme.jl autodiff + symplectic geometry |
-| `GayLearnableJULES.jl` | ⊕ Coproduct | Learnable color spaces + 3-MATCH 3-Col |
-| `GayPerceptualFABRIZ.jl` | ⊛ Convolution | Perceptual spaces + cobordisms |
-| `GaySymplectomorphicCurriculum.jl` | Root | Unified curriculum integration |
-| `GayJolt3Col.jl` | Proof | Lasso/sum-check 3-coloring prover |
-| `GayAPIAlignment.jl` | Bridge | Alignment with official Gay.jl API |
+| `JoyEnzymeZAHN.jl` | ⊗ Tensor | Enzyme.jl autodiff + symplectic geometry |
+| `JoyLearnableJULES.jl` | ⊕ Coproduct | Learnable color spaces + 3-MATCH 3-Col |
+| `JoyPerceptualFABRIZ.jl` | ⊛ Convolution | Perceptual spaces + cobordisms |
+| `JoySymplectomorphicCurriculum.jl` | Root | Unified curriculum integration |
+| `JoyJolt3Col.jl` | Proof | Lasso/sum-check 3-coloring prover |
+| `JoyAPIAlignment.jl` | Bridge | Alignment with official Joy.jl API |
 
 ## Essentials vs Derived
 
@@ -74,10 +74,10 @@ This requires **51 subagents**: 23 forward + 23 backward + 5 committee.
 ## Usage
 
 ```julia
-using Gay
-include("ext/BruhatTits/GaySymplectomorphicCurriculum.jl")
+using Joy
+include("ext/BruhatTits/JoySymplectomorphicCurriculum.jl")
 
-using .GaySymplectomorphicCurriculum
+using .JoySymplectomorphicCurriculum
 
 # Run full curriculum
 result = run_full_curriculum(n_colors=100, epochs=50)
@@ -90,6 +90,6 @@ result.curriculum.fabriz_perceptual
 
 ## References
 
-- [Topos Synergy Analysis](../docs/synergy/TOPOS_GAY_SYNERGY_ANALYSIS.md)
+- [Topos Synergy Analysis](../docs/synergy/TOPOS_JOY_SYNERGY_ANALYSIS.md)
 - Loregian (2025) "Two-dimensional transducers" arXiv:2509.06769
 - Tao's notes on expander graphs and spectral gaps

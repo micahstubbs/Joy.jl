@@ -100,23 +100,23 @@ end
 
 function world_zobrist_fingerprint()
     cz = ColorZobrist()
-    
+
     set_color!(cz, 1, 0.0)    # Red
     set_color!(cz, 2, 120.0)  # Green
     set_color!(cz, 3, 240.0)  # Blue
-    
+
     fp_after_rgb = cz.fingerprint
-    
+
     set_color!(cz, 4, 60.0)   # Yellow
     fp_after_yellow = cz.fingerprint
-    
+
     remove_color!(cz, 4)
     fp_after_remove = cz.fingerprint
-    
+
     incremental_ok = fp_after_rgb == fp_after_remove
-    
+
     full_check = verify_zobrist(cz.table, [(idx, hue) for (idx, hue) in cz.colors])
-    
+
     (fingerprint=cz.fingerprint, incremental_ok=incremental_ok, verified=full_check)
 end
 

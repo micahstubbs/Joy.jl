@@ -1,6 +1,6 @@
 # Color Spaces
 
-Gay.jl supports multiple wide-gamut color spaces for accurate color representation across different display technologies.
+Joy.jl supports multiple wide-gamut color spaces for accurate color representation across different display technologies.
 
 ## Types
 
@@ -49,7 +49,7 @@ clamp_to_gamut
 ## Example
 
 ```julia
-using Gay
+using Joy
 
 # Check if color is within sRGB gamut
 c = RGB(1.2, 0.5, 0.3)  # Out of sRGB

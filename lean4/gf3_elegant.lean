@@ -18,9 +18,9 @@ example : (2 : ZMod 3) + 2 = 1 := by decide
 
 def godel_trit : ZMod 3 := 1
 def evolving_trit : ZMod 3 := 2
-def gay_trit : ZMod 3 := 0
+def joy_trit : ZMod 3 := 0
 
-theorem triad_balanced : godel_trit + evolving_trit + gay_trit = 0 := by decide
+theorem triad_balanced : godel_trit + evolving_trit + joy_trit = 0 := by decide
 theorem triad_perm_123 : (1 : ZMod 3) + 2 + 0 = 0 := by decide
 theorem triad_perm_231 : (2 : ZMod 3) + 0 + 1 = 0 := by decide
 theorem triad_perm_312 : (0 : ZMod 3) + 1 + 2 = 0 := by decide
@@ -89,5 +89,5 @@ theorem neg_balanced (a b c : ZMod 3) (h : a + b + c = 0) :
   - `neg_balanced` is just negation distributing over sum
   - `interleave_balanced` is just 0 + 0 = 0
 
-  The entire Gay Gödel Machine is a corollary of CommRing (ZMod 3).
+  The entire Joy Gödel Machine is a corollary of CommRing (ZMod 3).
 -/

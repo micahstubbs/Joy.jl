@@ -168,7 +168,7 @@ function setup_reader!()
         op = Symbol("prop_$(sym)")
         [:call, op, args...]
     end)
-    
+
     # c: prefix for constraint propagators
     LispSyntax.assign_reader_dispatch(:c, (sym, args...) -> begin
         op = Symbol("constraint_$(sym)")
@@ -188,10 +188,10 @@ Evaluate propagator DSL expressions.
 macro prop_str(str)
     # Parse with LispSyntax
     sexpr = LispSyntax.desx(LispSyntax.read(str))
-    
+
     # Transform to propagator calls
     transformed = transform_prop_sexpr(sexpr)
-    
+
     # Generate Julia code
     code = LispSyntax.codegen(transformed)
     esc(code)
@@ -201,14 +201,14 @@ function transform_prop_sexpr(s)
     if !isa(s, Array) || isempty(s)
         return s
     end
-    
+
     head = s[1]
-    
+
     if head == Symbol("define-cell")
         name = s[2]
         initial = length(s) > 2 ? s[3] : nothing
         return [:call, :define_cell, QuoteNode(name), initial]
-    
+
     elseif head == Symbol("let-cells")
         # (let-cells (x y z) body...)
         # → (do (define-cell x) (define-cell y) (define-cell z) body...)
@@ -216,37 +216,37 @@ function transform_prop_sexpr(s)
         body = s[3:end]
         defs = [[:call, :define_cell, QuoteNode(b)] for b in bindings]
         return [:do, defs..., map(transform_prop_sexpr, body)...]
-    
+
     elseif head == :content
         return [:call, :cell_value, QuoteNode(s[2])]
-    
+
     elseif head == :tell
         return [:call, :tell_cell, QuoteNode(s[2]), transform_prop_sexpr(s[3])]
-    
+
     elseif head == Symbol("p:+")
         return [:call, :prop_add, QuoteNode.(s[2:4])...]
-    
+
     elseif head == Symbol("p:*")
         return [:call, :prop_mul, QuoteNode.(s[2:4])...]
-    
+
     elseif head == Symbol("c:+")
         return [:call, :constraint_add, QuoteNode.(s[2:4])...]
-    
+
     elseif head == Symbol("c:*")
         return [:call, :constraint_mul, QuoteNode.(s[2:4])...]
-    
+
     elseif head == Symbol("p:amb")
         cell = s[2]
         values = s[3:end]
         return [:call, :prop_amb, QuoteNode(cell), values...]
-    
+
     elseif head == :run
         return [:call, :run!]
-    
+
     elseif head == :reset
         seed = length(s) > 1 ? s[2] : 0x6761795f636f6c6f
         return [:call, :reset_env!, seed]
-    
+
     else
         # Recursively transform
         return map(transform_prop_sexpr, s)
@@ -260,7 +260,7 @@ end
 function init_propagator_repl!()
     # Initialize environment
     reset_env!()
-    
+
     # Create REPL mode using ReplMaker pattern
     println("Propagator REPL initialized. Use prop\"...\" macro or:")
     println("  (define-cell x)")
@@ -281,30 +281,30 @@ Recreate the Vega parallax example from SDF §7.1.
 """
 function stellar_distance_example()
     reset_env!()
-    
+
     # Define cells
     define_cell(:vega_parallax)
     define_cell(:vega_distance)
     define_cell(:t)
     define_cell(:AU, 4.848136811095e-6)  # AU in parsecs
-    
+
     # Build constraint network: tan(parallax) × distance = AU
     # Simplified: t × distance = AU where t = tan(parallax)
     constraint_mul(:t, :vega_distance, :AU)
-    
+
     # Add Struve's 1837 measurement: 0.125" ± 0.05"
     # Convert arcseconds to radians: 1" = 4.848e-6 rad
     struve_parallax = (0.075 * 4.848e-6, 0.175 * 4.848e-6)  # interval
-    
+
     tell_cell(:vega_parallax, struve_parallax)
     # Propagate tan (simplified - just use the value directly for now)
     tell_cell(:t, (tan(struve_parallax[1]), tan(struve_parallax[2])))
-    
+
     run!()
-    
+
     distance = cell_value(:vega_distance)
     println("Vega distance from Struve measurement: $distance parsecs")
-    
+
     get_env()
 end
 
@@ -319,9 +319,9 @@ Find Pythagorean triples using amb, from SDF §7.5.
 """
 function pythagorean_example()
     reset_env!()
-    
+
     possibilities = 1:10
-    
+
     # Create cells
     define_cell(:x)
     define_cell(:y)
@@ -329,26 +329,26 @@ function pythagorean_example()
     define_cell(:x2)
     define_cell(:y2)
     define_cell(:z2)
-    
+
     # Add amb choices
     prop_amb(:x, possibilities...)
     prop_amb(:y, possibilities...)
     prop_amb(:z, possibilities...)
-    
+
     # x² + y² = z²
     prop_mul(:x, :x, :x2)
     prop_mul(:y, :y, :y2)
     prop_mul(:z, :z, :z2)
     constraint_add(:x2, :y2, :z2)
-    
+
     run!()
-    
+
     x = cell_value(:x)
     y = cell_value(:y)
     z = cell_value(:z)
-    
+
     println("Pythagorean triple: ($x, $y, $z)")
-    
+
     get_env()
 end
 
@@ -363,10 +363,10 @@ Quartic double-well potential: V(x) = αx⁴ - βx² + γ
 """
 function quartic_well_example(; mass=1.0, α=1.0, β=2.0, γ=0.0)
     reset_env!()
-    
+
     # Cells for Lagrangian mechanics
     define_cell(:x)         # position
-    define_cell(:v)         # velocity  
+    define_cell(:v)         # velocity
     define_cell(:T)         # kinetic energy
     define_cell(:V)         # potential energy
     define_cell(:L)         # Lagrangian
@@ -374,41 +374,41 @@ function quartic_well_example(; mass=1.0, α=1.0, β=2.0, γ=0.0)
     define_cell(:x4)        # x⁴
     define_cell(:v2)        # v²
     define_cell(:half_m, mass / 2)   # m/2
-    
+
     # T = ½mv² (kinetic energy)
-    # v² 
+    # v²
     constraint_mul(:v, :v, :v2)
     # T = (m/2) × v²
     constraint_mul(:half_m, :v2, :T)
-    
+
     # V = αx⁴ - βx² + γ (potential energy)
     # Need intermediate cells
     define_cell(:αx4)
     define_cell(:βx2)
     define_cell(:V_partial)
-    
+
     define_cell(:α, α)
     define_cell(:β, β)
     define_cell(:γ, γ)
-    
+
     # x² and x⁴
     constraint_mul(:x, :x, :x2)
     constraint_mul(:x2, :x2, :x4)
-    
+
     # αx⁴
     constraint_mul(:α, :x4, :αx4)
-    # βx²  
+    # βx²
     constraint_mul(:β, :x2, :βx2)
-    
+
     # L = T - V
     # This requires subtraction constraint
     # For now, leave as exercise
-    
+
     println("Quartic well network constructed")
     println("Set position: tell_cell(:x, value)")
     println("Set velocity: tell_cell(:v, value)")
     println("Run: run!()")
-    
+
     get_env()
 end
 

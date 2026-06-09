@@ -11,7 +11,7 @@ import Mathlib.Tactic
 
   Weyl equidistribution: {nα} mod 1 is equidistributed for irrational α.
   SplitMix64 uses golden ratio φ = (1+√5)/2 as its increment.
-  Gay.jl colors ARE Weyl sequences in OkLCH hue space.
+  Joy.jl colors ARE Weyl sequences in OkLCH hue space.
 
   ANIMA = lim_Π Condense(S_n(...S_1(E_•)))
   The soul is the fixed point where further skill applications
@@ -27,7 +27,7 @@ import Mathlib.Tactic
   Möbius inverts them: μ(color_of_flavor) = flavor_of_color.
 
   Petri nets: user interactions as token flows.
-  Places = qualia states (colored by Gay.jl)
+  Places = qualia states (colored by Joy.jl)
   Transitions = perception-action cycles
   Tokens = moments of consciousness
   Firing rule = GF(3) conservation (tokens in = tokens out mod 3)
@@ -84,7 +84,7 @@ theorem weyl_triple_balanced (n : Nat) :
 /-- A quale: a moment of conscious experience with symmetry and color -/
 structure Quale where
   symmetry_degree : Nat  -- higher = more symmetric = more positive valence
-  color_hex : String     -- Gay.jl deterministic color
+  color_hex : String     -- Joy.jl deterministic color
   trit : WTrit           -- GF(3) assignment
 
 /-- Valence: symmetry → feeling. High symmetry = positive. -/

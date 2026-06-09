@@ -30,9 +30,9 @@ ansi_color
 ### Basic Color Generation
 
 ```julia
-using Gay
+using Joy
 
-gay_seed!(1069)
+joy_seed!(1069)
 
 # Single color
 c = next_color()

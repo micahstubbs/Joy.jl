@@ -32,7 +32,7 @@ add_edge!(g, 1, 6)  # Make path a loop
 - SimpleWeightedGraphs.jl - weighted graphs
 - GraphIO.jl - file formats
 
-## Gay.jl Extension Target: GayGraphsExt (#41)
+## Joy.jl Extension Target: JoyGraphsExt (#41)
 
 ### Key Types to Color
 - `SimpleGraph`, `SimpleDiGraph`
@@ -52,6 +52,6 @@ add_edge!(g, 1, 6)  # Make path a loop
 - XOR fingerprint over all edges for isomorphism hints
 
 ### Related Extensions
-- #42 GayMetaGraphsExt - metadata coloring
-- #43 GayMultilayerExt - layer-wise colors
-- #44 GayNetworkLayoutExt - position-based coloring
+- #42 JoyMetaGraphsExt - metadata coloring
+- #43 JoyMultilayerExt - layer-wise colors
+- #44 JoyNetworkLayoutExt - position-based coloring

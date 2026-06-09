@@ -2,11 +2,11 @@
 
 ## Installation
 
-Gay.jl is not yet in the Julia General registry. Install directly from GitHub:
+Joy.jl is not yet in the Julia General registry. Install directly from GitHub:
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/bmorphism/Gay.jl")
+Pkg.add(url="https://github.com/micahstubbs/Joy.jl")
 ```
 
 ## Basic Usage
@@ -14,7 +14,7 @@ Pkg.add(url="https://github.com/bmorphism/Gay.jl")
 ### Import the Package
 
 ```julia
-using Gay
+using Joy
 ```
 
 ### Generate Your First Colors
@@ -24,14 +24,14 @@ using Gay
 c = random_color()
 
 # Deterministic color (reproducible)
-gay_seed!(42)
+joy_seed!(42)
 c = next_color()
 ```
 
 ### Create Palettes
 
 ```julia
-gay_seed!(1337)
+joy_seed!(1337)
 
 # 6 visually distinct colors
 palette = next_palette(6)
@@ -46,22 +46,22 @@ show_colors(transgender())
 show_colors(bisexual())
 ```
 
-## The Gay REPL
+## The Joy REPL
 
-Gay.jl includes a custom REPL mode with Lisp syntax:
+Joy.jl includes a custom REPL mode with Lisp syntax:
 
 ```julia
-using Gay
-init_gay_repl()
+using Joy
+init_joy_repl()
 ```
 
-Press `` ` `` (backtick) to enter Gay mode:
+Press `` ` `` (backtick) to enter Joy mode:
 
 ```lisp
-gay> (gay-next)           ; Next deterministic color
-gay> (gay-palette 6)      ; 6-color palette
-gay> (pride :rainbow)     ; Rainbow flag
-gay> (gay-seed 42)        ; Set seed
+joy> (joy-next)           ; Next deterministic color
+joy> (joy-palette 6)      ; 6-color palette
+joy> (pride :rainbow)     ; Rainbow flag
+joy> (joy-seed 42)        ; Set seed
 ```
 
 Press backspace on empty line to return to Julia mode.
@@ -71,11 +71,11 @@ Press backspace on empty line to return to Julia mode.
 The seed determines the entire color sequence:
 
 ```julia
-gay_seed!(42)
+joy_seed!(42)
 c1 = next_color()  # Color #1 for seed 42
 c2 = next_color()  # Color #2 for seed 42
 
-gay_seed!(42)      # Reset to same seed
+joy_seed!(42)      # Reset to same seed
 @assert next_color() == c1  # Same sequence!
 @assert next_color() == c2
 ```
@@ -83,10 +83,10 @@ gay_seed!(42)      # Reset to same seed
 Different seeds produce different sequences:
 
 ```julia
-gay_seed!(42)
+joy_seed!(42)
 a = next_color()
 
-gay_seed!(1337)
+joy_seed!(1337)
 b = next_color()
 
 @assert a != b  # Different seeds → different colors
@@ -94,13 +94,13 @@ b = next_color()
 
 ## Color Spaces
 
-Gay.jl supports multiple color spaces:
+Joy.jl supports multiple color spaces:
 
 ```julia
 # Set global color space
-gay_space(:srgb)     # Standard (default)
-gay_space(:p3)       # Display P3
-gay_space(:rec2020)  # Rec.2020
+joy_space(:srgb)     # Standard (default)
+joy_space(:p3)       # Display P3
+joy_space(:rec2020)  # Rec.2020
 
 # Or specify per-call
 next_color(SRGB())

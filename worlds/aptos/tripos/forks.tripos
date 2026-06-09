@@ -24,7 +24,7 @@ urls = [
     "https://github.com/aptos-labs/groth16"
 ]
 updated = ["2025-12-11", "2025-12-10", "2025-12-02"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 27)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 27)"
 upstream = [
     "https://github.com/coinbase/x402",
     "https://github.com/coinbase/x402-rs",
@@ -45,7 +45,7 @@ urls = [
     "https://github.com/aptos-labs/lru-rs"
 ]
 updated = ["2025-10-28", "2025-10-17", "2025-09-09"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 28)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 28)"
 descriptions = [
     "WHIR 🌪️: Reed–Solomon Proximity Testing with Super-Fast Verification",
     "DudeCT constant-time function tester",
@@ -61,7 +61,7 @@ urls = [
     "https://github.com/aptos-labs/firebase-token"
 ]
 updated = ["2025-07-17", "2025-07-17", "2025-06-18"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 29)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 29)"
 descriptions = [
     "Type-safe database access for Rust",
     "A framework for building typesafe web backends in Rust",
@@ -77,7 +77,7 @@ urls = [
     "https://github.com/aptos-labs/pyroscope-rs"
 ]
 updated = ["2025-06-10", "2025-05-27", "2025-04-10"]
-seed_formula = "splitmix64(GAY_SEED ⊕ hash(name) ⊕ 30)"
+seed_formula = "splitmix64(JOY_SEED ⊕ hash(name) ⊕ 30)"
 descriptions = [
     "MPC suite of tools for zkSNARK Phase 2 Trusted Setup ceremonies",
     "GitHub Action to set up Docker Buildx",

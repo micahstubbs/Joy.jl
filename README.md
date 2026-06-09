@@ -1,10 +1,10 @@
-# Gay.jl ◈
+# Joy.jl ◈
 
 Wide-gamut color sampling with **splittable determinism** — reproducible colors via [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl), inspired by [Pigeons.jl](https://pigeons.run)'s Strong Parallelism Invariance (SPI) pattern.
 
-## Where Gay.jl stands in the color discipline
+## Where Joy.jl stands in the color discipline
 
-Most foundational Lisp / category-theory / mathematics textbooks treat color as *post-hoc* — a rendering convention, not a semantic primitive. Gay.jl deliberately occupies the small remaining camp where **color carries information**: GF(3) trits, chirality invariants, and deterministic palettes that are part of the computation, not its decoration. The classification below maps the precedent literature; Gay.jl lands in **Camp C** alongside the 2023 aperiodic-monotile work, where color is *forced by an invariant* and therefore semantic.
+Most foundational Lisp / category-theory / mathematics textbooks treat color as *post-hoc* — a rendering convention, not a semantic primitive. Joy.jl deliberately occupies the small remaining camp where **color carries information**: GF(3) trits, chirality invariants, and deterministic palettes that are part of the computation, not its decoration. The classification below maps the precedent literature; Joy.jl lands in **Camp C** alongside the 2023 aperiodic-monotile work, where color is *forced by an invariant* and therefore semantic.
 
 | Book | What it does with color | Pressure exerted | Camp |
 |---|---|---|---|
@@ -20,21 +20,21 @@ Most foundational Lisp / category-theory / mathematics textbooks treat color as 
 | **Bird & de Moor** (*Algebra of Programming*) | Color for banana `⦇⦈` vs. lens `⦃⦄` vs. envelope `⟦⟧` brackets. | Color disambiguates same-shape constructors. | B |
 | **Mac Lane** (*Categories for the Working Mathematician*) | Strict black-and-white. The chase is the proof. | Color is bourgeois ornament. | A++ |
 | **Spectre / monotile literature** (Smith et al. 2023) | Chirality labels — necessarily 2-colored even when the prototile is one tile. | Color is forced by the chirality invariant; conservation makes it semantic. | C |
-| **Gay.jl** (this library) | GF(3) trit ∈ {−1, 0, +1} with `Σ ≡ 0 mod 3` audit; SplitMix64-deterministic palettes; chirality-preserving rotations. | Color is the algebra. Conservation makes it the computation. | **C** |
+| **Joy.jl** (this library) | GF(3) trit ∈ {−1, 0, +1} with `Σ ≡ 0 mod 3` audit; SplitMix64-deterministic palettes; chirality-preserving rotations. | Color is the algebra. Conservation makes it the computation. | **C** |
 
-**Camp legend** — A: color post-hoc, never semantic. A′: color is renderer-only, not language. A++: color is ornament, refuse it. B: color disambiguates structure. **C: color is forced by an invariant and therefore semantic.** Gay.jl is unapologetically in C; everything else in this library follows from there.
+**Camp legend** — A: color post-hoc, never semantic. A′: color is renderer-only, not language. A++: color is ornament, refuse it. B: color disambiguates structure. **C: color is forced by an invariant and therefore semantic.** Joy.jl is unapologetically in C; everything else in this library follows from there.
 
 ## Release Notes
 
 ### v0.4.0 (2025-01-16) — Canonical Seed Alignment
 
-**Breaking Change:** `GAY_SEED` is now a constant `1069` (was runtime-computed).
+**Breaking Change:** `JOY_SEED` is now a constant `1069` (was runtime-computed).
 
-This release aligns Gay.jl with the [Gay MCP Server](https://github.com/bmorphism/gay-mcp), ensuring identical colors across all implementations.
+This release aligns Joy.jl with the [Joy MCP Server](https://github.com/bmorphism/joy-mcp), ensuring identical colors across all implementations.
 
 | Change | Before | After |
 |--------|--------|-------|
-| `GAY_SEED` | `parallel_fork_seed(0)` (runtime) | `UInt64(1069)` (constant) |
+| `JOY_SEED` | `parallel_fork_seed(0)` (runtime) | `UInt64(1069)` (constant) |
 | Genesis colors | Variable | Fixed: `#E67F86`, `#D06546`, `#1316BB` |
 
 **New exports:**
@@ -43,23 +43,23 @@ This release aligns Gay.jl with the [Gay MCP Server](https://github.com/bmorphis
 
 **Why 1069?**
 - Memorable: 4 digits vs 19-digit legacy seed
-- Hex: `0x42D` = "42" (the answer) + "D" (dimension)  
+- Hex: `0x42D` = "42" (the answer) + "D" (dimension)
 - GF(3) balanced: First triad `+1, 0, -1` sums to 0
 
 ---
 
 ## MCP Server Integration
 
-Gay.jl colors are available via the **Gay MCP Server** for Claude Code and Codex CLI.
+Joy.jl colors are available via the **Joy MCP Server** for Claude Code and Codex CLI.
 
 ### Setup
 
 ```bash
 # Claude Code
-claude mcp add gay -- npx -y gay-mcp
+claude mcp add joy -- npx -y joy-mcp
 
 # Codex CLI
-codex mcp add gay -- npx -y gay-mcp
+codex mcp add joy -- npx -y joy-mcp
 ```
 
 That's it. One line.
@@ -68,7 +68,7 @@ That's it. One line.
 
 | Tool | Description |
 |------|-------------|
-| `gay_seed` | Set the global RNG seed |
+| `joy_seed` | Set the global RNG seed |
 | `color_at` | Get deterministic color at index |
 | `palette` | Generate N colors from index |
 | `next_color` | Advance stream, return color |
@@ -81,10 +81,10 @@ That's it. One line.
 ### Verify MCP ↔ Julia Alignment
 
 ```julia
-using Gay
+using Joy
 
 # These should match MCP server output for seed=1069
-@assert GAY_SEED == 1069
+@assert JOY_SEED == 1069
 @assert verify_genesis_chain()  # Compares against GENESIS_COLORS
 ```
 
@@ -97,37 +97,37 @@ color_at(index=3, seed=1069)  # → #1316BB
 
 ---
 
-[![CI](https://github.com/bmorphism/Gay.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/bmorphism/Gay.jl/actions/workflows/CI.yml)
-[![Documentation](https://github.com/bmorphism/Gay.jl/actions/workflows/Documentation.yml/badge.svg)](https://bmorphism.github.io/Gay.jl/)
+[![CI](https://github.com/micahstubbs/Joy.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/micahstubbs/Joy.jl/actions/workflows/CI.yml)
+[![Documentation](https://github.com/micahstubbs/Joy.jl/actions/workflows/Documentation.yml/badge.svg)](https://micahstubbs.github.io/Joy.jl/)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 
 ```
-       🌌 Nice Black Hole (gay_seed!(69)) 🌌
+       🌌 Nice Black Hole (joy_seed!(69)) 🌌
 
-              ░░░░▒▒▒▓▓▓▓▓▓▒▒▒░░░░              
-          ░░▒▒▓▓████████████████▓▓▒▒░░          
-        ░▒▓█████████▓▓▒▒▒▒▓▓█████████▓▒░        
-      ░▒████████▓▒░░        ░░▒▓████████▒░      
-    ░▒███████▓░░    ░░▒▒▒▒░░    ░░▓███████▒░    
-   ░▓██████▓░     ░▒▓██████▓▒░     ░▓██████▓░   
-  ░▓█████▓░      ▒████████████▒      ░▓█████▓░  
-  ▒█████▓      ░▓██████████████▓░      ▓█████▒  
- ░██████░      ▓████████████████▓      ░██████░ 
- ▒█████▓      ▓██████████████████▓      ▓█████▒ 
- ▓█████▒     ░████████████████████░     ▒█████▓ 
- ██████░     ▓████████████████████▓     ░██████ 
- ██████░     ████████████████████▓▓     ░██████ 
- ▓█████▒     ░███████████████████░      ▒█████▓ 
- ▒█████▓      ▓████████████████▓░      ▓█████▒  
- ░██████░      ▓██████████████▓       ░██████░  
-  ▒█████▓       ░▓████████████░      ▓█████▒   
-  ░▓█████▓░       ░▒▓██████▒░      ░▓█████▓░   
-   ░▓██████▓░        ░░░░░░      ░▓██████▓░    
-    ░▒███████▓░░              ░░▓███████▒░     
-      ░▒████████▓▒░░      ░░▒▓████████▒░       
-        ░▒▓█████████▓▓▓▓▓▓█████████▓▒░         
-          ░░▒▒▓▓████████████████▓▒▒░░          
-              ░░░░▒▒▒▓▓▓▓▓▓▒▒▒░░░░              
+              ░░░░▒▒▒▓▓▓▓▓▓▒▒▒░░░░
+          ░░▒▒▓▓████████████████▓▓▒▒░░
+        ░▒▓█████████▓▓▒▒▒▒▓▓█████████▓▒░
+      ░▒████████▓▒░░        ░░▒▓████████▒░
+    ░▒███████▓░░    ░░▒▒▒▒░░    ░░▓███████▒░
+   ░▓██████▓░     ░▒▓██████▓▒░     ░▓██████▓░
+  ░▓█████▓░      ▒████████████▒      ░▓█████▓░
+  ▒█████▓      ░▓██████████████▓░      ▓█████▒
+ ░██████░      ▓████████████████▓      ░██████░
+ ▒█████▓      ▓██████████████████▓      ▓█████▒
+ ▓█████▒     ░████████████████████░     ▒█████▓
+ ██████░     ▓████████████████████▓     ░██████
+ ██████░     ████████████████████▓▓     ░██████
+ ▓█████▒     ░███████████████████░      ▒█████▓
+ ▒█████▓      ▓████████████████▓░      ▓█████▒
+ ░██████░      ▓██████████████▓       ░██████░
+  ▒█████▓       ░▓████████████░      ▓█████▒
+  ░▓█████▓░       ░▒▓██████▒░      ░▓█████▓░
+   ░▓██████▓░        ░░░░░░      ░▓██████▓░
+    ░▒███████▓░░              ░░▓███████▒░
+      ░▒████████▓▒░░      ░░▒▓████████▒░
+        ░▒▓█████████▓▓▓▓▓▓█████████▓▒░
+          ░░▒▒▓▓████████████████▓▒▒░░
+              ░░░░▒▒▒▓▓▓▓▓▓▒▒▒░░░░
 
   (ring 0.69 0.169) + (gaussian 0.42) + (ring 1.069 0.269)
    ^^^^^^^           ^^^^^^^^^^^^^^    ^^^^^^^^^^^^^^^^
@@ -138,7 +138,7 @@ color_at(index=3, seed=1069)  # → #1316BB
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/bmorphism/Gay.jl")
+Pkg.add(url="https://github.com/micahstubbs/Joy.jl")
 ```
 
 ## Features
@@ -153,13 +153,13 @@ Pkg.add(url="https://github.com/bmorphism/Gay.jl")
 Same seed = same colors, always — regardless of execution order:
 
 ```julia
-using Gay
+using Joy
 
-gay_seed!(42)
+joy_seed!(42)
 c1 = next_color()        # First color
 c2 = next_color()        # Second color
 
-gay_seed!(42)            # Reset
+joy_seed!(42)            # Reset
 c1 == next_color()       # true — deterministic!
 ```
 
@@ -189,10 +189,10 @@ rainbow(Rec2020())       # Wide-gamut rainbow
 Colored S-expressions for VLBI sky model composition, inspired by [Comrade.jl](https://github.com/ptiede/Comrade.jl):
 
 ```julia
-using Gay
+using Joy
 
 # Primitives get deterministic colors from SplittableRandoms
-gay_seed!(2017)
+joy_seed!(2017)
 ring = comrade_ring(1.0, 0.3)      # → (ring 1.0 0.3)  ← colored parens!
 gauss = comrade_gaussian(0.5)      # → (gaussian 0.5 0.5)
 model = sky_add(ring, gauss)       # → (ring) + (gaussian)
@@ -207,16 +207,16 @@ Colored S-Expression (parentheses colored by component):
 (ring 1.0 0.3) + (gaussian 0.5 0.5)
 
 Intensity Map:
-        ████████████        
-      ████████████████      
-    ██████    ████    ██████    
-   █████        ██        █████   
-  ████          ██          ████  
-  ████          ██          ████  
-   █████        ██        █████   
-    ██████    ████    ██████    
-      ████████████████      
-        ████████████        
+        ████████████
+      ████████████████
+    ██████    ████    ██████
+   █████        ██        █████
+  ████          ██          ████
+  ████          ██          ████
+   █████        ██        █████
+    ██████    ████    ██████
+      ████████████████
+        ████████████
 ```
 
 ### Model Types
@@ -247,7 +247,7 @@ julia --threads=auto scripts/generate_gallery.jl
 #1 [rings] seed=51749 (4 rings)
    (ring 0.63 0.23) + (ring 0.91 0.18) + (ring 1.22 0.11) + (ring 1.52 0.29)
 
-#2 [rings] seed=73597 (4 rings)  
+#2 [rings] seed=73597 (4 rings)
    (ring 0.73 0.23) + (ring 0.99 0.14) + (ring 1.25 0.23) + (ring 1.56 0.12)
 
 #3 [rings] seed=57547 (4 rings)
@@ -276,10 +276,10 @@ pi_palette(0, 16)  # First 16 π-derived colors
 render_pi_spiral(seed=314159, colorspace=Rec2020())
 ```
 
-**Shared properties with Gay.jl:**
+**Shared properties with Joy.jl:**
 ```
 ◆ Same seed always produces same colors
-◆ Parallel execution is reproducible  
+◆ Parallel execution is reproducible
 ◆ Random access by index is efficient
 ```
 
@@ -300,13 +300,13 @@ Generates deterministic false-color visualizations of black hole accretion disks
 
 ## How It Works
 
-Gay.jl uses **splittable random streams** from [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl):
+Joy.jl uses **splittable random streams** from [SplittableRandoms.jl](https://github.com/Julia-Tempering/SplittableRandoms.jl):
 
 ```julia
 # Each color operation splits the RNG
-gay_seed!(seed)
-rng1 = gay_split()  # Independent stream 1
-rng2 = gay_split()  # Independent stream 2
+joy_seed!(seed)
+rng1 = joy_split()  # Independent stream 1
+rng2 = joy_split()  # Independent stream 2
 # Same seed → same splits → same colors
 ```
 
@@ -333,9 +333,9 @@ The **Strong Parallelism Invariance** property ensures identical results regardl
 - `palette_at(index, n, cs)` — palette at index
 
 ### RNG Control
-- `gay_seed!(seed)` — reset global RNG
-- `gay_split()` — get independent RNG stream
-- `GayRNG(seed)` — create new RNG instance
+- `joy_seed!(seed)` — reset global RNG
+- `joy_split()` — get independent RNG stream
+- `JoyRNG(seed)` — create new RNG instance
 
 ### Color Spaces
 - `SRGB()` — standard RGB
@@ -363,14 +363,14 @@ The **Strong Parallelism Invariance** property ensures identical results regardl
 - `verify_spi(n, seed; gpu_backend)` — full verification suite
 - `gpu_fingerprint(n, seed)` — generate + fingerprint on GPU
 
-## GayInvaders: Terminal Game Demo
+## JoyInvaders: Terminal Game Demo
 
 Full interactive Space Invaders with deterministic color palettes, inspired by [Lilith Hafner's JuliaCon talk](https://www.youtube.com/watch?v=PgqrHm-wL1w):
 
 ```julia
-using Gay
-include(joinpath(pkgdir(Gay), "examples", "spaceinvaders_colors.jl"))
-GayInvaders.main(seed=42)  # Same seed = same colors!
+using Joy
+include(joinpath(pkgdir(Joy), "examples", "spaceinvaders_colors.jl"))
+JoyInvaders.main(seed=42)  # Same seed = same colors!
 ```
 
 **Features:**
@@ -384,10 +384,10 @@ GayInvaders.main(seed=42)  # Same seed = same colors!
 
 ## Parallel Color Determinism
 
-Gay.jl provides **Strong Parallelism Invariance** — colors are identical whether generated sequentially or in parallel:
+Joy.jl provides **Strong Parallelism Invariance** — colors are identical whether generated sequentially or in parallel:
 
 ```julia
-using Gay, OhMyThreads
+using Joy, OhMyThreads
 
 seed = 42
 sequential = [color_at(i; seed=seed) for i in 1:100]
@@ -401,7 +401,7 @@ sequential == parallel  # true — always!
 Using [KernelAbstractions.jl](https://github.com/JuliaGPU/KernelAbstractions.jl) SPMD kernels:
 
 ```julia
-using Gay
+using Joy
 
 # Generate 1 billion colors in 0.13 seconds
 ka_benchmark()
@@ -451,7 +451,7 @@ This is critical for:
 How do you *prove* that 100 million colors are identical across CPU and GPU? **XOR fingerprinting** — reduce all color bits to a single 32-bit hash:
 
 ```julia
-using Gay, Metal
+using Joy, Metal
 
 # Generate 100M colors on Metal GPU
 colors = ka_colors(100_000_000, 42)
@@ -482,7 +482,7 @@ The `gpu_fingerprint` function generates and fingerprints colors entirely on GPU
 ### Full SPI Verification Suite
 
 ```julia
-using Gay, Metal
+using Joy, Metal
 
 # Verify CPU sequential == CPU parallel == Metal GPU
 verify_spi(10_000_000, 42; gpu_backend=MetalBackend())
@@ -532,7 +532,7 @@ The promise of splittable determinism is that **same seed → same colors, alway
 
 A single bit flip in any of the 300 million floats (100M × RGB) changes the fingerprint. If `0x38b8b8ad` matches across CPU and GPU, **every color is identical**.
 
-This is how Gay.jl guarantees that the 1069 parallel-generated sky models in the gallery are reproducible — verified at GPU speed.
+This is how Joy.jl guarantees that the 1069 parallel-generated sky models in the gallery are reproducible — verified at GPU speed.
 
 ## Dependencies
 

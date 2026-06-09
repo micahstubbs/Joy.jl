@@ -20,7 +20,7 @@ In the brass factory: the spectre is the phase diagram's shadow.
 Color is spectral. The rainbow IS the spectre of light.
 """
 
-using Gay
+using Joy
 using Colors: RGB
 using LinearAlgebra
 using Printf
@@ -32,7 +32,7 @@ using Printf
 """
 The Fokker-Planck operator L acting on density ρ:
     Lρ = -∇·(μρ) + D∇²ρ
-    
+
 Discretized on a grid, L becomes a matrix.
 Its eigenvalues are the spectre.
 """
@@ -46,29 +46,29 @@ end
 function discretize_fp(μ::Function, D::Float64, x::Vector{Float64})
     n = length(x)
     dx = x[2] - x[1]
-    
+
     L = zeros(n, n)
-    
+
     for i in 2:n-1
         μ_i = μ(x[i])
-        
+
         # Drift term: -∂/∂x(μρ) ≈ -μ∂ρ/∂x - ρ∂μ/∂x
         # Central difference for ∂ρ/∂x
         L[i, i-1] += μ_i / (2*dx)
         L[i, i+1] -= μ_i / (2*dx)
-        
+
         # Diffusion term: D∂²ρ/∂x²
         L[i, i-1] += D / dx^2
         L[i, i]   -= 2*D / dx^2
         L[i, i+1] += D / dx^2
     end
-    
+
     # Boundary conditions (reflecting)
     L[1, 1] = L[2, 2]
     L[1, 2] = L[2, 3]
     L[n, n] = L[n-1, n-1]
     L[n, n-1] = L[n-1, n-2]
-    
+
     return FPOperator(L, x, μ, D)
 end
 
@@ -78,13 +78,13 @@ Compute the spectre: eigenvalues and eigenfunctions.
 function compute_spectre(fp::FPOperator; n_modes::Int=10)
     # Eigendecomposition
     F = eigen(fp.L)
-    
+
     # Sort by eigenvalue (largest first, since L has negative eigenvalues)
     perm = sortperm(real.(F.values), rev=true)
-    
+
     λ = real.(F.values[perm][1:min(n_modes, length(perm))])
     φ = real.(F.vectors[:, perm][:, 1:min(n_modes, length(perm))])
-    
+
     # Normalize eigenfunctions
     dx = fp.x[2] - fp.x[1]
     for j in axes(φ, 2)
@@ -93,7 +93,7 @@ function compute_spectre(fp::FPOperator; n_modes::Int=10)
             φ[:, j] ./= norm_j
         end
     end
-    
+
     return λ, φ
 end
 
@@ -119,12 +119,12 @@ Uses the rainbow spectrum — because the spectre IS color.
 function mode_color(n::Int, total::Int; seed::Integer=42)
     # Spectral colors: red → orange → yellow → green → cyan → blue → violet
     hue = (n - 1) / max(total - 1, 1) * 270  # 0° (red) to 270° (violet)
-    
+
     # HSL to RGB
     h = hue / 60
     c = 0.8  # Saturation
     x = c * (1 - abs(mod(h, 2) - 1))
-    
+
     if h < 1
         r, g, b = c, x, 0.0
     elseif h < 2
@@ -138,15 +138,15 @@ function mode_color(n::Int, total::Int; seed::Integer=42)
     else
         r, g, b = c, 0.0, x
     end
-    
+
     return RGB(r + 0.2, g + 0.2, b + 0.2)
 end
 
 function render_spectre_title()
-    gay_seed!(666)
-    
+    joy_seed!(666)
+
     println()
-    
+
     # Ghostly title with fading colors
     title = "S P E C T R E"
     print("  ")
@@ -163,30 +163,30 @@ function render_spectre_title()
 end
 
 function render_eigenvalues(λ::Vector{Float64}; seed::Integer=42)
-    gay_seed!(seed)
+    joy_seed!(seed)
     n = length(λ)
-    
+
     println("  $(BOLD)Eigenvalue Spectrum$(R)  $(DIM)(the spectre's bones)$(R)")
     println("  ════════════════════════════════════════════════════")
     println()
-    
+
     # Find scale
     λ_max = maximum(abs.(λ))
-    
+
     for (i, λ_i) in enumerate(λ)
         c = mode_color(i, n)
-        
+
         # Bar showing eigenvalue (negative = decay)
         bar_width = round(Int, 30 * abs(λ_i) / λ_max)
         bar = "█"^bar_width
-        
+
         sign_str = λ_i >= 0 ? " " : ""
         λ_str = @sprintf("%+.4f", λ_i)
-        
+
         println("    λ$(subscript(i-1)) = $λ_str  $(ansi(c))$bar$(R)")
     end
     println()
-    
+
     # Spectral gap
     if n >= 2
         gap = λ[1] - λ[2]
@@ -205,29 +205,29 @@ function subscript(n::Int)
     end
 end
 
-function render_eigenfunctions(φ::Matrix{Float64}, x::Vector{Float64}; 
+function render_eigenfunctions(φ::Matrix{Float64}, x::Vector{Float64};
                                seed::Integer=42, n_show::Int=5)
-    gay_seed!(seed)
+    joy_seed!(seed)
     n_modes = min(n_show, size(φ, 2))
     n_x = length(x)
-    
+
     println("  $(BOLD)Eigenfunctions$(R)  $(DIM)(the spectre's skin)$(R)")
     println("  ════════════════════════════════════════════════════")
     println()
-    
+
     # Find global scale
     φ_max = maximum(abs.(φ[:, 1:n_modes]))
-    
+
     for mode in 1:n_modes
         c = mode_color(mode, n_modes)
-        
+
         print("    φ$(subscript(mode-1))(x): ")
-        
+
         # Render eigenfunction as ASCII
         for i in 1:4:n_x
             val = φ[i, mode]
             normalized = val / φ_max
-            
+
             if normalized > 0.5
                 print("$(ansi(c))█$(R)")
             elseif normalized > 0.2
@@ -244,7 +244,7 @@ function render_eigenfunctions(φ::Matrix{Float64}, x::Vector{Float64};
         end
         println()
     end
-    
+
     println()
     println("  $(DIM)φ₀ = stationary distribution (ground state)$(R)")
     println("  $(DIM)φₙ = nth mode of relaxation$(R)")
@@ -261,16 +261,16 @@ function spectre_ornstein_uhlenbeck(; θ=1.0, D=0.5, seed::Integer=42)
     println("  $(DIM)μ(x) = -θx  (linear drift to origin)$(R)")
     println("  $(DIM)D = $D  (diffusion coefficient)$(R)")
     println()
-    
+
     x = collect(-3.0:0.1:3.0)
     μ(xi) = -θ * xi
-    
+
     fp = discretize_fp(μ, D, x)
     λ, φ = compute_spectre(fp; n_modes=6)
-    
+
     render_eigenvalues(λ; seed=seed)
     render_eigenfunctions(φ, x; seed=seed)
-    
+
     # Analytical eigenvalues for OU: λₙ = -n*θ
     println("  $(DIM)Analytical: λₙ = -n·θ = -n·$(θ)$(R)")
     println()
@@ -282,16 +282,16 @@ function spectre_double_well(; a=1.0, b=0.25, D=0.3, seed::Integer=42)
     println("  $(DIM)μ(x) = ax - bx³  (bistable)$(R)")
     println("  $(DIM)D = $D  (diffusion coefficient)$(R)")
     println()
-    
+
     x = collect(-3.0:0.1:3.0)
     μ(xi) = a * xi - b * xi^3
-    
+
     fp = discretize_fp(μ, D, x)
     λ, φ = compute_spectre(fp; n_modes=6)
-    
+
     render_eigenvalues(λ; seed=seed)
     render_eigenfunctions(φ, x; seed=seed)
-    
+
     println("  $(DIM)Small spectral gap → slow transitions between wells$(R)")
     println()
 end
@@ -301,13 +301,13 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_visible_spectrum(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)The Visible Spectre$(R)  $(DIM)(light's eigendecomposition)$(R)")
     println("  ════════════════════════════════════════════════════")
     println()
-    
+
     # Rainbow spectrum
     print("  ")
     for λ in 380:780  # Wavelength in nm
@@ -315,11 +315,11 @@ function render_visible_spectrum(; seed::Integer=42)
         print("$(ansi(c))█$(R)")
     end
     println()
-    
+
     println("  $(DIM)380nm                                              780nm$(R)")
     println("  $(DIM)violet                                             red$(R)")
     println()
-    
+
     println("  $(DIM)Each color is an eigenmode of the electromagnetic field$(R)")
     println("  $(DIM)The rainbow IS the spectre of white light$(R)")
     println()
@@ -356,7 +356,7 @@ function wavelength_to_rgb(λ_nm::Int)
     else
         r, g, b = 0.0, 0.0, 0.0
     end
-    
+
     return RGB(clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1))
 end
 
@@ -365,8 +365,8 @@ end
 # ═══════════════════════════════════════════════════════════════════════════
 
 function render_transducer_spectre(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     println()
     println("  $(BOLD)The Spectre in 2-Transducers$(R)")
     println("  ════════════════════════════════════════════════════")
@@ -387,12 +387,12 @@ function render_transducer_spectre(; seed::Integer=42)
 end
 
 function render_blanket_spectre(; seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     c_s = next_color(SRGB())
     c_b = next_color(SRGB())
     c_z = next_color(SRGB())
-    
+
     println()
     println("  $(BOLD)The Spectre in Markov Blankets$(R)")
     println("  ════════════════════════════════════════════════════")
@@ -421,16 +421,16 @@ end
 function main(; seed::Integer=42)
     render_spectre_title()
     render_visible_spectrum(seed=seed)
-    
+
     spectre_ornstein_uhlenbeck(θ=1.0, D=0.5, seed=seed)
     spectre_double_well(a=1.0, b=0.25, D=0.3, seed=seed+1)
-    
+
     render_transducer_spectre(seed=seed+2)
     render_blanket_spectre(seed=seed+3)
-    
+
     # Ghost fade out
     println()
-    gay_seed!(seed + 100)
+    joy_seed!(seed + 100)
     ghost = "The spectre is everywhere, once you learn to see it."
     print("  ")
     for (i, char) in enumerate(ghost)

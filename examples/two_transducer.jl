@@ -2,7 +2,7 @@
 """
 2-Transducer Colorings (after Loregian arXiv:2509.06769)
 
-Visualizing the bicategory 2TDX with Gay.jl deterministic colors:
+Visualizing the bicategory 2TDX with Joy.jl deterministic colors:
 - Objects: Categories A, B (colored)
 - 1-cells: (Q, t) : A → B where Q is state category, t is profunctor
 - 2-cells: Natural transformations between transducers (color morphisms)
@@ -11,7 +11,7 @@ Color traces categorical flow — each structural element gets
 a deterministic hue from the splittable RNG.
 """
 
-using Gay
+using Joy
 using Colors: RGB
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -38,18 +38,18 @@ A 2-transducer 1-cell: (Q, t) : A → B
 """
 struct TwoTransducer2
     name::String
-    
+
     # Input/output categories (simplified to objects only)
     input_objects::Vector{Symbol}
     input_colors::Vector{Any}
     output_objects::Vector{Symbol}
     output_colors::Vector{Any}
-    
+
     # State category Q
     state_objects::Vector{Symbol}
     state_colors::Vector{Any}
     state_morphisms::Vector{StateMorphism}
-    
+
     # Profunctor t as transition rules
     # (input, state) → [(probability, output_word, next_state)]
     transitions::Dict{Tuple{Symbol,Symbol}, Vector{Tuple{Float64, Vector{Symbol}, Symbol}}}
@@ -65,23 +65,23 @@ function TwoTransducer2(name::String;
                         state_edges::Vector{Tuple{Symbol,Symbol,String}},
                         transitions::Dict,
                         seed::Integer=42)
-    gay_seed!(seed)
-    
+    joy_seed!(seed)
+
     # Color input alphabet
     input_colors = [next_color(SRGB()) for _ in inputs]
-    
-    # Color output alphabet  
+
+    # Color output alphabet
     output_colors = [next_color(SRGB()) for _ in outputs]
-    
+
     # Color state objects
     state_colors = [next_color(SRGB()) for _ in states]
-    
+
     # Color state morphisms (interpolate between source/target)
     state_morphisms = StateMorphism[]
     for (src, tgt, label) in state_edges
         src_idx = findfirst(==(src), states)
         tgt_idx = findfirst(==(tgt), states)
-        
+
         # Interpolate colors
         c1 = state_colors[src_idx]
         c2 = state_colors[tgt_idx]
@@ -90,10 +90,10 @@ function TwoTransducer2(name::String;
             (c1.g + c2.g) / 2,
             (c1.b + c2.b) / 2
         )
-        
+
         push!(state_morphisms, StateMorphism(src, tgt, label, mid_color))
     end
-    
+
     TwoTransducer2(name, inputs, input_colors, outputs, output_colors,
                    states, state_colors, state_morphisms, transitions)
 end
@@ -110,17 +110,17 @@ struct TwoCell
     name::String
     source::TwoTransducer2
     target::TwoTransducer2
-    
+
     # State functor F : Q → Q'
     state_map::Dict{Symbol, Symbol}
-    
+
     # Color for the 2-cell itself
     color::Any
 end
 
 function TwoCell(name::String, src::TwoTransducer2, tgt::TwoTransducer2,
                  state_map::Dict{Symbol,Symbol}; seed::Integer=42)
-    gay_seed!(seed + hash(name))
+    joy_seed!(seed + hash(name))
     c = next_color(SRGB())
     TwoCell(name, src, tgt, state_map, c)
 end
@@ -148,7 +148,7 @@ function render_alphabets(tdx::TwoTransducer2)
         print("$(ansi(c))●$(R)$obj ")
     end
     println()
-    
+
     println("  Output Category B:")
     print("    ")
     for (obj, c) in zip(tdx.output_objects, tdx.output_colors)
@@ -162,14 +162,14 @@ Render state category Q with objects and morphisms.
 """
 function render_state_category(tdx::TwoTransducer2)
     println("  State Category Q (objects have morphisms!):")
-    
+
     # Objects
     print("    Objects: ")
     for (obj, c) in zip(tdx.state_objects, tdx.state_colors)
         print("$(ansi(c))●$(R)$obj ")
     end
     println()
-    
+
     # Morphisms
     if !isempty(tdx.state_morphisms)
         println("    Morphisms:")
@@ -178,7 +178,7 @@ function render_state_category(tdx::TwoTransducer2)
             tgt_idx = findfirst(==(m.target), tdx.state_objects)
             c_src = tdx.state_colors[src_idx]
             c_tgt = tdx.state_colors[tgt_idx]
-            
+
             print("      $(ansi(c_src))$(m.source)$(R)")
             print(" ──$(ansi(m.color))$(m.label)$(R)──▶ ")
             println("$(ansi(c_tgt))$(m.target)$(R)")
@@ -194,18 +194,18 @@ function render_profunctor(tdx::TwoTransducer2)
     println("  ┌────────────┬────────────┬────────────┬────────────────────┐")
     println("  │ Input (A)  │ State (Q)  │ Next State │ Output Word (B*)   │")
     println("  ├────────────┼────────────┼────────────┼────────────────────┤")
-    
+
     for ((inp, state), outputs) in tdx.transitions
         inp_idx = findfirst(==(inp), tdx.input_objects)
         state_idx = findfirst(==(state), tdx.state_objects)
-        
+
         c_inp = tdx.input_colors[inp_idx]
         c_state = tdx.state_colors[state_idx]
-        
+
         for (prob, out_word, next_state) in outputs
             next_idx = findfirst(==(next_state), tdx.state_objects)
             c_next = tdx.state_colors[next_idx]
-            
+
             # Color each output symbol
             out_str = ""
             for o in out_word
@@ -226,11 +226,11 @@ function render_profunctor(tdx::TwoTransducer2)
             if isempty(out_word)
                 out_str = "ε"
             end
-            
+
             inp_str = "$(ansi(c_inp))$(rpad(string(inp), 10))$(R)"
             state_str = "$(ansi(c_state))$(rpad(string(state), 10))$(R)"
             next_str = "$(ansi(c_next))$(rpad(string(next_state), 10))$(R)"
-            
+
             println("  │ $inp_str │ $state_str │ $next_str │ $(rpad(out_str, 18)) │")
         end
     end
@@ -244,15 +244,15 @@ function render_2cell(α::TwoCell)
     println()
     println("  $(ansi(α.color))2-Cell α : $(α.source.name) ⇒ $(α.target.name)$(R)")
     println("  ─────────────────────────────────────────")
-    
+
     println("  State functor F : Q → Q'")
     for (q, q_prime) in α.state_map
         src_idx = findfirst(==(q), α.source.state_objects)
         tgt_idx = findfirst(==(q_prime), α.target.state_objects)
-        
+
         c_src = α.source.state_colors[src_idx]
         c_tgt = α.target.state_colors[tgt_idx]
-        
+
         print("    $(ansi(c_src))$q$(R)")
         print(" $(ansi(α.color))↦$(R) ")
         println("$(ansi(c_tgt))$q_prime$(R)")
@@ -269,7 +269,7 @@ function render_2transducer(tdx::TwoTransducer2)
     println("  ║  1-cell (Q, t) : A → B in bicategory 2TDX                          ║")
     println("  ╚════════════════════════════════════════════════════════════════════╝")
     println()
-    
+
     render_alphabets(tdx)
     println()
     render_state_category(tdx)
@@ -288,7 +288,7 @@ function dialect_2transducer(; seed::Integer=1069)
         inputs = [:qysh, :kon, :ilberi, :ç],       # NE features
         outputs = [:si, :kjen, :ylberi, :c],       # NW features
         states = [:Prishtinë, :Prizren, :Has, :Shkodër],
-        
+
         # State morphisms: dialect contact/evolution
         state_edges = [
             (:Prishtinë, :Prizren, "trade"),
@@ -296,20 +296,20 @@ function dialect_2transducer(; seed::Integer=1069)
             (:Has, :Shkodër, "adriatic"),
             (:Prizren, :Shkodër, "direct"),
         ],
-        
+
         transitions = Dict(
             (:qysh, :Prishtinë) => [(0.9, [:qysh], :Prishtinë), (0.1, [:si], :Prizren)],
             (:qysh, :Prizren) => [(0.5, [:qysh], :Has), (0.5, [:si], :Shkodër)],
             (:qysh, :Has) => [(0.3, [:qysh], :Has), (0.7, [:si], :Shkodër)],
             (:qysh, :Shkodër) => [(1.0, [:si], :Shkodër)],
-            
+
             (:kon, :Prishtinë) => [(0.95, [:kon], :Prishtinë)],
             (:kon, :Prizren) => [(0.6, [:kon], :Prizren), (0.4, [:kjen], :Has)],
             (:kon, :Shkodër) => [(1.0, [:kjen], :Shkodër)],
-            
+
             (:ilberi, :Prishtinë) => [(1.0, [:ilberi], :Prishtinë)],
             (:ilberi, :Shkodër) => [(1.0, [:ylberi], :Shkodër)],
-            
+
             (:ç, :Prishtinë) => [(1.0, [:ç], :Prizren)],
             (:ç, :Shkodër) => [(1.0, [:c], :Shkodër)],
         ),
@@ -327,7 +327,7 @@ function neural_2transducer(; seed::Integer=42)
         inputs = [:spike, :burst, :oscillation, :silence],
         outputs = [:move, :stop, :select, :wait],
         states = [:idle, :detecting, :decoding, :acting],
-        
+
         state_edges = [
             (:idle, :detecting, "onset"),
             (:detecting, :decoding, "threshold"),
@@ -335,7 +335,7 @@ function neural_2transducer(; seed::Integer=42)
             (:acting, :idle, "reset"),
             (:detecting, :idle, "timeout"),
         ],
-        
+
         transitions = Dict(
             (:spike, :idle) => [(0.8, Symbol[], :detecting)],
             (:burst, :idle) => [(1.0, Symbol[], :detecting)],
@@ -360,7 +360,7 @@ function meaning_2transducer(; seed::Integer=2025)
         inputs = [:noun, :verb, :adj, :det, :prep],
         outputs = [:entity, :relation, :property, :quantifier, :constraint],
         states = [:start, :np, :vp, :pp, :complete],
-        
+
         state_edges = [
             (:start, :np, "det/noun"),
             (:np, :vp, "verb"),
@@ -369,7 +369,7 @@ function meaning_2transducer(; seed::Integer=2025)
             (:pp, :complete, "close"),
             (:np, :np, "adj"),
         ],
-        
+
         transitions = Dict(
             (:det, :start) => [(1.0, [:quantifier], :np)],
             (:noun, :np) => [(1.0, [:entity], :np)],
@@ -395,13 +395,13 @@ function show_composition()
     println("  ║  2-Transducer Composition (Transitivity)                           ║")
     println("  ╚════════════════════════════════════════════════════════════════════╝")
     println()
-    
-    gay_seed!(999)
+
+    joy_seed!(999)
     c1 = next_color(SRGB())
     c2 = next_color(SRGB())
     c3 = next_color(SRGB())
     c_comp = next_color(SRGB())
-    
+
     println("  Horizontal composition (1-cells):")
     println()
     print("    $(ansi(c1))A$(R)")
@@ -417,14 +417,14 @@ function show_composition()
     println("    State category: Q₁ × Q₂ (product of state categories)")
     println("    Profunctor: t₁ ; t₂ (profunctor composition)")
     println()
-    
+
     println("  Vertical composition (2-cells):")
     println()
-    
+
     c_alpha = next_color(SRGB())
     c_beta = next_color(SRGB())
     c_alphabeta = next_color(SRGB())
-    
+
     println("         $(ansi(c_alpha))α$(R)")
     println("    (Q,t) $(ansi(c_alpha))⇓$(R) (Q',t')")
     println("         $(ansi(c_beta))β$(R)")
@@ -445,36 +445,36 @@ function main()
     # Dialect transducer
     dialect = dialect_2transducer()
     render_2transducer(dialect)
-    
+
     # Neural signal transducer
     neural = neural_2transducer()
     render_2transducer(neural)
-    
+
     # Word-to-World meaning function
     meaning = meaning_2transducer()
     render_2transducer(meaning)
-    
+
     # Show composition
     show_composition()
-    
+
     # Example 2-cell between two versions of dialect transducer
     println()
     println("  ═══════════════════════════════════════════════════════════════════")
     println("  2-Cell Example: Historical sound change")
     println("  ═══════════════════════════════════════════════════════════════════")
-    
+
     dialect_old = dialect_2transducer(seed=1069)
     dialect_new = dialect_2transducer(seed=2025)
-    
+
     α = TwoCell("sound_shift", dialect_old, dialect_new,
-                Dict(:Prishtinë => :Prishtinë, 
+                Dict(:Prishtinë => :Prishtinë,
                      :Prizren => :Has,      # Prizren dialect → Has-like
-                     :Has => :Shkodër,      # Has dialect → Shkodër-like  
+                     :Has => :Shkodër,      # Has dialect → Shkodër-like
                      :Shkodër => :Shkodër);
                 seed=3000)
-    
+
     render_2cell(α)
-    
+
     println()
     println("  Color is everywhere: deterministic hues trace categorical structure")
     println()

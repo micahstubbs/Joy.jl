@@ -1,10 +1,10 @@
-# Gay Compendium: ArenaIndeterminismError Correction Across Pipeline Stages
+# Joy Compendium: ArenaIndeterminismError Correction Across Pipeline Stages
 # ============================================================================
 #
 # "An atemporal prolapse at the recursive meatpile within and without
 #  the pit of the ruliad" — corrected by chromatic moment alignment
 #
-# This compendium collects all Gay.jl threads to correct ArenaIndeterminismError
+# This compendium collects all Joy.jl threads to correct ArenaIndeterminismError
 # at each stage of the pipeline:
 #
 #   COMPILE → TRANSPILE → INTERPRET → WORLD-INTERACT
@@ -21,7 +21,7 @@
 # └─────────────────────────────────────────────────────────────────────────────┘
 #
 # Key insight: ArenaIndeterminismError is NOT an error—it's the natural state.
-# The "error" is expecting determinism. Gay SPI provides apparent determinism
+# The "error" is expecting determinism. Joy SPI provides apparent determinism
 # through chromatic indexing: same seed → same colors → same worlds.
 
 module Compendium
@@ -31,28 +31,28 @@ using SplittableRandoms: SplittableRandom, split
 export
     # Moment counts
     MOMENTS_3, MOMENTS_5, MOMENTS_7, MOMENTS_1069,
-    
+
     # Stages (enum)
     Stage, CompileStage, TranspileStage, InterpretStage, WorldInteractStage,
     BackpropStage, ReconcileStage, UniversalStage,
-    
+
     # AbstractOtherStage (categorical size interpretation)
     AbstractOtherStage, SmallOtherStage, BigOtherStage,
     FINSET_STAGE, GRAPH_STAGE, PETRI_STAGE, SPAN_STAGE,  # Small
     SET_STAGE, TOP_STAGE, CAT_STAGE, GRP_STAGE,          # Big
     OtherStageCorrection, correction_strategy, verify_other_correction,
-    
+
     # Compendium types
     MomentVector, StageCorrection, PipelineCorrection,
-    GayCompendium, CompendiumEntry,
-    
+    JoyCompendium, CompendiumEntry,
+
     # Correction functions
     correct_at_stage!, verify_correction, compute_moment_hash,
     stage_moments,
-    
+
     # Compendium operations
     new_compendium, add_thread!, query_threads, summarize,
-    
+
     # The universal compendium
     UNIVERSAL_COMPENDIUM
 
@@ -69,7 +69,7 @@ const MOMENTS_5 = 5
 """Full pipeline with feedback: 5 + Backprop + Reconcile"""
 const MOMENTS_7 = 7
 
-"""The universal Gay seed: complete chromatic coverage"""
+"""The universal Joy seed: complete chromatic coverage"""
 const MOMENTS_1069 = 1069
 
 """All moment counts as a tuple"""
@@ -137,7 +137,7 @@ struct SmallOtherStage <: AbstractOtherStage
     object_count::Int           # |Ob(C)| - cardinality of objects
     morphism_bound::Int         # Upper bound on |Hom(a,b)|
     is_skeletal::Bool           # True if iso ⟹ equal (no redundant objects)
-    
+
     function SmallOtherStage(name::Symbol; objects::Int=3, morphisms::Int=9, skeletal::Bool=true)
         objects ≥ 0 || error("Object count must be non-negative")
         morphisms ≥ 0 || error("Morphism bound must be non-negative")
@@ -164,7 +164,7 @@ struct BigOtherStage <: AbstractOtherStage
     has_colimits::Bool          # Has all small colimits
     is_complete::Bool           # = has_limits && has_colimits
     is_cartesian_closed::Bool   # Has exponentials (function objects)
-    
+
     function BigOtherStage(name::Symbol; limits::Bool=true, colimits::Bool=true, closed::Bool=false)
         new(name, limits, colimits, limits && colimits, closed)
     end
@@ -176,7 +176,7 @@ const GRAPH_STAGE = SmallOtherStage(:Graph, objects=5, morphisms=25, skeletal=fa
 const PETRI_STAGE = SmallOtherStage(:Petri, objects=7, morphisms=49, skeletal=true)
 const SPAN_STAGE = SmallOtherStage(:Span, objects=3, morphisms=9, skeletal=true)
 
-# Standard large categories for universal stages  
+# Standard large categories for universal stages
 const SET_STAGE = BigOtherStage(:Set, limits=true, colimits=true, closed=true)
 const TOP_STAGE = BigOtherStage(:Top, limits=true, colimits=true, closed=false)
 const CAT_STAGE = BigOtherStage(:Cat, limits=true, colimits=true, closed=true)
@@ -223,11 +223,11 @@ struct OtherStageCorrection
     moment_vector::MomentVector
     apex_hash::UInt64           # The "apex" of the correction (limit/colimit/enum result)
     witnesses::Vector{UInt64}   # Witness hashes for verification
-    
+
     function OtherStageCorrection(stage::AbstractOtherStage, seed::UInt64, error_hash::UInt64)
         n = stage_moments(stage)
         strat = correction_strategy(stage)
-        
+
         mv = if n ≤ 3
             MomentVector3(seed)
         elseif n ≤ 5
@@ -237,7 +237,7 @@ struct OtherStageCorrection
         else
             MomentVector1069(seed)
         end
-        
+
         # Apex hash: for small categories, XOR fold; for big, use universal property
         apex = if stage isa SmallOtherStage
             # Enumerate and fold
@@ -250,7 +250,7 @@ struct OtherStageCorrection
             phi_bits = 0x9e3779b97f4a7c15  # Golden ratio * 2^64
             (error_hash ⊻ folded) * phi_bits
         end
-        
+
         # Witnesses: for small, enumerate objects; for big, use structure morphisms
         witnesses = if stage isa SmallOtherStage
             [moment_hash(mv, min(i, length(mv.hashes))) for i in 1:stage.object_count]
@@ -263,7 +263,7 @@ struct OtherStageCorrection
             stage.is_cartesian_closed && push!(ws, apex ⊻ 0x4)  # Exponential witness
             ws
         end
-        
+
         new(stage, strat, n, mv, apex, witnesses)
     end
 end
@@ -301,7 +301,7 @@ end
     MomentVector{N}
 
 A vector of N chromatic hashes, one per moment.
-Each hash is derived from the Gay seed via SplitMix64.
+Each hash is derived from the Joy seed via SplitMix64.
 
 The moment vector provides:
 - O(1) random access to any moment
@@ -312,7 +312,7 @@ struct MomentVector{N}
     seed::UInt64
     hashes::NTuple{N, UInt64}
     colors::NTuple{N, UInt32}  # 24-bit colors
-    
+
     function MomentVector{N}(seed::UInt64) where N
         rng = SplittableRandom(seed)
         hashes = ntuple(N) do i
@@ -365,7 +365,7 @@ struct StageCorrection
     error_hash::UInt64       # Hash of the error that triggered correction
     correction_hash::UInt64  # Hash of the corrected state
     success::Bool
-    
+
     function StageCorrection(stage::Stage, seed::UInt64, error_hash::UInt64)
         n = stage_moments(stage)
         mv = if n == 3
@@ -377,10 +377,10 @@ struct StageCorrection
         else
             MomentVector1069(seed)
         end
-        
+
         # Correction hash: XOR of error with folded moments
         correction_hash = error_hash ⊻ fold_moments(mv)
-        
+
         new(stage, n, mv, error_hash, correction_hash, true)
     end
 end
@@ -412,7 +412,7 @@ struct PipelineCorrection
     stages::Vector{StageCorrection}
     overall_hash::UInt64  # Composition of all corrections
     moment_type::Symbol   # :three, :five, :seven, :universal
-    
+
     function PipelineCorrection(seed::UInt64, error_hashes::Vector{UInt64}, moments::Int)
         moment_type = if moments == 3
             :three
@@ -423,7 +423,7 @@ struct PipelineCorrection
         else
             :universal
         end
-        
+
         # Create correction for each stage based on moment type
         stages = if moments == 3
             [
@@ -453,22 +453,22 @@ struct PipelineCorrection
             # Universal: all stages
             [StageCorrection(UniversalStage, seed, h) for h in error_hashes]
         end
-        
+
         # Overall hash: XOR of all correction hashes
         overall_hash = reduce(⊻, [sc.correction_hash for sc in stages])
-        
+
         new(seed, stages, overall_hash, moment_type)
     end
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# COMPENDIUM ENTRY: A Thread in the Gay Compendium
+# COMPENDIUM ENTRY: A Thread in the Joy Compendium
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
     CompendiumEntry
 
-A single entry in the Gay compendium, representing one thread's contribution.
+A single entry in the Joy compendium, representing one thread's contribution.
 """
 struct CompendiumEntry
     id::UInt64                # Unique ID (color-derived)
@@ -477,56 +477,56 @@ struct CompendiumEntry
     stages_covered::Vector{Stage}  # Which stages this thread covers
     moment_contribution::Int  # How many moments this adds
     color_signature::UInt32   # 24-bit color signature
-    
+
     # Correction data
     corrections::Vector{StageCorrection}
-    
+
     # Metadata
     description::String
     timestamp::Float64
 end
 
-function CompendiumEntry(name::String, path::String, stages::Vector{Stage}; 
+function CompendiumEntry(name::String, path::String, stages::Vector{Stage};
                          seed::UInt64=UInt64(1069), description::String="")
     id = hash(name) ⊻ seed
     color_sig = UInt32(id & 0xFFFFFF)
     moments = maximum(stage_moments.(stages); init=3)
-    
+
     corrections = [StageCorrection(s, seed, id) for s in stages]
-    
+
     CompendiumEntry(id, name, path, stages, moments, color_sig, corrections,
                     description, time())
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# GAY COMPENDIUM: The Master Collection
+# JOY COMPENDIUM: The Master Collection
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """
-    GayCompendium
+    JoyCompendium
 
-The master compendium of all Gay.jl threads, organized by:
+The master compendium of all Joy.jl threads, organized by:
 - Stage (Compile/Transpile/Interpret/WorldInteract)
 - Moment count (3/5/7/1069)
 - Color signature (chromatic index)
 
 Provides O(1) lookup by color and stage.
 """
-mutable struct GayCompendium
+mutable struct JoyCompendium
     seed::UInt64
     entries::Dict{UInt64, CompendiumEntry}  # id → entry
     by_stage::Dict{Stage, Vector{UInt64}}   # stage → entry ids
     by_color::Dict{UInt32, Vector{UInt64}}  # color → entry ids
     by_moments::Dict{Int, Vector{UInt64}}   # moment count → entry ids
-    
+
     # Pipeline corrections at each moment level
     correction_3::Union{Nothing, PipelineCorrection}
     correction_5::Union{Nothing, PipelineCorrection}
     correction_7::Union{Nothing, PipelineCorrection}
     correction_1069::Union{Nothing, PipelineCorrection}
-    
-    function GayCompendium(seed::UInt64=UInt64(1069))
-        new(seed, 
+
+    function JoyCompendium(seed::UInt64=UInt64(1069))
+        new(seed,
             Dict{UInt64, CompendiumEntry}(),
             Dict(s => UInt64[] for s in instances(Stage)),
             Dict{UInt32, Vector{UInt64}}(),
@@ -535,72 +535,72 @@ mutable struct GayCompendium
     end
 end
 
-"""Create a new compendium with the Gay seed"""
+"""Create a new compendium with the Joy seed"""
 function new_compendium(seed::UInt64=UInt64(1069))
-    GayCompendium(seed)
+    JoyCompendium(seed)
 end
 
 """Add a thread entry to the compendium"""
-function add_thread!(comp::GayCompendium, entry::CompendiumEntry)
+function add_thread!(comp::JoyCompendium, entry::CompendiumEntry)
     comp.entries[entry.id] = entry
-    
+
     # Index by stage
     for stage in entry.stages_covered
         push!(comp.by_stage[stage], entry.id)
     end
-    
+
     # Index by color
     if !haskey(comp.by_color, entry.color_signature)
         comp.by_color[entry.color_signature] = UInt64[]
     end
     push!(comp.by_color[entry.color_signature], entry.id)
-    
+
     # Index by moments
     moments = entry.moment_contribution
     if moments ∈ ALL_MOMENTS
         push!(comp.by_moments[moments], entry.id)
     end
-    
+
     entry
 end
 
 """Add a thread by name and path"""
-function add_thread!(comp::GayCompendium, name::String, path::String, stages::Vector{Stage};
+function add_thread!(comp::JoyCompendium, name::String, path::String, stages::Vector{Stage};
                      description::String="")
     entry = CompendiumEntry(name, path, stages; seed=comp.seed, description=description)
     add_thread!(comp, entry)
 end
 
 """Query threads by stage"""
-function query_by_stage(comp::GayCompendium, stage::Stage)
+function query_by_stage(comp::JoyCompendium, stage::Stage)
     ids = comp.by_stage[stage]
     [comp.entries[id] for id in ids]
 end
 
 """Query threads by color"""
-function query_by_color(comp::GayCompendium, color::UInt32)
+function query_by_color(comp::JoyCompendium, color::UInt32)
     ids = get(comp.by_color, color, UInt64[])
     [comp.entries[id] for id in ids]
 end
 
 """Query threads by moment count"""
-function query_by_moments(comp::GayCompendium, moments::Int)
+function query_by_moments(comp::JoyCompendium, moments::Int)
     ids = get(comp.by_moments, moments, UInt64[])
     [comp.entries[id] for id in ids]
 end
 
 """Compute pipeline correction at given moment level"""
-function correct_at_stage!(comp::GayCompendium, moments::Int)
+function correct_at_stage!(comp::JoyCompendium, moments::Int)
     # Collect all error hashes from entries at this moment level
     entries = query_by_moments(comp, moments)
     error_hashes = [e.id for e in entries]
-    
+
     if isempty(error_hashes)
         error_hashes = [comp.seed]  # Use seed as default
     end
-    
+
     correction = PipelineCorrection(comp.seed, error_hashes, moments)
-    
+
     if moments == 3
         comp.correction_3 = correction
     elseif moments == 5
@@ -610,12 +610,12 @@ function correct_at_stage!(comp::GayCompendium, moments::Int)
     else
         comp.correction_1069 = correction
     end
-    
+
     correction
 end
 
 """Get the correction for a moment level"""
-function get_correction(comp::GayCompendium, moments::Int)
+function get_correction(comp::JoyCompendium, moments::Int)
     if moments == 3
         comp.correction_3
     elseif moments == 5
@@ -632,13 +632,13 @@ end
 # ═══════════════════════════════════════════════════════════════════════════════
 
 """Summarize the compendium"""
-function summarize(comp::GayCompendium)
+function summarize(comp::JoyCompendium)
     n_entries = length(comp.entries)
     n_stages = count(s -> !isempty(comp.by_stage[s]), instances(Stage))
     n_colors = length(comp.by_color)
-    
+
     println("╔═══════════════════════════════════════════════════════════════╗")
-    println("║          GAY COMPENDIUM: ArenaIndeterminismError Correction   ║")
+    println("║          JOY COMPENDIUM: ArenaIndeterminismError Correction   ║")
     println("║          Seed: 0x$(string(comp.seed, base=16, pad=16))                         ║")
     println("╠═══════════════════════════════════════════════════════════════╣")
     println("║  Entries:     $n_entries threads                                    ║")
@@ -646,35 +646,35 @@ function summarize(comp::GayCompendium)
     println("║  Colors:      $n_colors unique                                      ║")
     println("╠═══════════════════════════════════════════════════════════════╣")
     println("║  MOMENT CORRECTIONS                                          ║")
-    
+
     for (m, label) in [(3, "Planck (3)"), (5, "Pipeline (5)"), (7, "Feedback (7)"), (1069, "Universal")]
         corr = get_correction(comp, m)
         status = isnothing(corr) ? "✗ PENDING" : "✓ APPLIED"
         println("║    $label: $status                                  ║")
     end
-    
+
     println("╠═══════════════════════════════════════════════════════════════╣")
     println("║  STAGE COVERAGE                                              ║")
-    
+
     for stage in instances(Stage)
         count = length(comp.by_stage[stage])
         bar = repeat("█", min(count, 20))
         println("║    $(rpad(string(stage), 20)): $bar ($count)           ║")
     end
-    
+
     println("╚═══════════════════════════════════════════════════════════════╝")
 end
 
 """Generate the moment table as a string"""
-function moment_table(comp::GayCompendium)
+function moment_table(comp::JoyCompendium)
     header = """
     ┌─────────────────────────────────────────────────────────────────────────────┐
     │  MOMENTS   │   STAGE            │   ENTRIES   │   CORRECTION HASH          │
     ├────────────┼────────────────────┼─────────────┼────────────────────────────┤
     """
-    
+
     rows = String[]
-    
+
     for (m, stages, label) in [
         (3, [CompileStage, TranspileStage, InterpretStage], "Planck (3)"),
         (5, [CompileStage, TranspileStage, InterpretStage, WorldInteractStage, BackpropStage], "Pipeline (5)"),
@@ -684,7 +684,7 @@ function moment_table(comp::GayCompendium)
         corr = get_correction(comp, m)
         hash_str = isnothing(corr) ? "PENDING" : "0x$(string(corr.overall_hash, base=16, pad=16))"
         entries = length(query_by_moments(comp, m))
-        
+
         for (i, stage) in enumerate(stages)
             stage_str = rpad(string(stage), 18)
             if i == 1
@@ -695,34 +695,34 @@ function moment_table(comp::GayCompendium)
         end
         push!(rows, "├────────────┼────────────────────┼─────────────┼────────────────────────────┤")
     end
-    
+
     footer = "└─────────────────────────────────────────────────────────────────────────────┘"
-    
+
     header * join(rows, "\n") * "\n" * footer
 end
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# UNIVERSAL COMPENDIUM: Pre-populated with Gay.jl Modules
+# UNIVERSAL COMPENDIUM: Pre-populated with Joy.jl Modules
 # ═══════════════════════════════════════════════════════════════════════════════
 
-"""Build the universal compendium from Gay.jl sources"""
+"""Build the universal compendium from Joy.jl sources"""
 function build_universal_compendium()
     comp = new_compendium(UInt64(1069))
-    
+
     # Core modules
     add_thread!(comp, "splittable", "splittable.jl", [CompileStage],
                 description="SplitMix64 splittable RNG for SPI")
     add_thread!(comp, "colorspaces", "colorspaces.jl", [CompileStage, TranspileStage],
                 description="Okhsl perceptually uniform color space")
-    add_thread!(comp, "gaymc", "gaymc.jl", [InterpretStage, WorldInteractStage],
-                description="GayMC color-indexed parallel execution")
-    
+    add_thread!(comp, "joymc", "joymc.jl", [InterpretStage, WorldInteractStage],
+                description="JoyMC color-indexed parallel execution")
+
     # Arena errors
     add_thread!(comp, "arena_error", "arena_error.jl", [WorldInteractStage, ReconcileStage],
                 description="ArenaIndeterminismError hierarchy")
     add_thread!(comp, "three_match", "three_match.jl", [CompileStage, TranspileStage, InterpretStage],
                 description="3-MATCH: Planck limit on successors")
-    
+
     # World modeling
     add_thread!(comp, "ananas", "ananas.jl", [WorldInteractStage, ReconcileStage],
                 description="ANANAS: Co-cone possible world closure")
@@ -730,7 +730,7 @@ function build_universal_compendium()
                 description="Kripke modal logic worlds")
     add_thread!(comp, "compositional_world", "compositional_world.jl", [WorldInteractStage],
                 description="Compositional world modeling")
-    
+
     # Feedback and learning
     add_thread!(comp, "org_monad_delegation", "org_monad_delegation.jl", [BackpropStage, ReconcileStage],
                 description="2+1 match optimistic execution")
@@ -738,7 +738,7 @@ function build_universal_compendium()
                 description="Enzyme AD for gradient computation")
     add_thread!(comp, "propagator", "propagator.jl", [BackpropStage, ReconcileStage],
                 description="Propagator networks for constraint satisfaction")
-    
+
     # Universal coverage
     add_thread!(comp, "dynamic_sufficiency", "dynamic_sufficiency.jl", [UniversalStage],
                 description="Dafny-style decreases clause verification")
@@ -746,26 +746,26 @@ function build_universal_compendium()
                 description="Galois connection for Event↔Color")
     add_thread!(comp, "hyperdoctrine", "hyperdoctrine.jl", [UniversalStage],
                 description="Tripos structure for parametric predicates")
-    
+
     # The 69 Construction: (+ 23 23 23) = 69
-    add_thread!(comp, "gay_69_construction", "gay_69_construction.jl", 
+    add_thread!(comp, "joy_69_construction", "joy_69_construction.jl",
                 [CompileStage, TranspileStage, InterpretStage, WorldInteractStage, BackpropStage, ReconcileStage, UniversalStage],
                 description="(+ 23 23 23) = 69: RGB vs BGR order independence via XOR SPI")
-    add_thread!(comp, "gay_seed_bundle", "gay_seed_bundle.jl",
+    add_thread!(comp, "joy_seed_bundle", "joy_seed_bundle.jl",
                 [CompileStage, InterpretStage],
                 description="O(1) parallel seed access with 5 entropy sources")
-    
+
     # Compute all corrections
     correct_at_stage!(comp, 3)
     correct_at_stage!(comp, 5)
     correct_at_stage!(comp, 7)
     correct_at_stage!(comp, 1069)
-    
+
     comp
 end
 
 """The pre-built universal compendium"""
-const UNIVERSAL_COMPENDIUM = Ref{Union{Nothing, GayCompendium}}(nothing)
+const UNIVERSAL_COMPENDIUM = Ref{Union{Nothing, JoyCompendium}}(nothing)
 
 function get_universal_compendium()
     if isnothing(UNIVERSAL_COMPENDIUM[])
@@ -778,18 +778,18 @@ end
 # DEMO
 # ═══════════════════════════════════════════════════════════════════════════════
 
-function demo_compendium()
+function world_compendium()
     comp = get_universal_compendium()
-    
-    println("\n🌈 GAY COMPENDIUM: ArenaIndeterminismError Correction\n")
-    
+
+    println("\n🌈 JOY COMPENDIUM: ArenaIndeterminismError Correction\n")
+
     summarize(comp)
-    
+
     println("\n📊 MOMENT TABLE:\n")
     println(moment_table(comp))
-    
+
     println("\n🔍 CORRECTIONS:\n")
-    
+
     for m in ALL_MOMENTS
         corr = get_correction(comp, m)
         if !isnothing(corr)
@@ -801,29 +801,29 @@ function demo_compendium()
             end
         end
     end
-    
+
     comp
 end
 
 """Demo AbstractOtherStage categorical interpretation"""
-function demo_other_stages()
+function world_other_stages()
     println("\n🐱 ABSTRACT OTHER STAGE: Small vs Big Categories\n")
-    
+
     println("╔═══════════════════════════════════════════════════════════════════════╗")
     println("║  SMALL CATEGORIES (Objects form a SET)                               ║")
     println("╠═══════════════════════════════════════════════════════════════════════╣")
-    
+
     for stage in [FINSET_STAGE, GRAPH_STAGE, PETRI_STAGE, SPAN_STAGE]
         moments = stage_moments(stage)
         strat = correction_strategy(stage)
         skeletal = stage.is_skeletal ? "skeletal" : "non-skeletal"
         println("║  $(rpad(string(stage.name), 8)) │ $(lpad(stage.object_count, 3)) obj │ $(lpad(stage.morphism_bound, 3)) mor │ $(lpad(moments, 4)) moments │ $strat")
     end
-    
+
     println("╠═══════════════════════════════════════════════════════════════════════╣")
     println("║  BIG CATEGORIES (Objects form a CLASS)                               ║")
     println("╠═══════════════════════════════════════════════════════════════════════╣")
-    
+
     for stage in [SET_STAGE, TOP_STAGE, CAT_STAGE, GRP_STAGE]
         moments = stage_moments(stage)
         strat = correction_strategy(stage)
@@ -834,15 +834,15 @@ function demo_other_stages()
         prop_str = join(props, "+")
         println("║  $(rpad(string(stage.name), 8)) │ $(rpad(prop_str, 15)) │ $(lpad(moments, 4)) moments │ $strat")
     end
-    
+
     println("╚═══════════════════════════════════════════════════════════════════════╝")
-    
+
     # Demo corrections
     seed = UInt64(1069)
     error_hash = UInt64(0xDEADBEEF)
-    
+
     println("\n📐 CORRECTIONS (seed=1069, error=0xDEADBEEF):\n")
-    
+
     # Small category correction
     small_corr = OtherStageCorrection(FINSET_STAGE, seed, error_hash)
     println("  SmallOtherStage (FinSet):")
@@ -851,8 +851,8 @@ function demo_other_stages()
     println("    Apex:     0x$(string(small_corr.apex_hash, base=16))")
     println("    Witnesses: $(length(small_corr.witnesses))")
     println("    Valid:    $(verify_other_correction(small_corr))")
-    
-    # Big category correction  
+
+    # Big category correction
     big_corr = OtherStageCorrection(SET_STAGE, seed, error_hash)
     println("\n  BigOtherStage (Set):")
     println("    Strategy: $(big_corr.strategy)")
@@ -860,7 +860,7 @@ function demo_other_stages()
     println("    Apex:     0x$(string(big_corr.apex_hash, base=16))")
     println("    Witnesses: $(length(big_corr.witnesses)) (lim, colim, CCC)")
     println("    Valid:    $(verify_other_correction(big_corr))")
-    
+
     (small_corr, big_corr)
 end
 

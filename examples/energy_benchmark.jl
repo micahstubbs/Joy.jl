@@ -1,6 +1,6 @@
 #!/usr/bin/env julia
 #=
-⚡ Gay.jl Energy Benchmark ⚡
+⚡ Joy.jl Energy Benchmark ⚡
 
 Measures actual power consumption of color generation workloads
 using macOS powermetrics on Apple Silicon.
@@ -15,11 +15,11 @@ using Pkg
 Pkg.activate(@__DIR__)
 Pkg.instantiate()
 
-using Gay
+using Joy
 using Printf
 
 println("=" ^ 70)
-println("⚡ Gay.jl Energy Benchmark - Measure Your Colors' Carbon Footprint ⚡")
+println("⚡ Joy.jl Energy Benchmark - Measure Your Colors' Carbon Footprint ⚡")
 println("=" ^ 70)
 println()
 
@@ -27,7 +27,7 @@ println()
 println("Platform Detection:")
 println("  macOS: $(Sys.isapple())")
 println("  Apple Silicon: $(Sys.isapple() && Sys.ARCH == :aarch64)")
-println("  Metal.jl: $(Gay.HAS_METAL)")
+println("  Metal.jl: $(Joy.HAS_METAL)")
 println("  Julia threads: $(Threads.nthreads())")
 println()
 
@@ -40,14 +40,14 @@ println("Test 1: Baseline - 1M Colors (CPU)")
 println("─" ^ 70)
 
 n_small = 1_000_000
-energy = Gay.measure_energy(n_small) do
-    Gay.ka_parallel_hash(n_small, Gay.GAY_SEED)
+energy = Joy.measure_energy(n_small) do
+    Joy.ka_parallel_hash(n_small, Joy.JOY_SEED)
 end
 println(energy)
 println()
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Test 2: Medium Workload  
+# Test 2: Medium Workload
 # ═══════════════════════════════════════════════════════════════════════════
 
 println("─" ^ 70)
@@ -55,8 +55,8 @@ println("Test 2: Medium - 100M Colors (CPU)")
 println("─" ^ 70)
 
 n_medium = 100_000_000
-energy = Gay.measure_energy(n_medium) do
-    Gay.ka_parallel_hash(n_medium, Gay.GAY_SEED)
+energy = Joy.measure_energy(n_medium) do
+    Joy.ka_parallel_hash(n_medium, Joy.JOY_SEED)
 end
 println(energy)
 @printf("  Nanojoules per color: %.2f nJ\n", energy.joules_per_op * 1e9)
@@ -67,20 +67,20 @@ println()
 # ═══════════════════════════════════════════════════════════════════════════
 
 println("─" ^ 70)
-println("Test 3: Large - 1B Colors ($(Gay.HAS_METAL ? "GPU" : "CPU"))")
+println("Test 3: Large - 1B Colors ($(Joy.HAS_METAL ? "GPU" : "CPU"))")
 println("─" ^ 70)
 
 n_large = 1_000_000_000
 
-if Gay.HAS_METAL
+if Joy.HAS_METAL
     @eval using Metal
     backend = Metal.MetalBackend()
 else
     backend = KernelAbstractions.CPU()
 end
 
-energy = Gay.measure_energy(n_large) do
-    Gay.ka_color_sums(n_large, Gay.GAY_SEED; backend=backend)
+energy = Joy.measure_energy(n_large) do
+    Joy.ka_color_sums(n_large, Joy.JOY_SEED; backend=backend)
 end
 println(energy)
 @printf("  Nanojoules per color: %.2f nJ\n", energy.joules_per_op * 1e9)
@@ -99,10 +99,10 @@ total_colors = 0
 start_time = time()
 target_duration = 30.0
 
-energy = Gay.measure_energy(0) do
+energy = Joy.measure_energy(0) do
     local count = 0
     while (time() - start_time) < target_duration
-        Gay.ka_parallel_hash(10_000_000, Gay.GAY_SEED)
+        Joy.ka_parallel_hash(10_000_000, Joy.JOY_SEED)
         count += 10_000_000
     end
     global total_colors = count
@@ -110,7 +110,7 @@ energy = Gay.measure_energy(0) do
 end
 
 # Recalculate with actual count
-actual_energy = Gay.EnergyMeasurement(
+actual_energy = Joy.EnergyMeasurement(
     energy.cpu_power_watts,
     energy.gpu_power_watts,
     energy.ane_power_watts,
@@ -131,31 +131,31 @@ println()
 # Test 5: GPU vs CPU Efficiency Comparison
 # ═══════════════════════════════════════════════════════════════════════════
 
-if Gay.HAS_METAL
+if Joy.HAS_METAL
     println("─" ^ 70)
     println("Test 5: GPU vs CPU Efficiency Comparison")
     println("─" ^ 70)
-    
+
     n_compare = 100_000_000
-    
+
     # CPU
-    cpu_energy = Gay.measure_energy(n_compare) do
-        Gay.ka_color_sums(n_compare, Gay.GAY_SEED; backend=KernelAbstractions.CPU())
+    cpu_energy = Joy.measure_energy(n_compare) do
+        Joy.ka_color_sums(n_compare, Joy.JOY_SEED; backend=KernelAbstractions.CPU())
     end
-    
+
     # GPU
-    gpu_energy = Gay.measure_energy(n_compare) do
-        Gay.ka_color_sums(n_compare, Gay.GAY_SEED; backend=Metal.MetalBackend())
+    gpu_energy = Joy.measure_energy(n_compare) do
+        Joy.ka_color_sums(n_compare, Joy.JOY_SEED; backend=Metal.MetalBackend())
     end
-    
+
     println("CPU:")
-    @printf("  Energy: %.2f J, Efficiency: %.2e colors/J\n", 
+    @printf("  Energy: %.2f J, Efficiency: %.2e colors/J\n",
             cpu_energy.energy_joules, cpu_energy.ops_per_joule)
-    
+
     println("GPU:")
     @printf("  Energy: %.2f J, Efficiency: %.2e colors/J\n",
             gpu_energy.energy_joules, gpu_energy.ops_per_joule)
-    
+
     efficiency_ratio = gpu_energy.ops_per_joule / cpu_energy.ops_per_joule
     @printf("\nGPU is %.1fx more energy efficient than CPU\n", efficiency_ratio)
     println()
@@ -174,12 +174,12 @@ lifetime = 500
 rounds = 50
 total_ops = n_mortals * lifetime * rounds
 
-energy = Gay.measure_energy(total_ops) do
+energy = Joy.measure_energy(total_ops) do
     for r in 1:rounds
-        mortals = [Gay.MortalComputation(i, r, lifetime) for i in 1:n_mortals]
+        mortals = [Joy.MortalComputation(i, r, lifetime) for i in 1:n_mortals]
         Threads.@threads for m in mortals
-            while Gay.mortal_step!(m, 1.0)
-                Gay.hash_color(m.id ⊻ UInt64(m.steps_remaining), Gay.GAY_SEED)
+            while Joy.mortal_step!(m, 1.0)
+                Joy.hash_color(m.id ⊻ UInt64(m.steps_remaining), Joy.JOY_SEED)
             end
         end
     end
@@ -220,7 +220,7 @@ println()
 # Throughput at sustainable power levels
 sustainable_watts = 15.0  # Reasonable for laptop without fans
 colors_per_second_at_sustainable = sustainable_watts / energy.joules_per_op
-@printf("At %dW sustainable power: %.2e colors/sec\n", 
+@printf("At %dW sustainable power: %.2e colors/sec\n",
         Int(sustainable_watts), colors_per_second_at_sustainable)
 
 println("=" ^ 70)
