@@ -525,7 +525,7 @@ export truth, falsity, entails, ∃, ∀
 export demonstrate_hyperdoctrine
 
 # Include JoyMC Graph Algorithms - chromatic graph algorithms with SPI
-# MISSING: # include("joymc_graph.jl") # MISSING FILE
+include("joymc_graph.jl")
 export ChromaticGraph, joy_graph
 export joy_bfs!, joy_dfs!, joy_dijkstra!, joy_scc!
 export joy_mst_prim!, joy_corenums!
