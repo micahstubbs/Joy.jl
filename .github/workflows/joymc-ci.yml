@@ -19,6 +19,7 @@ on:
       - '.github/workflows/joymc-ci.yml'
   pull_request:
     branches: [joy, master, slave]
+  workflow_dispatch:
 
 env:
   ORIGINARY_SEED: "0x6761795f6f726967"

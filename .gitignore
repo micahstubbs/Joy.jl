@@ -1,3 +1,6 @@
+# Local archive (never committed)
+archive/
+
 # Julia
 *.jl.cov
 *.jl.*.cov
