@@ -17,7 +17,7 @@ export DisplayTransport, TRANSPORTS, transport_bits_per_tick, transport_pixels_p
 export VerificationLevel, PER_PIXEL, PER_TILE, PER_FRAME, DIAGNOSTIC
 export capability_gate, verification_budget, min_tile_size, display_config
 export DisplayConfig
-export RenderTech, RENDER_TECHS, ColorSpace, COLOR_SPACES
+export RenderTech, RENDER_TECHS, RenderColorSpace, COLOR_SPACES
 export RenderStack, render_stack, channel_parallelism, color_fidelity
 export KNOWN_STACKS
 
@@ -565,12 +565,12 @@ const RENDER_TECHS = (
 )
 
 """
-    ColorSpace
+    RenderColorSpace
 
 Color space specification with gamut volume for fidelity computation.
 Gamut volume is normalized: sRGB = 1.0.
 """
-struct ColorSpace
+struct RenderColorSpace
     name::Symbol
     gamut_volume::Float64   # relative to sRGB (sRGB=1.0, DCI-P3~1.25, Rec.2020~1.77)
     bit_depth::UInt8        # typical bits per channel
@@ -578,10 +578,10 @@ struct ColorSpace
 end
 
 const COLOR_SPACES = (
-    srgb    = ColorSpace(:srgb,    1.0,   8, false),
-    dcip3   = ColorSpace(:dcip3,   1.254, 10, true),
-    rec2020 = ColorSpace(:rec2020, 1.774, 12, true),
-    native  = ColorSpace(:native,  1.0,   0, false),   # inherits from display
+    srgb    = RenderColorSpace(:srgb,    1.0,   8, false),
+    dcip3   = RenderColorSpace(:dcip3,   1.254, 10, true),
+    rec2020 = RenderColorSpace(:rec2020, 1.774, 12, true),
+    native  = RenderColorSpace(:native,  1.0,   0, false),   # inherits from display
 )
 
 """
@@ -599,7 +599,7 @@ struct RenderStack
     framebuffer_space::Symbol  # :srgb, :dcip3, :rec2020
     transport::DisplayTransport
     renderer::RenderTech
-    color_space::ColorSpace
+    color_space::RenderColorSpace
 end
 
 """
